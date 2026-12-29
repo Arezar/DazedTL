@@ -1446,7 +1446,12 @@ class Settings:
 
             # A Batch whose policy no lookup could read waits for it before
             # anything else is checked or priced (openrouter.frozen).
+            from dazedtl.compatibility import mt_formats
+
             policy = request_policy(self, mode)
+            mt_formats.check_pair(
+                policy, language_pair.run_source(values), values["language"]
+            )
             if mode == "batch" and not self.translation_defaults()["batch_supported"]:
                 raise ValueError(
                     "This connection does not support provider batch jobs."

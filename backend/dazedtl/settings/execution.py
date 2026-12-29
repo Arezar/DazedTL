@@ -127,6 +127,9 @@ def _frozen(settings, mode, *, cached_only, unpriced, choice=None):
     selected = connection["model_options"].get(model, preferences.DEFAULT_OPTIONS)
     if choice and choice.options:
         selected = {**selected, **choice.options}
+    requests = mt_formats.resolve(connection["protocol"], model)
+    if "requestFormat" in requests and mode == "batch":
+        raise ValueError("This translation profile supports Live only.")
     custom = selected["pricing"] == "custom"
     batch = {}
     if connection["provider"] == "openrouter":
@@ -166,7 +169,6 @@ def _frozen(settings, mode, *, cached_only, unpriced, choice=None):
     policy = batch.get("openrouterBatch")
     if policy and mode == "batch":
         max_output = preferences.output_allowance(max_output, policy.get("max_output"))
-    requests = mt_formats.resolve(connection["protocol"], model)
     if connection["provider"] == "openrouter":
         requests["openrouterStructuredOutputs"] = openrouter.STRUCTURED_OUTPUTS
     # A Batch's policy not read yet stays out, so it reads as a price not
@@ -215,6 +217,9 @@ def configuration(
         }
     read = _frozen(
         settings, mode, cached_only=cached_only, unpriced=unpriced, choice=choice
+    )
+    mt_formats.check_pair(
+        read.requests, language_pair.run_source(languages), languages["language"]
     )
     connection = read.connection
     rates = dict(read.rates)

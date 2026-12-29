@@ -48,22 +48,22 @@ class FormatTest(unittest.TestCase):
 
         request = logical_request(
             {"id": "scene", "sources": {"a": "はい"}},
-            dict(
-                user="Lines:",
-                system="Translate",
-                glossary="",
-                sfx_reference="",
-                preceding_japanese_source_context=[],
-                request_instructions="",
-            ),
+            {
+                "user": "Lines:",
+                "system": "Translate",
+                "glossary": "",
+                "sfx_reference": "",
+                "preceding_japanese_source_context": [],
+                "request_instructions": "",
+            },
         )
-        config = dict(
-            endpoint="http://localhost:1234/v1",
-            model="translator",
-            protocol="openai",
-            provider="lmstudio",
-            mode="live",
-        )
+        config = {
+            "endpoint": "http://localhost:1234/v1",
+            "model": "translator",
+            "protocol": "openai",
+            "provider": "lmstudio",
+            "mode": "live",
+        }
         with patch.object(mt_formats, "resolve", side_effect=AssertionError):
             frozen = request_payload(request, dict(config, requestFormat=plamo.POLICY))
             self.assertEqual(

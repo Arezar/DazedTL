@@ -2,9 +2,9 @@
 
 from dazedtl.translation.refusals import POLICY as REFUSAL_POLICY
 
-from . import plamo
+from . import hy_mt3, plamo
 
-_PROFILES = {"plamo3": plamo}
+_PROFILES = {"plamo3": plamo, "hy-mt3-dense": hy_mt3}
 
 
 def resolve(protocol: str, model: str, profile: str = "auto") -> dict:
@@ -28,6 +28,11 @@ def adapter_for(policy: str | None):
         if policy == adapter.POLICY:
             return adapter
     raise ValueError("This run's saved request format is unsupported.")
+
+
+def check_pair(policy, source, target):
+    if adapter_for(policy.get("requestFormat")) is hy_mt3:
+        hy_mt3.check_pair(source, target)
 
 
 def document_adapter(params):
