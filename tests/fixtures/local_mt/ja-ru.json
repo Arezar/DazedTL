@@ -1,0 +1,164 @@
+{
+  "format": "dazedtl-translation",
+  "version": 1,
+  "languages": {
+    "source": "Japanese",
+    "target": "Russian"
+  },
+  "glossary": [
+    {
+      "section": "Game Characters",
+      "source": "ミカ",
+      "translation": "Мика"
+    },
+    {
+      "section": "Game Characters",
+      "source": "レン",
+      "translation": "Рэн"
+    },
+    {
+      "section": "Locations",
+      "source": "青い塔",
+      "translation": "Синяя башня"
+    }
+  ],
+  "lines": [
+    {
+      "id": "pier/01",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "港に着いたら、私が先に降りるわ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "pier/02",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "もう着いたよ、ミカ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "pier/03",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "鍵を忘れた！",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "pier/04",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "どの鍵？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "pier/05",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "\\C[2]青い塔\\C[0]の鍵よ。",
+      "speaker": "ミカ",
+      "tokens": [
+        "\\C[2]",
+        "\\C[0]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "pier/06",
+      "scene": "pier",
+      "kind": "narration",
+      "source": "鐘が二度鳴った。\n船はまだ動かない。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "pier/07",
+      "scene": "pier",
+      "kind": "ui",
+      "source": "鍵を探しに戻る",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "pier/08",
+      "scene": "pier",
+      "kind": "ui",
+      "source": "このまま進む",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "vault/09",
+      "scene": "vault",
+      "kind": "narration",
+      "source": "青い塔の扉が開いた。",
+      "translation": null
+    },
+    {
+      "id": "vault/10",
+      "scene": "vault",
+      "kind": "dialogue",
+      "source": "待って、\\N[1]！",
+      "tokens": [
+        "\\N[1]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/11",
+      "scene": "vault",
+      "kind": "ui",
+      "source": "残り時間：\\V[2]秒",
+      "tokens": [
+        "\\V[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/12",
+      "scene": "vault",
+      "kind": "ui",
+      "source": "\\V[3]枚支払う？　本当に\\V[3]枚？",
+      "tokens": [
+        "\\V[3]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/13",
+      "scene": "vault",
+      "kind": "narration",
+      "source": "「開けるな」と書いてある。",
+      "translation": null
+    },
+    {
+      "id": "menu/14",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "装備を外す",
+      "max_characters": 14,
+      "translation": null
+    },
+    {
+      "id": "menu/15",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "上書きしますか？",
+      "max_lines": 1,
+      "max_characters": 30,
+      "translation": null
+    },
+    {
+      "id": "menu/16",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "戻る",
+      "max_characters": 10,
+      "translation": null
+    }
+  ]
+}

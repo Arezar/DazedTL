@@ -1,0 +1,164 @@
+{
+  "format": "dazedtl-translation",
+  "version": 1,
+  "languages": {
+    "source": "English",
+    "target": "Russian"
+  },
+  "glossary": [
+    {
+      "section": "Game Characters",
+      "source": "Mika",
+      "translation": "Мика"
+    },
+    {
+      "section": "Game Characters",
+      "source": "Ren",
+      "translation": "Рэн"
+    },
+    {
+      "section": "Locations",
+      "source": "Blue Tower",
+      "translation": "Синяя башня"
+    }
+  ],
+  "lines": [
+    {
+      "id": "pier/01",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "When we reach the harbor, I’ll get off first.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "pier/02",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "We’re already here, Mika.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "pier/03",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "I forgot the key!",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "pier/04",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "Which key?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "pier/05",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "The key to the \\C[2]Blue Tower\\C[0].",
+      "speaker": "Mika",
+      "tokens": [
+        "\\C[2]",
+        "\\C[0]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "pier/06",
+      "scene": "pier",
+      "kind": "narration",
+      "source": "The bell rang twice.\nThe ship was still moored.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "pier/07",
+      "scene": "pier",
+      "kind": "ui",
+      "source": "Go back for the key",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "pier/08",
+      "scene": "pier",
+      "kind": "ui",
+      "source": "Keep going",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "vault/09",
+      "scene": "vault",
+      "kind": "narration",
+      "source": "The door to the Blue Tower opened.",
+      "translation": null
+    },
+    {
+      "id": "vault/10",
+      "scene": "vault",
+      "kind": "dialogue",
+      "source": "Wait, \\N[1]!",
+      "tokens": [
+        "\\N[1]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/11",
+      "scene": "vault",
+      "kind": "ui",
+      "source": "Time left: \\V[2] seconds",
+      "tokens": [
+        "\\V[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/12",
+      "scene": "vault",
+      "kind": "ui",
+      "source": "Pay \\V[3] coins? Really pay \\V[3]?",
+      "tokens": [
+        "\\V[3]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/13",
+      "scene": "vault",
+      "kind": "narration",
+      "source": "The sign says “Do not open.”",
+      "translation": null
+    },
+    {
+      "id": "menu/14",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "Unequip",
+      "max_characters": 14,
+      "translation": null
+    },
+    {
+      "id": "menu/15",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "Overwrite save?",
+      "max_lines": 1,
+      "max_characters": 30,
+      "translation": null
+    },
+    {
+      "id": "menu/16",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "Back",
+      "max_characters": 10,
+      "translation": null
+    }
+  ]
+}
