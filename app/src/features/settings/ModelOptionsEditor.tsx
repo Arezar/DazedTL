@@ -188,11 +188,60 @@ function EffortCheckField({
   );
 }
 
+function TranslationCheck({
+  config,
+  endpoint,
+}: {
+  config: Settings;
+  endpoint: string;
+}) {
+  const action = useAction();
+  const [result, setResult] = useState("");
+  const { model, sourceLanguage, language } = config.values;
+  return (
+    <>
+      <p className="settings-note">
+        One Live request with a fixed {sourceLanguage} sample to {endpoint}
+      </p>
+      <ActionControl
+        inline
+        label="Test translation"
+        pendingText="Translating sample…"
+        disabled={!config.checksEnabled || action.busy}
+        disabledReason={
+          config.checksEnabled ? "" : "Unavailable in offline mode."
+        }
+        pending={action.busy}
+        error={action.error}
+        onClick={() =>
+          action.run(async () => {
+            setResult("");
+            const reply = await api.translationProbe(
+              config.activeConnectionId,
+              model.trim(),
+              sourceLanguage,
+              language,
+              config.revision,
+            );
+            if (reply.status !== "ok") throw new Error(reply.message);
+            setResult(
+              `${reply.sample} → ${reply.translation} (${reply.profile})`,
+            );
+          })
+        }
+      />
+      {result && <p role="status">{result}</p>}
+    </>
+  );
+}
+
 export default function ModelOptionsEditor({
+  saved,
   config,
   connection,
   edit,
 }: {
+  saved: boolean;
   config: Settings;
   connection?: Connection;
   edit: (model: string, value: ModelOptions) => void;
@@ -254,6 +303,86 @@ export default function ModelOptionsEditor({
           : `Saved for the ${model} estimate model.`}
       </p>
       <Section title="Requests">
+        {connection?.protocol === "openai" && (
+          <>
+            <FieldRow
+              id="translation-profile"
+              label="Translation profile"
+              help="Auto recognizes PLaMo 3 Translate and Hy-MT3 1.8B or 7B. These use Live only. Choose General for the usual LLM instructions."
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  value={value.translationProfile ?? "auto"}
+                  onChange={(event) =>
+                    change({
+                      translationProfile: event.target
+                        .value as ModelOptions["translationProfile"],
+                    })
+                  }
+                >
+                  <option value="auto">Auto</option>
+                  <option value="general">General</option>
+                  <option value="plamo3">PLaMo 3 Translate</option>
+                  <option value="hy-mt3-dense">Hy-MT3 1.8B / 7B</option>
+                </select>
+              )}
+            </FieldRow>
+            {(value.translationProfile === "hy-mt3-dense" ||
+              ((!value.translationProfile ||
+                value.translationProfile === "auto") &&
+                /hy-mt3/i.test(model))) && (
+              <p className="settings-note">
+                New Hy-MT3 runs use a dedicated format for Japanese or English
+                into Russian. Saved runs keep their original format.
+              </p>
+            )}
+            {connection.probeEndpoint ? (
+              <>
+                {connection.provider === "custom" &&
+                  (value.pricing !== "custom" ||
+                    value.inputRate !== 0 ||
+                    value.outputRate !== 0) && (
+                    <Button
+                      onClick={() =>
+                        change({
+                          pricing: "custom",
+                          inputRate: 0,
+                          outputRate: 0,
+                        })
+                      }
+                    >
+                      Use zero rates for my server
+                    </Button>
+                  )}
+                {!saved ? (
+                  <p className="settings-note">
+                    Save changes and finish active runs before testing.
+                  </p>
+                ) : config.values.language === "Russian" ? (
+                  <TranslationCheck
+                    key={JSON.stringify([
+                      config.revision,
+                      model,
+                      connection.id,
+                    ])}
+                    config={config}
+                    endpoint={connection.probeEndpoint}
+                  />
+                ) : (
+                  <p className="settings-note">
+                    Choose Russian as the target to test a local translation.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="settings-note">
+                Use Compare to estimate and approve a translation on this
+                server.
+              </p>
+            )}
+          </>
+        )}
         <FieldRow
           id="request-size-mode"
           label="Entries per request"

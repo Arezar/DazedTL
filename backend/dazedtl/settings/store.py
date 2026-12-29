@@ -11,7 +11,15 @@ from typing import Any, TypeGuard
 from dazedtl.storage import WorkspaceError, read_versioned_json, write_json
 from dazedtl.translation.files import RECORD_LIMIT
 
-from . import effort, language_pair, opencode, openrouter, preferences, providers
+from . import (
+    effort,
+    language_pair,
+    mt_probe,
+    opencode,
+    openrouter,
+    preferences,
+    providers,
+)
 
 
 def efforts(connection, state, configured):
@@ -490,6 +498,7 @@ class Settings:
                 endpoint = providers.endpoint(item["endpoint"])
             except ValueError:
                 endpoint = ""
+            probe = mt_probe.destination(item) if self._configured(item) else None
             connections.append(
                 {
                     key: item[key]
@@ -507,6 +516,7 @@ class Settings:
                 }
                 | {
                     "endpoint": endpoint,
+                    **({"probeEndpoint": probe} if probe else {}),
                     "check": {
                         key: item["check"][key]
                         for key in ("status", "message", "checkedAt")
@@ -1092,6 +1102,17 @@ class Settings:
                 normalized["model"], providers.address(connection)
             )
         configured = preferences.model_options(model_options)
+        if (
+            connection
+            and connection["protocol"] != "openai"
+            and any(
+                item.get("translationProfile", "auto") not in ("auto", "general")
+                for item in configured.values()
+            )
+        ):
+            raise ValueError(
+                "Translation profiles require an OpenAI-compatible connection."
+            )
         efforts(connection, state, configured)
         problem = language_pair.problem(source, normalized["language"])
         if problem:
@@ -1442,11 +1463,11 @@ class Settings:
             values["model"] = state["values"]["model"]
         policy = None
         if mode:
-            from .execution import request_policy
-
             # A Batch whose policy no lookup could read waits for it before
             # anything else is checked or priced (openrouter.frozen).
             from dazedtl.compatibility import mt_formats
+
+            from .execution import request_policy
 
             policy = request_policy(self, mode)
             mt_formats.check_pair(

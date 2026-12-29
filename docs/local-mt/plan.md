@@ -142,7 +142,7 @@ self.assertFalse({"tools", "response_format", "reasoning_effort"} & body.keys())
 
 **Интерфейс.** Необязательное `ModelOptions.translationProfile` со значениями `auto`, `general`, `plamo3`, `hy-mt3-dense` на каждую пару «подключение и ID». Новый метод `translation_probe(connection_id, model, source, target, revision)` возвращает `status`, `profile`, `sample`, `translation` и `message`. Использует сохранённый адрес, без произвольного текста и URL со стороны интерфейса.
 
-- [ ] Написать `test_alias_roundtrip`, `test_manual_id_without_catalog`, `test_probe_never_uses_game_or_fallback`. Запустить `.venv\Scripts\python.exe -B -m unittest tests.test_mt_probe -v`. До реализации запрос неизвестен.
+- [x] Написать `test_alias_roundtrip`, `test_manual_id_without_catalog`, `test_probe_never_uses_game_or_fallback`. Запустить `.venv\Scripts\python.exe -B -m unittest tests.test_mt_probe -v`. До реализации запрос неизвестен.
 
 ```python
 self.assertEqual(
@@ -158,7 +158,7 @@ with self.assertRaises(ValueError):
 - [ ] В существующем Custom / local оставить URL, ключ по необходимости, список и ручной ввод ID. Добавить профиль, подсказку со ссылкой HF и выбор нулевых тарифов для собственного сервера. Выбор `general` сохраняет текущий механизм LLM. Показать точный адрес назначения и режим Live перед пробой. Различать отсутствие каталога, 401, недоступный сервер и отказ генерации.
 - [ ] Сохранить `Check connection` без генерации. Для новой кнопки использовать вызов на сохранённое локальное подключение с фиксированным примером выбранной пары. Разрешить пробу только на loopback, с тайм-аутом 60 с и вне блокировки движка по образцу `connection_effort_check`. Запретить вызов в offline, при устаревшей ревизии и во время запуска. Для внешнего адреса использовать штатный Compare с оценкой и подтверждением. Не выводить секрет в диагностике. Ожидать один запрос, без автоматического повтора, переадресации и чтения игры.
 - [ ] Выполнить `node scripts/contracts.mjs`, проверить сгенерированные `app/src/api/contracts.ts` и `B/api/protocol.json`. Запустить `node scripts/build.mjs --check`, `node scripts/test.mjs`. Проверить сценарий выбора по списку и вручную на имитаторе, сохранение после перезапуска, отсутствие ключа у keyless.
-- [ ] Коммит `feat: choose translation profile independently of the API server`.
+- [x] Коммит `feat: choose translation profile independently of the API server`.
 
 ### 5. Проверить сохранность игры, восстановление и качество · 2–3,5 дня
 

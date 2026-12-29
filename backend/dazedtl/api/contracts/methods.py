@@ -96,6 +96,7 @@ from dazedtl.api.contracts.settings import (
     Settings,
     SourceLanguage,
     ThinkingEffort,
+    TranslationProbe,
     WindowTitlePreview,
 )
 from dazedtl.api.contracts.translation import (
@@ -847,6 +848,14 @@ class ConnectionRequest(TypedDict):
     connection_id: str
 
 
+class TranslationProbeRequest(TypedDict):
+    connection_id: str
+    model: str
+    source: SourceLanguage
+    target: str
+    revision: int
+
+
 class EffortCheckRequest(TypedDict):
     connection_id: str
     model: str
@@ -1130,6 +1139,9 @@ METHODS: dict[str, Method] = {
     ),
     "connection_save": Method(ConnectionSaveRequest, Settings, during_close=True),
     "connection_select": Method(ConnectionRequest, Settings),
+    "translation_probe": Method(
+        TranslationProbeRequest, TranslationProbe, refresh=False
+    ),
     "connection_check": Method(ConnectionRequest, Settings),
     # One short paid request, sent only on the user's click.
     "connection_effort_check": Method(

@@ -16,7 +16,18 @@ class PreferenceValues(TypedDict):
 type EffortLevel = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 
 
+class TranslationProbe(TypedDict):
+    status: Literal["ok", "failed", "unavailable"]
+    profile: str
+    sample: str
+    translation: str
+    message: str
+
+
 class ModelOptions(TypedDict):
+    translationProfile: NotRequired[
+        Literal["auto", "general", "plamo3", "hy-mt3-dense"]
+    ]
     entriesPerRequest: Literal[""] | int | None
     batchInputTokens: NotRequired[int | None]
     maxOutputTokens: NotRequired[int | None]
@@ -176,6 +187,7 @@ class ConnectionCheck(TypedDict):
 
 
 class Connection(TypedDict):
+    probeEndpoint: NotRequired[str]
     id: str
     name: str
     provider: Provider | None

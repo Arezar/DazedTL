@@ -36,7 +36,7 @@ def check_pair(policy, source, target):
 
 
 def document_adapter(params):
-    if isinstance(params, dict) and "lines" in params:
+    if isinstance(params, dict) and "format" in params and "lines" in params:
         adapter = adapter_for(params.get("format"))
         if adapter is None:
             raise ValueError("Missing request format.")

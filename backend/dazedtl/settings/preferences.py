@@ -386,6 +386,7 @@ def chosen(value, *, draft=False, connection=False):
 def options(value, *, draft=False):
     # Existing version-two preferences and recovery drafts can omit the override.
     optional = {
+        "translationProfile",
         "batchInputTokens",
         "maxOutputTokens",
         "thinkingEffort",
@@ -399,6 +400,13 @@ def options(value, *, draft=False):
         or set(value) - set(DEFAULT_OPTIONS) - optional
     ):
         raise ValueError("Invalid model options.")
+    if value.get("translationProfile", "auto") not in (
+        "auto",
+        "general",
+        "plamo3",
+        "hy-mt3-dense",
+    ):
+        raise ValueError("Unknown translation profile.")
     batch_input_tokens(value.get("batchInputTokens"))
     output_tokens(value.get("maxOutputTokens"))
     # Which levels a model takes is checked where Settings saves the choice

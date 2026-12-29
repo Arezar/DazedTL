@@ -127,7 +127,9 @@ def _frozen(settings, mode, *, cached_only, unpriced, choice=None):
     selected = connection["model_options"].get(model, preferences.DEFAULT_OPTIONS)
     if choice and choice.options:
         selected = {**selected, **choice.options}
-    requests = mt_formats.resolve(connection["protocol"], model)
+    requests = mt_formats.resolve(
+        connection["protocol"], model, selected.get("translationProfile", "auto")
+    )
     if "requestFormat" in requests and mode == "batch":
         raise ValueError("This translation profile supports Live only.")
     custom = selected["pricing"] == "custom"

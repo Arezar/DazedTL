@@ -528,6 +528,20 @@ export const api = {
     request("connection_select", { revision, connection_id }),
   checkConnection: (revision: number, connection_id: string) =>
     request("connection_check", { revision, connection_id }),
+  translationProbe: (
+    connection_id: string,
+    model: string,
+    source: SourceLanguage,
+    target: string,
+    revision: number,
+  ) =>
+    request("translation_probe", {
+      connection_id,
+      model,
+      source,
+      target,
+      revision,
+    }),
   checkEffort: (connection_id: string, model: string, level: EffortLevel) =>
     request("connection_effort_check", { connection_id, model, level }),
   connectionUsage: (connection_id: string) =>

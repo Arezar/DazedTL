@@ -2615,7 +2615,16 @@ export type PreferenceValues = {
 export type EffortLevel =
   "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
+export type TranslationProbe = {
+  status: "ok" | "failed" | "unavailable";
+  profile: string;
+  sample: string;
+  translation: string;
+  message: string;
+};
+
 export type ModelOptions = {
+  translationProfile?: "auto" | "general" | "plamo3" | "hy-mt3-dense";
   entriesPerRequest: "" | number | null;
   batchInputTokens?: number | null;
   maxOutputTokens?: number | null;
@@ -2758,6 +2767,7 @@ export type ConnectionCheck = {
 };
 
 export type Connection = {
+  probeEndpoint?: string;
   id: string;
   name: string;
   provider: Provider | null;
@@ -4517,6 +4527,14 @@ export type ConnectionRequest = {
   connection_id: string;
 };
 
+export type TranslationProbeRequest = {
+  connection_id: string;
+  model: string;
+  source: SourceLanguage;
+  target: string;
+  revision: number;
+};
+
 export type EffortCheckRequest = {
   connection_id: string;
   model: string;
@@ -4785,6 +4803,10 @@ export type RpcContract = {
   };
   connection_save: { request: ConnectionSaveRequest; response: Settings };
   connection_select: { request: ConnectionRequest; response: Settings };
+  translation_probe: {
+    request: TranslationProbeRequest;
+    response: TranslationProbe;
+  };
   connection_check: { request: ConnectionRequest; response: Settings };
   connection_effort_check: {
     request: EffortCheckRequest;

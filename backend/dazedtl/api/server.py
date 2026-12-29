@@ -1028,6 +1028,14 @@ class Application:
         self.guided.idle()
         return self.settings.check_connection(revision, connection_id)
 
+    def translation_probe(self, connection_id, model, source, target, revision):
+        from dazedtl.settings import mt_probe
+
+        self.guided.idle()
+        return mt_probe.run(
+            self.settings, connection_id, model, source, target, revision
+        )
+
     def connection_effort_check(self, connection_id, model, level):
         return self.settings.check_effort(connection_id, model, level)
 
@@ -1073,6 +1081,7 @@ def routes(app):
                 "connection_remove",
             )
         },
+        "translation_probe": (app.translation_probe, lambda value, _params: value),
         "connection_usage": (app.connection_usage, lambda value, _params: value),
         "connection_effort_check": (
             app.connection_effort_check,
@@ -1427,6 +1436,7 @@ def dispatcher(app, check=False):
         if name in {
             "connection_check",
             "connection_effort_check",
+            "translation_probe",
             "openrouter_hosts",
             "settings_model_defaults",
         }:

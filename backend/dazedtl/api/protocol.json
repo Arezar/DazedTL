@@ -1,5 +1,5 @@
 {
-  "version": "0aac055152aea63e",
+  "version": "9c9134e55bce63eb",
   "methods": {
     "workspace_snapshot": {
       "refresh": false,
@@ -83,6 +83,10 @@
     },
     "connection_select": {
       "refresh": true,
+      "duringClose": false
+    },
+    "translation_probe": {
+      "refresh": false,
       "duringClose": false
     },
     "connection_check": {
