@@ -34,16 +34,16 @@ def extract(raw: bytes, file_id: str, *, source="Japanese") -> tuple[dict, dict]
 
     def add(key, text, kind, speaker=None):
         rows.append(
-            dict(
-                id=key,
-                scene=file_id,
-                group=file_id,
-                kind=kind,
-                source=text,
-                speaker=speaker,
-                translation=None,
-                max_lines=1 if kind == "ui" else 3,
-            )
+            {
+                "id": key,
+                "scene": file_id,
+                "group": file_id,
+                "kind": kind,
+                "source": text,
+                "speaker": speaker,
+                "translation": None,
+                "max_lines": 1 if kind == "ui" else 3,
+            }
         )
 
     for n, part in enumerate(title.groups(), 1):
@@ -82,33 +82,33 @@ def extract(raw: bytes, file_id: str, *, source="Japanese") -> tuple[dict, dict]
         key = f"{file_id}/block/{len(blocks) + 1:04}"
         skip = bool(re.fullmatch(r"[…。！？、.!?　 ]+", text))
         blocks.append(
-            dict(
-                id=key,
-                start=i + 1,
-                end=end + 1,
-                speaker=speaker,
-                left=left,
-                right=right,
-                kind=kind,
-                skip=skip,
-            )
+            {
+                "id": key,
+                "start": i + 1,
+                "end": end + 1,
+                "speaker": speaker,
+                "left": left,
+                "right": right,
+                "kind": kind,
+                "skip": skip,
+            }
         )
         if not skip:
             add(key, text, "narration" if kind == "thought" else kind, speaker)
         i = end + 1
-    doc = dict(
-        format="dazedtl-translation",
-        version=1,
-        languages=dict(source=source, target="Russian"),
-        lines=rows,
-    )
-    layout = dict(
-        file_id=file_id,
-        source=source,
-        rules=_RULES.copy(),
-        sha256=hashlib.sha256(raw).hexdigest(),
-        blocks=blocks,
-    )
+    doc = {
+        "format": "dazedtl-translation",
+        "version": 1,
+        "languages": {"source": source, "target": "Russian"},
+        "lines": rows,
+    }
+    layout = {
+        "file_id": file_id,
+        "source": source,
+        "rules": _RULES.copy(),
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "blocks": blocks,
+    }
     return doc, layout
 
 

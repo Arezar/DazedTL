@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from dazedtl.translation import translation_file
+
 from tools.scenario_txt.codec import extract, rebuild
 
 SCRIPT = r"""\setgamedatatitle("港\n夜")

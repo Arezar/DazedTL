@@ -1,0 +1,5 @@
+{
+  "name": "DazedTL local MT development",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "postCreateCommand": "bash tools/cloud/setup.sh"
+}
