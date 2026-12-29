@@ -27,7 +27,7 @@ from dazedtl.translation.requests import (
 )
 from dazedtl.translation.skill_users import for_batch
 
-from . import git_blobs, plamo, request_parameters
+from . import git_blobs, mt_formats, request_parameters
 from .git_blobs import git as _git
 from .openrouter_batch import ResultsUnavailable
 
@@ -1690,19 +1690,12 @@ def request_payload(request, configuration):
             "This run's structured-output policy is invalid or unsupported."
         )
     context = request["context"]
-    if configuration.get("requestFormat") is not None:
-        # PLaMo 3 Translate reads only its lines, by the keys the reply
-        # comes back under, with the scene before them and the matched
-        # glossary; Live sends them one at a time (compatibility/plamo).
-        if (
-            configuration["requestFormat"] != plamo.POLICY
-            or configuration["protocol"] != "openai"
-            or configuration["mode"] == "batch"
-        ):
+    if adapter := mt_formats.adapter_for(configuration.get("requestFormat")):
+        if configuration["protocol"] != "openai" or configuration["mode"] == "batch":
             raise ValueError(
                 "This run's saved request format is invalid or unsupported."
             )
-        return plamo.document(
+        return adapter.document(
             provider_sources(request, configuration),
             model=configuration["model"],
             source=source_language(context),
@@ -1850,9 +1843,8 @@ class TranslationProvider:
 
         from dazedtl.translation.refusals import refusal_reason, refused
 
-        if plamo.is_document(params):
-            # One call a line; PLaMo answers no refusals.
-            return plamo.send(params, self.client.chat.completions.create)
+        if adapter := mt_formats.document_adapter(params):
+            return adapter.send(params, self.client.chat.completions.create)
         responses = []
 
         def capture(create):

@@ -90,7 +90,7 @@ for code, source in (("ja", "Japanese"), ("en", "English")):
 
 **Интерфейс.** `resolve(protocol: str, model: str, profile: str = "auto") -> dict` возвращает прежний словарь политик или версионированный `requestFormat`. `adapter_for(policy: str | None)` возвращает реализацию формата или `None` для стандартного пути. Неизвестный сохранённый формат вызывает ошибку до отправки. В первой итерации регистрируется только PLaMo.
 
-- [ ] Добавить `test_preserve_plamo_and_generic` и `test_unknown_policy_does_not_send`. Запустить `.venv\Scripts\python.exe -B -m unittest tests.test_mt_formats -v`, ожидается отсутствие модуля.
+- [x] Добавить `test_preserve_plamo_and_generic` и `test_unknown_policy_does_not_send`. Запустить `.venv\Scripts\python.exe -B -m unittest tests.test_mt_formats -v`, ожидается отсутствие модуля.
 
 ```python
 self.assertEqual(
@@ -103,10 +103,10 @@ with self.assertRaises(ValueError):
     adapter_for("removed-v9")
 ```
 
-- [ ] Перенести диспетчеризацию из отдельных проверок PLaMo. Оставить существующий формат документа и поведение PLaMo неизменными. Использовать единый выбор в `configuration` и `request_policy`, включая `Choice` у Compare. Проверка сохранённой политики не должна вызывать `resolve` заново.
-- [ ] Обобщить чтение `sources`, `sent_text`, `with_delivered`, настройку и снятие слоёв `sendChatCompletion` и `requestTokens`. Для штатных запросов вызывать исходные функции. Соблюдать границу импорта движка.
-- [ ] Добавить `test_worker_reset_after_mt` и `test_legacy_resume_uses_frozen_payload`. Сравнить подготовленные обращения PLaMo и обычной LLM до и после рефакторинга. Запустить `.venv\Scripts\python.exe -B -m unittest tests.test_mt_formats tests.test_plamo tests.test_settings -v`. Ожидается PASS, в обычном запросе нет полей MT.
-- [ ] Коммит `refactor: route frozen translation formats through one registry`.
+- [x] Перенести диспетчеризацию из отдельных проверок PLaMo. Оставить существующий формат документа и поведение PLaMo неизменными. Использовать единый выбор в `configuration` и `request_policy`, включая `Choice` у Compare. Проверка сохранённой политики не должна вызывать `resolve` заново.
+- [x] Обобщить чтение `sources`, `sent_text`, `with_delivered`, настройку и снятие слоёв `sendChatCompletion` и `requestTokens`. Для штатных запросов вызывать исходные функции. Соблюдать границу импорта движка.
+- [x] Добавить `test_worker_reset_after_mt` и `test_legacy_resume_uses_frozen_payload`. Сравнить подготовленные обращения PLaMo и обычной LLM до и после рефакторинга. Запустить `.venv\Scripts\python.exe -B -m unittest tests.test_mt_formats tests.test_plamo tests.test_settings -v`. Ожидается PASS, в обычном запросе нет полей MT.
+- [x] Коммит `refactor: route frozen translation formats through one registry`.
 
 ### 3. Реализовать Hy-MT3 и провести одну сцену через оба пути · 2–3 дня
 

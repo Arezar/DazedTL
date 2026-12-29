@@ -6,7 +6,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from dazedtl.compatibility import plamo
+from dazedtl.compatibility import mt_formats, plamo
 from dazedtl.settings.preferences import GENERATION_PARAMETERS
 
 import tests.engine  # noqa: F401  # The engine's packages, importable as util.
@@ -88,7 +88,7 @@ class PlamoFormatTest(unittest.TestCase):
             ("openai", "gpt-6.1-sol", False),
         ):
             with self.subTest(model=model, protocol=protocol):
-                frozen = plamo.policies(protocol, model)
+                frozen = mt_formats.resolve(protocol, model)
                 self.assertEqual("requestFormat" in frozen, expected)
                 # PLaMo can't follow the clarification a refusal retry sends.
                 self.assertEqual("refusalRetry" in frozen, not expected)
@@ -186,7 +186,7 @@ class PlamoFormatTest(unittest.TestCase):
             max_output_tokens=512,
             request_format=plamo.POLICY,
         )
-        plamo.configure(translation, plamo.POLICY)
+        mt_formats.configure(translation, plamo.POLICY)
         try:
             with (
                 patch.object(translation, "openai", client),
@@ -224,7 +224,7 @@ class PlamoFormatTest(unittest.TestCase):
                 )
         finally:
             configure_builders(translation, None)
-            plamo.configure(translation, None)
+            mt_formats.configure(translation, None)
         sent = json.dumps(server.bodies, ensure_ascii=False)
         for text in ("IMPORTANT", "System prompt", "NPC", "Thump"):
             self.assertNotIn(text, sent)

@@ -1,0 +1,114 @@
+"""Select a format once for new runs. Resume from the saved version only."""
+
+from dazedtl.translation.refusals import POLICY as REFUSAL_POLICY
+
+from . import plamo
+
+_PROFILES = {"plamo3": plamo}
+
+
+def resolve(protocol: str, model: str, profile: str = "auto") -> dict:
+    if profile == "general":
+        return {"refusalRetry": REFUSAL_POLICY}
+    if profile == "auto":
+        if protocol == "openai":
+            for adapter in _PROFILES.values():
+                if adapter.named(model):
+                    return {"requestFormat": adapter.POLICY}
+        return {"refusalRetry": REFUSAL_POLICY}
+    if protocol != "openai" or profile not in _PROFILES:
+        raise ValueError("Unsupported translation profile or connection protocol.")
+    return {"requestFormat": _PROFILES[profile].POLICY}
+
+
+def adapter_for(policy: str | None):
+    if policy is None:
+        return None
+    for adapter in _PROFILES.values():
+        if policy == adapter.POLICY:
+            return adapter
+    raise ValueError("This run's saved request format is unsupported.")
+
+
+def document_adapter(params):
+    if isinstance(params, dict) and "lines" in params:
+        adapter = adapter_for(params.get("format"))
+        if adapter is None:
+            raise ValueError("Missing request format.")
+        return adapter
+    return None
+
+
+def sources(params):
+    return dict(params["lines"]) if document_adapter(params) else None
+
+
+def guided_request(adapter, arguments, allowance=None):
+    """The document for a Guided request, from the arguments its engine
+    builder (buildOpenAIRequest) was called with: the lines of its JSON
+    payload, read past any retry note before it, which a translation model would translate,
+    its preceding source and the English already delivered for it, and its
+    matched glossary. Its instructions stay out; the model translates only the source."""
+    from util.languages import active_source, active_target
+    from util.translation import CONTEXT_SOURCE, _request_context_parts
+
+    from .process_view import source_values
+
+    lines = source_values({"messages": [{"content": arguments["user"]}]})
+    if not lines:
+        raise ValueError("This translation request holds no lines to translate.")
+    context, _instructions = _request_context_parts(
+        arguments.get("history"), arguments.get("context_kind", CONTEXT_SOURCE)
+    )
+    return adapter.document(
+        lines,
+        model=arguments["model"],
+        source=active_source(),
+        target=active_target(),
+        vocab_text=arguments.get("vocab_text", ""),
+        context=context,
+        delivered=arguments.get("delivered_context"),
+        allowance=allowance,
+    )
+
+
+LAYER = "mt-format"
+
+
+def configure(translation, policy):
+    """Layers a Guided worker's sending and estimating over the engine for a
+    run frozen with a translation format, *policy*; None takes the layers out. The
+    run's builder (request_parameters.configure_builders) makes each request
+    a document, which these send and count; other requests pass through."""
+    adapter = adapter_for(policy)
+    if adapter is None:
+        translation.sendChatCompletion.remove(LAYER)
+        translation.requestTokens.remove(LAYER)
+        return
+
+    def sending(native, params):
+        current = document_adapter(params)
+        if current is None:
+            return native(params)
+        if current is not adapter:
+            raise ValueError("This document does not match the saved request format.")
+        result = adapter.send(params, translation.openai.chat.completions.create)
+        return translation._AnthropicCompat(
+            result["text"], result["prompt_tokens"], result["completion_tokens"], 0, 0
+        )
+
+    def counting(native, system, vocab_text, user, history, instructions):
+        params = guided_request(
+            adapter,
+            {"user": user, "history": history, "vocab_text": vocab_text, "model": ""},
+        )
+        return [
+            translation.approximate_tokens(adapter.sent_text(params)),
+            sum(
+                translation.output_allowance(translation.approximate_tokens(line))
+                for line in params["lines"].values()
+            ),
+        ]
+
+    translation.sendChatCompletion.layer(LAYER, sending)
+    translation.requestTokens.layer(LAYER, counting)

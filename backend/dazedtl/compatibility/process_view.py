@@ -536,9 +536,9 @@ def clean_message(value, secret="", *, limit: int | None = 2000):
 
 def source_values(params):
     """The lines a request translates by reply key, read from its JSON
-    payload, or a PLaMo document's own (compatibility/plamo); None when it
+    payload, or a translation document's own; None when it
     holds none."""
-    from .plamo import sources
+    from .mt_formats import sources
 
     lines = sources(params)
     if lines is not None:
