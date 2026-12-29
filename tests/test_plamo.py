@@ -172,6 +172,8 @@ class PlamoFormatTest(unittest.TestCase):
         server = Server("[Mika]: Wait!", "Fine.")
         client = SimpleNamespace(
             DEFAULT_MAX_RETRIES=2,
+            organization=None,
+            timeout=45,
             chat=SimpleNamespace(completions=SimpleNamespace(create=server.create)),
         )
         payload = json.dumps(
@@ -190,6 +192,7 @@ class PlamoFormatTest(unittest.TestCase):
         try:
             with (
                 patch.object(translation, "openai", client),
+                patch("openai.OpenAI") as sdk,
                 patch.dict(
                     os.environ,
                     {
@@ -200,6 +203,7 @@ class PlamoFormatTest(unittest.TestCase):
                     },
                 ),
             ):
+                sdk.return_value.__enter__.return_value = client
                 response = translation.translateText(
                     "System prompt",
                     "IMPORTANT: Your previous attempt was incorrect.\n\n```json\n"

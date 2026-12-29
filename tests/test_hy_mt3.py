@@ -1,4 +1,4 @@
-"""Dense Hy-MT3, with no network or model weights."""
+"""Dense Hy-MT3, with a loopback stand-in and no model weights."""
 
 import json
 import unittest
@@ -40,6 +40,50 @@ class DenseTest(unittest.TestCase):
             self.assertNotIn("requestFormat", mt_formats.resolve("openai", model))
         with self.assertRaisesRegex(ValueError, "30B"):
             mt_formats.resolve("openai", "tencent/Hy-MT3-30B-A3B-GGUF")
+
+    def test_explicit_dense_still_rejects_moe(self):
+        with self.assertRaisesRegex(ValueError, "30B"):
+            mt_formats.resolve("openai", "Hy-MT3-30B-A3B", "hy-mt3-dense")
+        self.assertIn(
+            "refusalRetry", mt_formats.resolve("openai", "Hy-MT3-30B-A3B", "general")
+        )
+
+    def test_allowance_only_changes_output_budget(self):
+        context = [["long" * 1400, "Длинный"]]
+        self.assertEqual(
+            hy.call(document(), "Back", context)["messages"],
+            hy.call(document(allowance=256), "Back", context)["messages"],
+        )
+
+    def test_local_redirect_never_receives_game_text(self):
+        import socket
+
+        from dazedtl.compatibility.translation import ProviderFailure
+
+        from tests.test_settings import stand_in
+
+        with socket.create_server(("127.0.0.1", 0)) as other:
+            port = other.getsockname()[1]
+            redirect = f"HTTP/1.1 307 Temporary Redirect\r\nLocation: http://127.0.0.1:{port}/other\r\nContent-Length: 0\r\n\r\n"
+            server = stand_in([(0, redirect.encode())])
+            self.addCleanup(server.close)
+            provider = TranslationProvider(
+                {
+                    "protocol": "openai",
+                    "mode": "live",
+                    "endpoint": f"http://127.0.0.1:{server.getsockname()[1]}/v1",
+                    "requestFormat": hy.POLICY,
+                },
+                "fixture",
+            )
+            provider.client = provider.client.with_options(timeout=0.5)
+            self.addCleanup(provider.client.close)
+            with self.assertRaises(ProviderFailure):
+                provider.live(document())
+            other.setblocking(False)
+            with self.assertRaises(BlockingIOError):
+                connection, _ = other.accept()
+                connection.close()
 
     def test_single_user_turn(self):
         body = hy.call(
@@ -127,6 +171,7 @@ class DenseTest(unittest.TestCase):
                     "request_instructions": "Instructions",
                 },
             )
+            host = "deepinfra" if code == "en" else ""
             params = request_payload(
                 request,
                 {
@@ -134,6 +179,7 @@ class DenseTest(unittest.TestCase):
                     "protocol": "openai",
                     "mode": "live",
                     "requestFormat": hy.POLICY,
+                    "openrouterHost": host,
                 },
             )
             provider = object.__new__(TranslationProvider)
@@ -145,7 +191,10 @@ class DenseTest(unittest.TestCase):
                 patch.object(translation, "openai", provider.client),
             ):
                 configure_builders(
-                    translation, GENERATION_PARAMETERS, request_format=hy.POLICY
+                    translation,
+                    GENERATION_PARAMETERS,
+                    request_format=hy.POLICY,
+                    openrouter_host=host,
                 )
                 mt_formats.configure(translation, hy.POLICY)
                 try:
@@ -170,4 +219,12 @@ class DenseTest(unittest.TestCase):
             )
             self.assertEqual(create.call_args_list, calls)
             self.assertEqual(len(calls), 3)
+            for sent in calls:
+                if host:
+                    self.assertEqual(
+                        sent.kwargs.get("extra_body"),
+                        {"provider": {"only": [host], "allow_fallbacks": False}},
+                    )
+                else:
+                    self.assertNotIn("extra_body", sent.kwargs)
             self.assertIn("Гавань", str(calls[2]))

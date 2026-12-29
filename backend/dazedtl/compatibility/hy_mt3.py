@@ -12,13 +12,17 @@ _MODEL = re.compile(
 )
 
 
-def named(model):
+def checked_model(model):
     match = _MODEL.fullmatch(str(model or "").strip())
     if match and match[1].lower() == "30b-a3b":
         raise ValueError(
             "Hy-MT3 30B-A3B has no verified profile. Choose General explicitly."
         )
-    return bool(match)
+    return match
+
+
+def named(model):
+    return bool(checked_model(model))
 
 
 def check_pair(source, target):
@@ -89,7 +93,8 @@ def call(params, line, earlier=()):
             f"output the translated result without any additional explanation:\n\n{line}"
         )
         available = 8192 - 64 - len(prompt.encode("utf-8"))
-        if available >= limit or not pairs:
+        # Repricing can change the output allowance without recounting input.
+        if available >= 4096 or not pairs:
             break
         pairs.pop(0)
     if min(limit, available) < 1:

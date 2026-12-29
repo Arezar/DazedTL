@@ -209,6 +209,7 @@ def configure_builders(
                     _signature.bind(*args, **kwargs).arguments,
                     max_output_tokens,
                 )
+                params = host_routing(params, openrouter_host)
                 if record is not None:
                     record(params)
                 return params

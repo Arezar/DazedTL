@@ -1695,7 +1695,7 @@ def request_payload(request, configuration):
             raise ValueError(
                 "This run's saved request format is invalid or unsupported."
             )
-        return adapter.document(
+        document = adapter.document(
             provider_sources(request, configuration),
             model=configuration["model"],
             source=source_language(context),
@@ -1703,6 +1703,9 @@ def request_payload(request, configuration):
             vocab_text=context["glossary"] + "\n" + context["sfx_reference"],
             context=context["preceding_japanese_source_context"],
             allowance=configuration.get("maxOutputTokens"),
+        )
+        return request_parameters.host_routing(
+            document, configuration.get("openrouterHost", "")
         )
     # Lines go by short keys under the run's line-key policy; see
     # requests.provider_view.
@@ -1844,7 +1847,7 @@ class TranslationProvider:
         from dazedtl.translation.refusals import refusal_reason, refused
 
         if adapter := mt_formats.document_adapter(params):
-            return adapter.send(params, self.client.chat.completions.create)
+            return mt_formats.send(adapter, params, self.client)
         responses = []
 
         def capture(create):

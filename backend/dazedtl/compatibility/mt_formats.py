@@ -18,6 +18,8 @@ def resolve(protocol: str, model: str, profile: str = "auto") -> dict:
         return {"refusalRetry": REFUSAL_POLICY}
     if protocol != "openai" or profile not in _PROFILES:
         raise ValueError("Unsupported translation profile or connection protocol.")
+    if _PROFILES[profile] is hy_mt3:
+        hy_mt3.checked_model(model)
     return {"requestFormat": _PROFILES[profile].POLICY}
 
 
@@ -80,6 +82,31 @@ def guided_request(adapter, arguments, allowance=None):
 LAYER = "mt-format"
 
 
+def send(adapter, params, client):
+    """Keep local text on the selected server, including on HTTP 307/308.
+
+    Guided supplies the SDK module and Manual an isolated client. Use a
+    private transport for this document without mutating either client.
+    """
+    from dazedtl.settings.providers import local
+
+    endpoint = str(getattr(client, "base_url", "") or "")
+    if not endpoint or not local(endpoint):
+        return adapter.send(params, client.chat.completions.create)
+
+    import openai
+
+    with openai.OpenAI(
+        base_url=endpoint,
+        api_key=client.api_key,
+        organization=client.organization,
+        timeout=client.timeout,
+        max_retries=0,
+        http_client=openai.DefaultHttpxClient(trust_env=False, follow_redirects=False),
+    ) as direct:
+        return adapter.send(params, direct.chat.completions.create)
+
+
 def configure(translation, policy):
     """Layers a Guided worker's sending and estimating over the engine for a
     run frozen with a translation format, *policy*; None takes the layers out. The
@@ -97,7 +124,7 @@ def configure(translation, policy):
             return native(params)
         if current is not adapter:
             raise ValueError("This document does not match the saved request format.")
-        result = adapter.send(params, translation.openai.chat.completions.create)
+        result = send(adapter, params, translation.openai)
         return translation._AnthropicCompat(
             result["text"], result["prompt_tokens"], result["completion_tokens"], 0, 0
         )

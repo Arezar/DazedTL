@@ -71,7 +71,11 @@ def send(params, create, call, valid, *, strict=False):
     replies, earlier = {}, []
     prompt = completion = 0
     for key, line in params["lines"].items():
-        response = create(**call(params, line, earlier))
+        body = call(params, line, earlier)
+        if "extra_body" in params:
+            # Both builders freeze OpenRouter's selected host on the document.
+            body["extra_body"] = params["extra_body"]
+        response = create(**body)
         choice = response.choices[0] if response.choices else None
         message = choice.message if choice else None
         text = getattr(message, "content", None) or ""
