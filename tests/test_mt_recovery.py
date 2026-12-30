@@ -67,15 +67,23 @@ class RecoveryTest(unittest.TestCase):
         compare = Compare(None)
         compare.operations = Mock(return_value=[])
 
-        def key(policy):
-            row = {"model": "translator", "configuration": policy}
+        def candidate(policy):
+            row = {"index": 0, "model": "translator", "configuration": policy}
             compare._reuse(
                 Game("manual", "p", "owner", "root"), {"candidates": [row]}, {}
             )
-            return row["reuseKey"]
+            return row
 
-        self.assertEqual(key({}), key({}))
-        self.assertNotEqual(key({}), key({"requestFormat": hy_mt3.POLICY}))
+        earlier = candidate({})
+        result = {"index": 0, "cost": 0, "lines": [{"translation": "Назад"}]}
+        compare.operations.return_value = [
+            {"id": "previous", "status": "complete", "result": {"models": [result]}}
+        ]
+        compare._frozen = Mock(return_value={"candidates": [earlier]})
+        self.assertEqual(
+            candidate({})["reuse"], {"translation": "previous", "index": 0}
+        )
+        self.assertNotIn("reuse", candidate({"requestFormat": hy_mt3.POLICY}))
 
     def store(self):
         folder = TemporaryDirectory()
