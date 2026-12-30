@@ -308,6 +308,7 @@ export default function ModelOptionsEditor({
             <FieldRow
               id="translation-profile"
               label="Translation profile"
+              guide="api-keys-and-models"
               help="Auto recognizes PLaMo 3 Translate and Hy-MT3 1.8B or 7B. These use Live only. Choose General for the usual LLM instructions."
             >
               {(control) => (

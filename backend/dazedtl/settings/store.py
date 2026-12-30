@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeGuard
 
+from dazedtl.compatibility import mt_formats
 from dazedtl.storage import WorkspaceError, read_versioned_json, write_json
 from dazedtl.translation.files import RECORD_LIMIT
 
@@ -612,7 +613,20 @@ class Settings:
         if active and not self._configured(active):
             values["model"] = ""
         result = self.adapter.provider_defaults(values)
-        if active and active["provider"] == "openrouter" and values["model"]:
+        if (
+            active
+            and values["model"]
+            and (reason := mt_formats.live_reason(active, values["model"]))
+        ):
+            result.update(
+                batch_supported=False,
+                batch_reason=reason,
+                batch_looked_up=True,
+                default_mode="translate"
+                if self.adapter.allow_providers
+                else "estimate",
+            )
+        elif active and active["provider"] == "openrouter" and values["model"]:
             # While whether it runs Batch isn't read yet, Batch stays the
             # default, as a chosen Batch stays Batch (openrouter.Unread).
             available = openrouter.batch(active, values["model"])
@@ -1465,8 +1479,6 @@ class Settings:
         if mode:
             # A Batch whose policy no lookup could read waits for it before
             # anything else is checked or priced (openrouter.frozen).
-            from dazedtl.compatibility import mt_formats
-
             from .execution import request_policy
 
             policy = request_policy(self, mode)

@@ -23,6 +23,24 @@ def resolve(protocol: str, model: str, profile: str = "auto") -> dict:
     return {"requestFormat": _PROFILES[profile].POLICY}
 
 
+def live_reason(connection, model):
+    """Explain the effective profile before either workflow offers Batch."""
+    options = connection["model_options"].get(model, {})
+    try:
+        policy = resolve(
+            connection["protocol"], model, options.get("translationProfile", "auto")
+        )
+    except ValueError as error:
+        # Keep the model picker usable for an unsupported model such as 30B.
+        return str(error)
+    adapter = adapter_for(policy.get("requestFormat"))
+    if adapter is hy_mt3:
+        return "New runs use the Hy-MT3 format (Live only). Choose General in Translation defaults for the usual LLM prompt."
+    if adapter is plamo:
+        return "PLaMo 3 Translate uses Live only."
+    return ""
+
+
 def adapter_for(policy: str | None):
     if policy is None:
         return None

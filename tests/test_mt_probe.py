@@ -91,6 +91,57 @@ class ProbeTest(unittest.TestCase):
             ),
         )
 
+    def test_auto_warns_before_launch_and_general_invalidates_estimates(self):
+        from dazedtl.settings.execution import batch_reasons
+        from dazedtl.translation.repricing import same_requests
+
+        model = "hy-mt3-7b"
+        self.adapter.provider_defaults = lambda values: {
+            "model": values["model"],
+            "batch_supported": True,
+            "default_mode": "batch",
+        }
+
+        def choose(options):
+            view = self.settings.describe()
+            self.settings.save(
+                view["revision"],
+                self.identity,
+                {**view["values"], "model": model},
+                options,
+            )
+            return configuration(self.settings, "live")
+
+        auto = choose({})
+        reason, unread = batch_reasons(self.settings)
+        self.assertIn("Hy-MT3", reason)
+        self.assertIn("Live", reason)
+        self.assertFalse(unread)
+        self.assertEqual(
+            self.settings.translation_defaults()["default_mode"], "translate"
+        )
+        self.adapter.allow_providers = False
+        self.assertEqual(
+            self.settings.translation_defaults()["default_mode"], "estimate"
+        )
+        self.adapter.allow_providers = True
+        general = choose(
+            {model: {**preferences.DEFAULT_OPTIONS, "translationProfile": "general"}}
+        )
+        self.assertEqual(batch_reasons(self.settings), ("", ""))
+        self.assertFalse(same_requests(auto, general))
+        self.assertTrue(same_requests(general, configuration(self.settings, "live")))
+
+    def test_alias_is_live_even_on_a_batch_server(self):
+        from dazedtl.settings.execution import batch_reasons
+
+        self.adapter.provider_defaults = lambda values: {
+            "model": values["model"],
+            "batch_supported": True,
+            "default_mode": "batch",
+        }
+        self.assertIn("Hy-MT3", batch_reasons(self.settings)[0])
+
     def probe(self):
         return mt_probe.run(
             self.settings,

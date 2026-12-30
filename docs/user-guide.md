@@ -320,11 +320,8 @@ DazedTL saves the repository in the game's `gameupdate/patch-config.txt`:
 
 ## API keys and models
 
-In **Settings**, choose a provider, paste its API key and save.
-Saving checks the connection for free, and **Model** picks the model.
-**Translation defaults** holds the languages new games start with and the **Advanced model options**, such as the model's thinking effort.
-Models DazedTL doesn't know need your own prices there; 0 is fine for free models.
-For OpenAI, raise **Batch token allowance** to your account's limit from [OpenAI Limits](https://platform.openai.com/settings/organization/limits).
+Save your provider and API key in **Settings** for a free connection check. Choose or type a **Model**.
+**Translation defaults** sets new games’ languages. Under **Advanced model options**, set thinking effort and missing prices (0 for free models). For OpenAI, match **Batch token allowance** to [OpenAI Limits](https://platform.openai.com/settings/organization/limits).
 
 - **OpenRouter:** enter the full model ID, such as `anthropic/claude-sonnet-4.5`; **Host** pins one hosting provider.
   Its Batches can take up to 24 hours and can't be cancelled once sent.
@@ -335,6 +332,8 @@ For OpenAI, raise **Batch token allowance** to your account's limit from [OpenAI
   Go's DeepSeek needs **Global** under Regions in the workspace's Privacy settings, and Muse Spark needs **Allow paid endpoints that train on request data** turned on.
   **Pay-as-you-go balance** bills your Console balance; free models work only in OpenCode's app and aren't listed.
 - The estimate leaves out Kimi and DeepSeek thinking, billed as output; Thinking effort **Off** stops DeepSeek's.
+
+- **Hy-MT3** [1.8B](https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF) and [7B](https://huggingface.co/tencent/Hy-MT3-7B-GGUF) translate Japanese or English into Russian. For aliases, set **Translation profile** explicitly.
 
 ## Notifications
 
