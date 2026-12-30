@@ -9,6 +9,8 @@ _TITLE = re.compile(r'\\setgamedatatitle\("([^"\\]+)\\n([^"\\]+)"\)')
 _BLOCK = re.compile(r'\\text(?:\("([^"\\]+)"\))?')
 _END = r"\endtext"
 _RULES = {"encoding": 1, "extraction": 1, "wrapping": 1}
+_INLINE_RULES = {**_RULES, "extraction": 2}
+_MAX_LINES = 3
 
 
 def _decode(raw):
@@ -17,7 +19,56 @@ def _decode(raw):
     return raw.decode("utf-8-sig").split(_EOL)
 
 
-def extract(raw: bytes, file_id: str, *, source="Japanese") -> tuple[dict, dict]:
+_INLINE = re.compile(r"\\([NVC])\[(0|[1-9][0-9]*)\]")
+
+
+def _check_line(line, location, inline_codes, color):
+    """Validate before joining physical lines so diagnostics keep their location."""
+    if not line.strip() or "\\" in (_INLINE.sub("", line) if inline_codes else line):
+        raise ValueError(f"{location}: unsupported inline syntax")
+    for match in _INLINE.finditer(line):
+        if match[1] == "C":
+            opening = match[2] != "0"
+            if opening == bool(color):
+                raise ValueError(f"{location}: invalid color pair")
+            color = location if opening else None
+    return color
+
+
+def _fragments(text, key, location):
+    """Only the text fragments get IDs. Preserve command order and spacing locally."""
+    pieces = []
+
+    def literal(value):
+        if not value:
+            return
+        if "\\" in value:
+            raise ValueError(f"{location}: unsupported inline syntax")
+        if not any(c.isalnum() for c in value):
+            pieces.append(value)
+            return
+        before = len(value) - len(value.lstrip())
+        end = len(value.rstrip())
+        pieces.extend(
+            [
+                value[:before],
+                {"id": f"{key}/part/{len(pieces) + 1}", "source": value[before:end]},
+                value[end:],
+            ]
+        )
+
+    start = 0
+    for match in _INLINE.finditer(text):
+        literal(text[start : match.start()])
+        pieces.append(match[0])
+        start = match.end()
+    literal(text[start:])
+    return pieces
+
+
+def extract(
+    raw: bytes, file_id: str, *, source="Japanese", inline_codes=False
+) -> tuple[dict, dict]:
     """Use a unique, public-safe file ID. Keep the layout local."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", file_id):
         raise ValueError("Expected a short file ID using letters, digits, _ or -")
@@ -42,7 +93,7 @@ def extract(raw: bytes, file_id: str, *, source="Japanese") -> tuple[dict, dict]
                 "source": text,
                 "speaker": speaker,
                 "translation": None,
-                "max_lines": 1 if kind == "ui" else 3,
+                "max_lines": 1 if kind == "ui" else _MAX_LINES,
             }
         )
 
@@ -58,10 +109,12 @@ def extract(raw: bytes, file_id: str, *, source="Japanese") -> tuple[dict, dict]
             raise ValueError(f"{file_id}:{i + 1}: unknown command or stray text")
         speaker = header[1]
         end = i + 1
+        color = None
         while end < len(lines) and lines[end] != _END:
-            if not lines[end].strip() or "\\" in lines[end]:
-                raise ValueError(f"{file_id}:{end + 1}: unsupported inline syntax")
+            color = _check_line(lines[end], f"{file_id}:{end + 1}", inline_codes, color)
             end += 1
+        if color:
+            raise ValueError(f"{color}: unclosed color")
         if end == len(lines) or end == i + 1:
             raise ValueError(f"{file_id}:{i + 1}: empty or incomplete block")
         body = lines[i + 1 : end]
@@ -93,8 +146,20 @@ def extract(raw: bytes, file_id: str, *, source="Japanese") -> tuple[dict, dict]
                 "skip": skip,
             }
         )
-        if not skip:
-            add(key, text, "narration" if kind == "thought" else kind, speaker)
+        row_kind = "narration" if kind == "thought" else kind
+        if "\\" in text:
+            pieces = _fragments(text, key, f"{file_id}:{i + 2}")
+            blocks[-1]["pieces"] = pieces
+            for piece in pieces:
+                if isinstance(piece, dict):
+                    add(
+                        piece["id"],
+                        piece["source"],
+                        row_kind,
+                        speaker,
+                    )
+        elif not skip:
+            add(key, text, row_kind, speaker)
         i = end + 1
     doc = {
         "format": "dazedtl-translation",
@@ -105,7 +170,7 @@ def extract(raw: bytes, file_id: str, *, source="Japanese") -> tuple[dict, dict]
     layout = {
         "file_id": file_id,
         "source": source,
-        "rules": _RULES.copy(),
+        "rules": (_INLINE_RULES if inline_codes else _RULES).copy(),
         "sha256": hashlib.sha256(raw).hexdigest(),
         "blocks": blocks,
     }
@@ -138,7 +203,12 @@ def rebuild(raw: bytes, layout: dict, result: dict) -> bytes:
     """Re-derive every offset from the original before replacing any text."""
     if not isinstance(layout, dict) or not isinstance(layout.get("file_id"), str):
         raise ValueError("Missing scenario layout")
-    doc, actual = extract(raw, layout["file_id"], source=layout.get("source"))
+    doc, actual = extract(
+        raw,
+        layout["file_id"],
+        source=layout.get("source"),
+        inline_codes=layout.get("rules") == _INLINE_RULES,
+    )
     if actual != layout:
         raise ValueError("Original or layout has changed")
     if (
@@ -152,11 +222,27 @@ def rebuild(raw: bytes, layout: dict, result: dict) -> bytes:
         expected["id"]: _replacement(expected, row)
         for expected, row in zip(doc["lines"], result["lines"], strict=True)
     }
+    missing = {row["id"] for row in result["lines"] if row.get("translation") is None}
     lines = _decode(raw)
     title = [changes[row["id"]] or row["source"] for row in doc["lines"][:2]]
     lines[0] = r'\setgamedatatitle("' + r"\n".join(title) + '")'
     for block in reversed(actual["blocks"]):
         value = changes.get(block["id"])
+        if "pieces" in block:
+            pieces = block["pieces"]
+            ids = [piece["id"] for piece in pieces if isinstance(piece, dict)]
+            if not any(changes[k] is not None for k in ids):
+                continue
+            if any(k in missing for k in ids):
+                raise ValueError(f"{block['id']}: partial translation")
+            value = "".join(
+                piece
+                if isinstance(piece, str)
+                else changes[piece["id"]] or piece["source"]
+                for piece in pieces
+            )
+            if value.count("\n") >= _MAX_LINES:
+                raise ValueError(f"{block['id']}: check total line count")
         if value is not None:
             indent = "　" if block["speaker"] else ""
             body = block["left"] + value.replace("\n", _EOL + indent) + block["right"]

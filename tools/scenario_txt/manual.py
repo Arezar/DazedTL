@@ -15,6 +15,11 @@ def main():
     read.add_argument("file_id")
     read.add_argument("folder", type=Path)
     read.add_argument("--source", choices=("Japanese", "English"), default="Japanese")
+    read.add_argument(
+        "--inline-codes",
+        action="store_true",
+        help="Keep N, V and paired C bracket codes in the local layout",
+    )
     write = modes.add_parser("rebuild")
     for field in ("original", "layout", "result", "copy"):
         write.add_argument(field, type=Path)
@@ -22,7 +27,9 @@ def main():
     try:
         raw = args.original.read_bytes()
         if args.mode == "extract":
-            doc, layout = extract(raw, args.file_id, source=args.source)
+            doc, layout = extract(
+                raw, args.file_id, source=args.source, inline_codes=args.inline_codes
+            )
             args.folder.mkdir()
             for name, value in (("layout.json", layout), ("manual.json", doc)):
                 with (args.folder / name).open("x", encoding="utf-8") as out:

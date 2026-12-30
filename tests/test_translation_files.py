@@ -74,6 +74,37 @@ class TranslationFileTests(unittest.TestCase):
                 {"kind": "fixture"},
             )
 
+    def test_manual_scenario_roundtrip(self):
+        from tests.test_scenario_txt import SCRIPT
+        from tools.scenario_txt.codec import extract, rebuild
+
+        self.engine.git_status = lambda *_args: {}
+        self.settings_data["values"]["language"] = "Russian"
+        self.projects.choose_method(self.identity, "manual")
+        raw = SCRIPT.replace("朝だ。".encode(), r"朝だ、\N[1]！".encode())
+        doc, layout = extract(raw, "pier", inline_codes=True)
+        for row, text in zip(
+            doc["lines"],
+            ["Порт", "Ночь", "Дует ветер", "Где же я?", "Утро, "],
+            strict=True,
+        ):
+            row["translation"] = text
+        path = self.root / "in.json"
+        translation_file.write(path, doc)
+        loaded = Manual(self.service).load(self.identity, str(path))
+        self.assertEqual(loaded["added"], 5)
+        out = self.root / "out.json"
+        Exchange(self.service, None).export(self.identity, str(out))
+        built = rebuild(raw, layout, read_json(out))
+        expected = (
+            raw.decode("utf-8-sig")
+            .replace(r"港\n夜", r"Порт\nНочь")
+            .replace("風が\r\n　吹く", "Дует ветер")
+            .replace("どこ\r\n　かな", "Где же я?")
+            .replace("朝だ、", "Утро, ")
+        )
+        self.assertEqual(built, expected.encode("utf-8-sig"))
+
     def test_a_manual_project_translates_its_own_file_and_exports_every_line(self):
         # A Manual game has no Git baseline and no census: its own extractor
         # decides the scope and writes the game.

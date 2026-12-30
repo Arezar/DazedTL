@@ -96,3 +96,50 @@ class Scenario(unittest.TestCase):
         raw = SCRIPT.replace("風が\r\n　吹く".encode(), b"Cold\r\nwind")
         doc, _ = extract(raw, "pier", source="English")
         self.assertEqual(doc["lines"][2]["source"], "Cold wind")
+
+    def test_inline_fragments(self):
+        raw = SCRIPT.replace(
+            "朝だ。".encode(), rb"Pay \V[3] to \C[2]Ren\C[0] or \V[3] to \N[1]."
+        )
+        with self.assertRaises(ValueError):
+            extract(raw, "pier", source="English")
+        doc, layout = extract(raw, "pier", source="English", inline_codes=True)
+        self.assertEqual(rebuild(raw, layout, doc), raw)
+        parts = doc["lines"][4:]
+        self.assertEqual(
+            [row["source"] for row in parts], ["Pay", "to", "Ren", "or", "to"]
+        )
+        parts[0]["translation"] = "Заплати"
+        with self.assertRaisesRegex(ValueError, "partial"):
+            rebuild(raw, layout, doc)
+        for row, text in zip(
+            parts, ["Заплати", "для", "Рэна", "или", "для"], strict=True
+        ):
+            row["translation"] = text
+        self.assertIn(
+            r"Заплати \V[3] для \C[2]Рэна\C[0] или \V[3] для \N[1].",
+            rebuild(raw, layout, doc).decode("utf-8-sig"),
+        )
+        parts[0]["translation"] = "Раз\nДва\nТри"
+        parts[1]["translation"] = "И\nещё"
+        with self.assertRaisesRegex(ValueError, "line count"):
+            rebuild(raw, layout, doc)
+
+    def test_inline_rejects_unsafe_codes(self):
+        for body in (
+            rb"\wait",
+            rb"\V[x]",
+            rb"\C[0]abc",
+            rb"\C[2]abc",
+            rb"\C[1]\C[2]abc\C[0]\C[0]",
+            rb"\V[1]\other",
+        ):
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, "pier:4"):
+                extract(SCRIPT.replace("風".encode(), body), "pier", inline_codes=True)
+
+    def test_inline_bad_color_reports_physical_line(self):
+        for code in (rb"\C[2]", rb"\C[0]"):
+            with self.assertRaisesRegex(ValueError, "pier:5"):
+                extract(
+                    SCRIPT.replace("吹く".encode(), code), "pier", inline_codes=True
+                )
