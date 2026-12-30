@@ -449,6 +449,37 @@ class ToolFeedbackReply(TypedDict):
     characters: NotRequired[int]
 
 
+class PrepareTxtRequest(TypedDict):
+    project_id: str
+    source: str
+    destination: str
+    inline_codes: bool
+
+
+class PreparedTxt(TypedDict):
+    folder: str
+    path: str
+    files: int
+    lines: int
+    scenes: int
+    skipped: int
+    sample: list[str]
+    errors: list[str]
+
+
+class TxtSuggestion(TypedDict):
+    conflict: bool
+    allowed: bool
+    text: str
+    evidence: str
+    uncertainty: str
+
+
+class TxtReview(TypedDict):
+    terms: list[TxtSuggestion]
+    scenes: list[TxtSuggestion]
+
+
 class TranslationFileRequest(TypedDict):
     project_id: str
     path: str
@@ -1307,6 +1338,8 @@ METHODS: dict[str, Method] = {
     "project_lines_copy": Method(ProjectRequest, CopiedText),
     "project_lines_cancel": Method(ProjectRequest, LinesCancelled),
     "lines_task": Method(LinesTaskRequest, dict[str, object]),
+    "manual_prepare_txt": Method(PrepareTxtRequest, PreparedTxt, refresh=False),
+    "manual_review_txt": Method(TranslationFileRequest, TxtReview, refresh=False),
     "manual_load": Method(TranslationFileRequest, ManualLoad),
     "manual_example": Method(
         TranslationFileRequest, TranslationFileExport, refresh=False

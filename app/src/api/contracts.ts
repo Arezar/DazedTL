@@ -4164,6 +4164,37 @@ export type ToolFeedbackReply = {
   characters?: number;
 };
 
+export type PrepareTxtRequest = {
+  project_id: string;
+  source: string;
+  destination: string;
+  inline_codes: boolean;
+};
+
+export type PreparedTxt = {
+  folder: string;
+  path: string;
+  files: number;
+  lines: number;
+  scenes: number;
+  skipped: number;
+  sample: string[];
+  errors: string[];
+};
+
+export type TxtSuggestion = {
+  conflict: boolean;
+  allowed: boolean;
+  text: string;
+  evidence: string;
+  uncertainty: string;
+};
+
+export type TxtReview = {
+  terms: TxtSuggestion[];
+  scenes: TxtSuggestion[];
+};
+
 export type TranslationFileRequest = {
   project_id: string;
   path: string;
@@ -5051,6 +5082,8 @@ export type RpcContract = {
   project_lines_copy: { request: ProjectRequest; response: CopiedText };
   project_lines_cancel: { request: ProjectRequest; response: LinesCancelled };
   lines_task: { request: LinesTaskRequest; response: Record<string, unknown> };
+  manual_prepare_txt: { request: PrepareTxtRequest; response: PreparedTxt };
+  manual_review_txt: { request: TranslationFileRequest; response: TxtReview };
   manual_load: { request: TranslationFileRequest; response: ManualLoad };
   manual_example: {
     request: TranslationFileRequest;

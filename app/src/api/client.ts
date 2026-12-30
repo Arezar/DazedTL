@@ -150,6 +150,20 @@ export const api = {
       request("project_translation_import", { project_id, path, sha256 }),
     diagnostics: (project_id: string, run_id: string, path: string) =>
       request("project_run_diagnostics", { project_id, run_id, path }),
+    prepareTxt: (
+      project_id: string,
+      source: string,
+      destination: string,
+      inline_codes: boolean,
+    ) =>
+      request("manual_prepare_txt", {
+        project_id,
+        source,
+        destination,
+        inline_codes,
+      }),
+    reviewTxt: (project_id: string, path: string) =>
+      request("manual_review_txt", { project_id, path }),
     manualLoad: (project_id: string, path: string) =>
       request("manual_load", { project_id, path }),
     manualExample: (project_id: string, path: string) =>

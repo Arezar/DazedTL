@@ -1,3 +1,4 @@
+import { TxtReviewPanel } from "./ScenarioText";
 import { useRef, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import type { TranslationState } from "../../api/contracts";
@@ -86,6 +87,23 @@ export function ContextPanel({
             workspace. Each run keeps the exact context it used.
           </HelpPopover>
         </p>
+        {state.manual?.loaded && (
+          <TxtReviewPanel
+            key={state.manual.loaded.sha256}
+            projectId={state.projectId}
+            disabled={disabled || !!checkoutRefusal(state)}
+            current={(key) =>
+              state.documents[key]?.state === "unreadable"
+                ? undefined
+                : (draft.drafts[key] ?? state.documents[key])?.text
+            }
+            edit={(key, text) => {
+              const existing = draft.drafts[key] ?? state.documents[key];
+              draft.edit(key, text, existing.revision);
+              setSelected(key);
+            }}
+          />
+        )}
         <DocumentEditor
           documents={state.documents}
           drafts={draft.drafts}

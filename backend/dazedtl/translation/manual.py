@@ -51,6 +51,68 @@ class Manual:
             raise ValueError("This game isn't translated Manually.")
         return project
 
+    def prepare_txt(self, project_id, source, destination, inline_codes):
+        from uuid import uuid4
+
+        from scenario_txt.collection import prepare
+
+        from .files import outside_game
+
+        project = self._project(project_id)
+        self.translation.idle(project_id)
+        pair = language_pair.pair(self.translation.settings, project.root)
+        if pair["target"] != "Russian" or pair["source"] not in ("Japanese", "English"):
+            raise ValueError(
+                "Choose Japanese or English into Russian in Options first."
+            )
+        if not Path(source).is_absolute() or not Path(destination).is_absolute():
+            raise ValueError("Choose two folders.")
+        folder = outside_game(
+            str(Path(destination) / "manual.json"),
+            project.root,
+            (".json",),
+            "TXT preparation",
+        ).parent / ("DazedTL-TXT-" + uuid4().hex[:12])
+        info = prepare(
+            Path(source), folder, source=pair["source"], inline_codes=inline_codes
+        )
+        path = folder / "manual.json"
+        files = read_json(folder / "layout.json")["files"]
+        sample = read_json(path)["lines"][:5] if info["lines"] else []
+        return {
+            **info,
+            "folder": str(folder),
+            "path": str(path) if sample else "",
+            "errors": [item["error"] for item in files.values() if "error" in item][:5],
+            "sample": [row["source"][:240] for row in sample],
+        }
+
+    def review_txt(self, project_id, path):
+        from scenario_txt.glossary import suggestions
+
+        from .files import decode_json, digest
+
+        project = self._project(project_id)
+        current = loaded(project.root)
+        if not current or not current["path"].lower().endswith(".json"):
+            raise ValueError("Load the original prepared manual.json first.")
+        source = Path(current["path"])
+        if (
+            source.is_symlink()
+            or not source.is_file()
+            or source.stat().st_size > translation_file.LIMIT
+        ):
+            raise ValueError("Reload the prepared file.")
+        raw = source.read_bytes()
+        if digest(raw) != current["sha256"]:
+            raise ValueError("The loaded file changed. Load it again.")
+        try:
+            return suggestions(
+                decode_json(raw), read_json(path, limit=translation_file.LIMIT)
+            )
+        except (KeyError, TypeError, AttributeError) as error:
+            raise ValueError("Invalid TXT review file.") from error
+
     def load(self, project_id, path):
         """Makes the translation file at *path* the project's text: its lines
         become the units estimates organize, replacing any loaded before, and

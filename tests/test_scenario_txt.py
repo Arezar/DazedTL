@@ -31,6 +31,25 @@ class Scenario(unittest.TestCase):
         self.doc, self.layout = extract(SCRIPT, "pier")
         self.rows = self.doc["lines"]
 
+    def test_pixel_wrap(self):
+        from backend.scenario_txt.wrapping import Window
+
+        window = Window(len, 8, 2, {})
+        self.rows[2]["translation"] = "Вот наш дом"
+        copy = rebuild(SCRIPT, self.layout, self.doc, window=window)
+        self.assertIn("「Вот наш\r\n　дом」", copy.decode("utf-8-sig"))
+        for bad in ["оченьдлинно", "Раз два три четыре", "Уже\nдве\nтри"]:
+            self.rows[2]["translation"] = bad
+            with self.assertRaisesRegex(ValueError, "block/0001"):
+                rebuild(SCRIPT, self.layout, self.doc, window=window)
+        with self.assertRaisesRegex(ValueError, "N"):
+            window.wrap(r"Я \N[1]", self.layout["blocks"][0])
+        window = Window(len, 8, 3, {r"\N[1]": "Мария"})
+        self.assertEqual(
+            window.wrap(r"Это \C[1]\N[1]\C[0]", self.layout["blocks"][0]),
+            "Это\n" + r"\C[1]\N[1]\C[0]",
+        )
+
     def test_roundtrip_bytes(self):
         for raw in (SCRIPT, SCRIPT + b"\r\n"):
             doc, layout = extract(raw, "pier")
@@ -329,3 +348,37 @@ class Glossary(unittest.TestCase):
             review["candidates"][0]["approved"] = True
             with self.assertRaises(ValueError):
                 approved(self.doc, review)
+
+    def test_cards_scene_and_unsupported_claims(self):
+        from tools.scenario_txt.glossary import approved, draft
+
+        card = {
+            **self.term,
+            "role": "капитан",
+            "gender": "female",
+            "address": "на вы",
+            "relationships": "наставница",
+        }
+        scene = {"summary": "Сцена у моря", "evidence_ids": [3, 5]}
+        review = draft(self.doc, lambda rows: {"terms": [card], "scene": scene})
+        entry = review["candidates"][0]
+        self.assertEqual(entry["gender"], "female")
+        self.assertEqual(
+            review["scenes"][0]["evidence_ids"],
+            [self.doc["lines"][n]["id"] for n in [2, 4]],
+        )
+        self.assertIsNone(review["scenes"][0]["examples"][1]["speaker"])
+        entry["approved"] = True
+        note = approved(self.doc, review)["glossary"][0]["note"]
+        for value in ("капитан", "женский", "на вы", "наставница"):
+            self.assertIn(value, note)
+        with self.assertRaises(ValueError):
+            draft(
+                self.doc,
+                lambda rows: {"terms": [], "scene": {**scene, "evidence_ids": [99]}},
+            )
+        with self.assertRaises(ValueError):
+            draft(self.doc, lambda rows: [{**card, "gender": "guessed"}])
+        uncertain = draft(self.doc, lambda rows: [self.term])["candidates"][0]
+        self.assertEqual(uncertain["gender"], "unknown")
+        self.assertEqual(uncertain["role"], "")

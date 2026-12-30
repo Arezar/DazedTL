@@ -323,3 +323,17 @@
   border: 1px solid var(--color-border);
   border-radius: var(--control-radius);
 }
+
+.scenario-text {
+  flex: none;
+  overflow-wrap: anywhere;
+  margin-block: var(--space-3);
+}
+.scenario-text summary {
+  cursor: pointer;
+}
+.scenario-proposal {
+  max-height: 20vh;
+  overflow: auto;
+  white-space: pre-wrap;
+}

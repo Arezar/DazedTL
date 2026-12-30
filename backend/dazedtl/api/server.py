@@ -1310,6 +1310,11 @@ def routes(app):
         methods["project_" + name] = (function, lambda value, _params: value)
     # The helper's `lines`, by which the assistant translates them.
     methods["lines_task"] = (app.line_tasks.ask, lambda value, _params: value)
+    methods["manual_prepare_txt"] = (
+        app.manual.prepare_txt,
+        lambda value, _params: value,
+    )
+    methods["manual_review_txt"] = (app.manual.review_txt, lambda value, _params: value)
     methods["manual_load"] = (app.manual.load, lambda value, _params: value)
     methods["manual_example"] = (app.manual.example, lambda value, _params: value)
     methods["manual_estimate"] = (app.manual.estimate, lambda value, _params: value)
