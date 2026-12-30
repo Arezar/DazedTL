@@ -45,6 +45,35 @@ def _checked(unit, language, edit):
     return checked_translation(unit, language, text)
 
 
+def _entry(unit, row, text, reason):
+    return {
+        "id": unit["id"],
+        "scene": unit["scene"],
+        "speaker": unit["speaker"],
+        "source": unit["source"],
+        "constraints": unit["constraints"],
+        "before": row["translation"],
+        "translation": text,
+        "reason": reason,
+        "approved": False,
+    }
+
+
+def refusals(report):
+    """Prepare a local repair sheet from failed lines without a model call."""
+    sample, units = _sample(report)
+    return {
+        "input": _fingerprint(report),
+        "languages": sample["languages"],
+        "glossary": sample["glossary"],
+        "edits": [
+            _entry(unit, row, row["translation"] or "", row["reason"])
+            for unit, row in zip(units, report[:-1], strict=True)
+            if row.get("reason")
+        ],
+    }
+
+
 def propose(report, ask):
     sample, units = _sample(report)
     source = sample["languages"]["source"]
@@ -74,17 +103,7 @@ def propose(report, ask):
             unit, row = lookup.pop(index)
             text = _checked(unit, source, change)
             if text != row["translation"]:
-                edits.append(
-                    {
-                        "id": unit["id"],
-                        "speaker": unit["speaker"],
-                        "source": unit["source"],
-                        "before": row["translation"],
-                        "translation": text,
-                        "reason": change["reason"],
-                        "approved": False,
-                    }
-                )
+                edits.append(_entry(unit, row, text, change["reason"]))
     return {"input": _fingerprint(report), "edits": edits}
 
 
@@ -124,6 +143,9 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--model")
     mode.add_argument("--apply", type=Path)
+    mode.add_argument(
+        "--refusals", action="store_true", help="Create a manual repair sheet offline"
+    )
     parser.add_argument("--port", type=int, default=18087)
     parser.add_argument("--confirm", action="store_true")
     args = parser.parse_args()
@@ -134,7 +156,9 @@ def main():
             json.loads(line)
             for line in args.report.read_text(encoding="utf-8").splitlines()
         ]
-        if args.apply:
+        if args.refusals:
+            result = refusals(report)
+        elif args.apply:
             result = apply(report, json.loads(args.apply.read_text(encoding="utf-8")))
         else:
             if (

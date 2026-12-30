@@ -329,3 +329,30 @@ class Samples(unittest.TestCase):
         report[0]["seconds"] = -1
         with self.assertRaises(ValueError):
             audit(report)
+
+    def test_offline_repairs_keep_rejections_until_validated(self):
+        from tools.local_mt.edits import apply, refusals
+
+        sample = tf.read(SAMPLES / "en-ru.json")
+        report = [{**row, "reason": "No reply"} for row in sample["lines"]]
+        report[0].update(translation="В порту я сойду первой.", reason=None)
+        report[13].update(
+            translation="Слишком длинный пример для кнопки", reason="Too long"
+        )
+        report.append({"requested_model": "hy-mt3-1.8b", "language": "en", "calls": 16})
+        sheet = refusals(report)
+        self.assertEqual(len(sheet["edits"]), 15)
+        button = next(row for row in sheet["edits"] if row["id"] == "menu/14")
+        self.assertEqual(
+            button["constraints"]["max_characters"],
+            sample["lines"][13]["max_characters"],
+        )
+        self.assertIsNone(apply(report, sheet)["lines"][13]["translation"])
+        button["approved"] = True
+        with self.assertRaisesRegex(ValueError, "menu/14"):
+            apply(report, sheet)
+        button["translation"] = "Снять"
+        output = apply(report, sheet)
+        self.assertEqual(output["lines"][13]["translation"], "Снять")
+        self.assertEqual(output["lines"][0]["translation"], report[0]["translation"])
+        self.assertIsNone(output["lines"][1]["translation"])
