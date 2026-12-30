@@ -76,16 +76,19 @@ class Samples(unittest.TestCase):
 
         data = tf.read(SAMPLES / "en-ru.json")
         data["lines"] = [data["lines"][i] for i in (3, 4, 5, 8)]
-        first = completion("Какой ключ?")
-        first.model = "loaded-alias"
-        create = Mock(
-            side_effect=[
-                first,
-                completion("Потеряны коды"),
-                completion("Раз.\nДва."),
-                completion("Дверь открылась."),
-            ]
-        )
+        replies = [
+            completion(text)
+            for text in (
+                "Какой ключ?",
+                "Потеряны коды",
+                "Раз.\nДва.",
+                "Дверь открылась.",
+            )
+        ]
+        for reply in replies:
+            reply.choices[0].finish_reason = "stop"
+        replies[0].model = "loaded-alias"
+        create = Mock(side_effect=replies)
         rows = list(measure(data, "hy-mt3-7b", create))
         self.assertEqual(
             [r["id"] for r in rows], ["pier/04", "pier/05", "pier/06", "vault/09"]

@@ -1,14 +1,15 @@
-"""Measure Hy-MT3 lines or General chat scenes on bundled synthetic scenes only."""
+"""Measure Hy-MT3, PLaMo or General on bundled synthetic scenes only."""
 
 import argparse
 import json
 import math
+import statistics
 import time
 from itertools import groupby
 from pathlib import Path
 
 import openai
-from dazedtl.compatibility import hy_mt3
+from dazedtl.compatibility import hy_mt3, plamo
 from dazedtl.translation import translation_file
 from dazedtl.translation.results import line_problems, untranslated
 
@@ -33,7 +34,20 @@ def _api_failure(location, error):
     return type(error).__name__
 
 
-def measure(data, model, create):
+def _final_text(response):
+    choices = getattr(response, "choices", None)
+    choice = choices[0] if choices else None
+    content = getattr(getattr(choice, "message", None), "content", None)
+    if (
+        getattr(choice, "finish_reason", None) != "stop"
+        or not isinstance(content, str)
+        or not content.strip()
+    ):
+        raise ValueError("Incomplete translation response")
+    return content
+
+
+def measure(data, model, create, *, adapter=hy_mt3):
     language = data["languages"]["source"]
     target = data["languages"]["target"]
     vocab = glossary(data)
@@ -48,7 +62,7 @@ def measure(data, model, create):
                 "constraints": {key: unit["constraints"]},
                 "context": {"source_language": language, "target_language": target},
             }
-            params = hy_mt3.document(
+            params = adapter.document(
                 lines,
                 model=model,
                 source=language,
@@ -64,12 +78,13 @@ def measure(data, model, create):
                 nonlocal server_model
                 response = create(**kwargs)
                 server_model = getattr(response, "model", None)
+                _final_text(response)
                 return response
 
             started = time.monotonic()
             text = None
             try:
-                result = hy_mt3.send(params, recorded)
+                result = adapter.send(params, recorded)
             except openai.APIError as error:
                 reason = _api_failure(key, error)
             except ValueError as error:
@@ -80,7 +95,8 @@ def measure(data, model, create):
                 if untranslated(source, text, language, target):
                     reason = "Untranslated"
                 if not reason:
-                    history = [*history[-1:], (source, text)]
+                    limit = plamo.PAIRS if adapter is plamo else 2
+                    history = [*history, (source, text)][-limit:]
             yield {
                 "id": key,
                 "server_model": server_model,
@@ -146,9 +162,7 @@ def general(data, model, create, endpoint):
         try:
             response = create(**params)
             server_model = getattr(response, "model", None)
-            if not response.choices or response.choices[0].finish_reason != "stop":
-                raise ValueError("Incomplete scene response")
-            content = response.choices[0].message.content
+            content = _final_text(response)
             answers = requests.result_value(
                 logical, requests.from_provider(logical, config, content)
             )
@@ -191,10 +205,65 @@ def summary(rows):
     }
 
 
+def series(folder, data, run, *, model, language, profile, endpoint):
+    """Keep earlier complete runs and the unfinished rows if a call fails."""
+    folder.mkdir()
+    warm = next(run({**data, "lines": data["lines"][:1]}))
+    if warm["reason"]:
+        raise ValueError(f"Warm-up failed: {warm['reason']}")
+    server = warm["server_model"]
+    if not isinstance(server, str) or not server.strip():
+        raise ValueError("Warm-up did not identify the server model")
+    runs = []
+    for number in range(1, 4):
+        rows = []
+        with (folder / f"run-{number}.jsonl").open("x", encoding="utf-8") as output:
+            for row in run(data):
+                if row["server_model"] != server:
+                    raise ValueError(f"Server model changed or missing in run {number}")
+                print(json.dumps(row, ensure_ascii=False), file=output, flush=True)
+                rows.append(row)
+            if len(rows) != len(data["lines"]):
+                raise ValueError(f"Incomplete run {number}")
+            info = {
+                "requested_model": model,
+                "language": language,
+                "profile": profile,
+                **summary(rows),
+            }
+            print(json.dumps(info), file=output)
+            runs.append(info)
+    report = {
+        "profile": profile,
+        "requested_model": model,
+        "server_model": server,
+        "language": language,
+        "endpoint": endpoint,
+        "warmup_seconds": warm["seconds"],
+        "runs": runs,
+        "median_passed_per_minute": statistics.median(
+            r["passed_per_minute"] for r in runs
+        ),
+    }
+    with (folder / "series.json").open("x", encoding="utf-8") as out:
+        json.dump(report, out, ensure_ascii=False, indent=2)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model")
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument(
+        "--plamo",
+        action="store_true",
+        help="Use PLaMo 3 Translate with the supplied model ID",
+    )
     parser.add_argument(
+        "--series",
+        type=Path,
+        help="Warm up once, then write three separate runs in a new directory",
+    )
+    profiles.add_argument(
         "--general",
         action="store_true",
         help="Send each synthetic scene as one General chat request",
@@ -205,8 +274,12 @@ def main():
     args = parser.parse_args()
     if not args.model.strip() or not 1 <= args.port <= 65535:
         parser.error("Supply a model ID and a local port")
-    if not args.general and args.model not in ("hy-mt3-1.8b", "hy-mt3-7b"):
-        parser.error("Use --general for a chat model")
+    if (
+        not args.general
+        and not args.plamo
+        and args.model not in ("hy-mt3-1.8b", "hy-mt3-7b")
+    ):
+        parser.error("Use --general for a chat model or --plamo for PLaMo 3 Translate")
     suffix = "-200" if args.full else ""
     data = translation_file.read(SAMPLES / f"{args.language}-ru{suffix}.json")
     rows = []
@@ -220,13 +293,34 @@ def main():
         http_client=openai.DefaultHttpxClient(trust_env=False, follow_redirects=False),
     ) as client:
         create = client.chat.completions.create
-        run = (
-            general(data, args.model, create, str(client.base_url).rstrip("/"))
-            if args.general
-            else measure(data, args.model, create)
+        endpoint = str(client.base_url).rstrip("/")
+        profile = (
+            "general" if args.general else "plamo3" if args.plamo else "hy-mt3-dense"
         )
+
+        def run(sample):
+            if args.general:
+                return general(sample, args.model, create, endpoint)
+            return measure(
+                sample, args.model, create, adapter=plamo if args.plamo else hy_mt3
+            )
+
+        if args.series:
+            try:
+                series(
+                    args.series,
+                    data,
+                    run,
+                    model=args.model,
+                    language=args.language,
+                    profile=profile,
+                    endpoint=endpoint,
+                )
+            except (OSError, ValueError) as exc:
+                parser.error(str(exc))
+            return
         try:
-            for row in run:
+            for row in run(data):
                 print(json.dumps(row, ensure_ascii=False), flush=True)
                 rows.append(row)
         except ConnectionError as exc:

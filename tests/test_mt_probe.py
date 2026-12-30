@@ -16,6 +16,7 @@ from dazedtl.settings.store import Settings
 class ProbeTest(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
+        self.folder = temp.name
         self.addCleanup(temp.cleanup)
         self.adapter = SimpleNamespace(
             allow_providers=True,
@@ -60,6 +61,147 @@ class ProbeTest(unittest.TestCase):
         )
         self.settings = Settings(temp.name, self.adapter)
         self.revision = self.settings.describe()["revision"]
+
+    def test_local_general_after_restart(self):
+        import openai
+        from dazedtl.compatibility.request_parameters import configure_builders
+        from dazedtl.compatibility.translation import (
+            TranslationProvider,
+            request_payload,
+        )
+        from dazedtl.translation.requests import logical_request, result_value
+        from util import languages, translation
+
+        endpoint = "http://127.0.0.1:18087/v1"
+        alias = "studio/custom-editor@q4"
+        view = self.settings.save_connection(
+            self.revision, "custom", name="Local", endpoint=endpoint, keyless=True
+        )
+        options = {
+            **preferences.DEFAULT_OPTIONS,
+            "translationProfile": "general",
+            "pricing": "custom",
+            "inputRate": 0,
+            "outputRate": 0,
+        }
+        self.settings.save(
+            view["revision"],
+            view["activeConnectionId"],
+            {**view["values"], "model": alias, "language": "Russian"},
+            {alias: options},
+        )
+        settings = Settings(self.folder, self.adapter)
+        config = configuration(settings, "live")
+        policy = request_policy(settings, "translate")
+        for frozen in (policy, config):
+            self.assertEqual(frozen["model"], alias)
+            self.assertNotIn("requestFormat", frozen)
+        self.assertEqual(config["endpoint"], endpoint)
+        self.assertEqual(
+            mt_probe.txt_server(
+                settings,
+                view["activeConnectionId"],
+                alias,
+                settings.describe()["revision"],
+                True,
+            ),
+            18087,
+        )
+
+        sources = {"Line1": "戻る", "Line2": "次へ"}
+        logical = logical_request(
+            {"id": "menu", "sources": sources},
+            {
+                "source_language": "Japanese",
+                "target_language": "Russian",
+                "user": json.dumps(sources, ensure_ascii=False),
+                "system": "Translate",
+                "glossary": "",
+                "sfx_reference": "",
+                "preceding_japanese_source_context": [],
+                "request_instructions": "",
+            },
+        )
+        final = {"Line1": "Назад", "Line2": "Далее"}
+        calls = []
+
+        def answer(request):
+            self.assertEqual(str(request.url), endpoint + "/chat/completions")
+            body = json.loads(request.content)
+            calls.append(body)
+            self.assertEqual(body["model"], alias)
+            self.assertIn("戻る", json.dumps(body["messages"], ensure_ascii=False))
+            return httpx.Response(
+                200,
+                json={
+                    "model": alias,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "stop",
+                            "message": {
+                                "role": "assistant",
+                                "content": json.dumps(final),
+                                "reasoning_content": "private",
+                            },
+                        }
+                    ],
+                    "usage": {
+                        "prompt_tokens": 10,
+                        "completion_tokens": 8,
+                        "total_tokens": 18,
+                    },
+                },
+            )
+
+        with (
+            openai.OpenAI(
+                api_key="not-needed",
+                base_url=endpoint,
+                max_retries=0,
+                http_client=httpx.Client(
+                    transport=httpx.MockTransport(answer), trust_env=False
+                ),
+            ) as client,
+            languages.reading("Japanese", "Russian"),
+            patch.object(translation, "openai", client),
+        ):
+            provider = object.__new__(TranslationProvider)
+            provider.client = client
+            provider.provider = "openai"
+            params = request_payload(logical, config)
+            configure_builders(
+                translation,
+                policy["generationParameters"],
+                request_format=policy.get("requestFormat"),
+            )
+            try:
+                guided = translation.buildOpenAIRequest(
+                    "Translate",
+                    json.dumps(sources, ensure_ascii=False),
+                    [],
+                    0,
+                    "json",
+                    alias,
+                    api_url=endpoint,
+                )
+                self.assertFalse(calls)
+                result = translation.sendChatCompletion(guided)
+                self.assertEqual(
+                    translation.extractTranslation(
+                        result.choices[0].message.content, True, language="Russian"
+                    ),
+                    list(final.values()),
+                )
+            finally:
+                configure_builders(translation, None)
+            self.assertEqual(
+                result_value(logical, provider.live(params)["text"]), final
+            )
+            del final["Line2"]
+            with self.assertRaises(ValueError):
+                result_value(logical, provider.live(params)["text"])
+            self.assertEqual(len(calls), 3)
 
     def test_txt_analysis_gate(self):
         gate = mt_probe.txt_server
