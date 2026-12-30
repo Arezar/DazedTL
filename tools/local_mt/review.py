@@ -5,42 +5,15 @@ import json
 import secrets
 from pathlib import Path
 
-from .benchmark import SAMPLES
+from .audit import sample_for
+from .scoring import ballot, page
 
 
 def prepare(first, second):
-    if not first or not second:
-        raise ValueError("Expected two complete benchmark reports.")
-    info = first[-1]
-    language, size = info.get("language"), info.get("lines", info.get("calls"))
-    if language not in ("ja", "en") or size not in (16, 200):
-        raise ValueError("Missing benchmark summary.")
-    suffix = "-200" if size == 200 else ""
-    path = SAMPLES / f"{language}-ru{suffix}.json"
-    sample = json.loads(path.read_text(encoding="utf-8"))
-    names = []
-    for run in (first, second):
-        summary = run[-1]
-        if (
-            len(run) != size + 1
-            or summary.get("language") != language
-            or summary.get("lines", summary.get("calls")) != size
-            or not summary.get("requested_model")
-        ):
-            raise ValueError("Use complete runs on the same language and sample.")
-        if summary.get("calls") != len(
-            {r.get("call", i) for i, r in enumerate(run[:-1])}
-        ):
-            raise ValueError("Inconsistent call count.")
-        names.append(summary["requested_model"])
-        for row, original in zip(run[:-1], sample["lines"], strict=True):
-            if any(
-                row.get(k) != original.get(k)
-                for k in ("id", "scene", "source", "speaker")
-            ):
-                raise ValueError(f"Report differs from the sample at {original['id']}.")
-            if not row.get("reason") and not row.get("translation"):
-                raise ValueError("A missing translation needs a refusal reason.")
+    sample = sample_for(first)
+    if sample_for(second) != sample:
+        raise ValueError("Use complete runs on the same language and sample.")
+    names = [run[-1]["requested_model"] for run in (first, second)]
     if names[0] == names[1]:
         raise ValueError("Choose two distinct models.")
     key = {}
@@ -57,11 +30,13 @@ def prepare(first, second):
             line[label] = answer["translation"]
             line[f"{label}_passed"] = not answer["reason"]
         lines.append(line)
-    return {
+    review = {
+        "run": secrets.token_hex(16),
         "languages": sample["languages"],
         "glossary": sample["glossary"],
         "lines": lines,
-    }, key
+    }
+    return review, {"review": ballot(review)["review"], "scenes": key}
 
 
 def main():
@@ -76,6 +51,8 @@ def main():
         ]
     )
     args.output.mkdir(mode=0o700)
+    with (args.output / "review.html").open("x", encoding="utf-8") as html:
+        html.write(page(review))
     for filename, document in (("review.json", review), ("key.json", key)):
         with (args.output / filename).open("x", encoding="utf-8") as file:
             json.dump(document, file, ensure_ascii=False, indent=2)

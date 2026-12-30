@@ -120,9 +120,17 @@ class Samples(unittest.TestCase):
 
         a, b = run("one"), run("two")
         review, key = prepare(a, b)
+        from tools.local_mt.scoring import ballot, score
+
+        marks = ballot(review)
+        for row in marks["lines"]:
+            row["A"] = row["B"] = {"errors": [], "seconds": 0}
+        _, wrong_key = prepare(a, b)
+        with self.assertRaises(ValueError):
+            score(review, wrong_key, marks)
         self.assertNotIn("private-id", json.dumps(review))
         for row in review["lines"]:
-            self.assertEqual(row["A"], key[row["scene"]]["A"] + row["id"])
+            self.assertEqual(row["A"], key["scenes"][row["scene"]]["A"] + row["id"])
             self.assertNotIn("seconds", row)
         b[0]["source"] = "different"
         with self.assertRaises(ValueError):
@@ -197,6 +205,12 @@ class Samples(unittest.TestCase):
                 else []
             )
 
+        invalid = propose(report, lambda _: [])
+        with self.assertRaises(ValueError):
+            apply(report, invalid)
+        for row in rows:
+            if row["id"] != "pier/03":
+                row["reason"] = "Fixture refusal"
         review = propose(report, ask)
         self.assertEqual(len(seen), 3)
         self.assertEqual(seen[0]["lines"][2]["speaker"], "Mika")
@@ -227,3 +241,91 @@ class Samples(unittest.TestCase):
         report[2]["translation"] = "Другая версия"
         with self.assertRaises(ValueError):
             apply(report, review)
+
+    def test_blind_scores_bind_marks_to_scenes_and_review(self):
+        from tools.local_mt.scoring import ballot, page, score
+
+        review = {
+            "languages": {"source": "English", "target": "Russian"},
+            "glossary": [],
+            "lines": [
+                {
+                    "id": "a/1",
+                    "scene": "a",
+                    "source": "</script><b>",
+                    "A": "Да",
+                    "A_passed": True,
+                    "B": "Нет",
+                    "B_passed": True,
+                },
+                {
+                    "id": "b/1",
+                    "scene": "b",
+                    "source": "Test",
+                    "A": None,
+                    "A_passed": False,
+                    "B": "Привет",
+                    "B_passed": True,
+                },
+            ],
+        }
+        key = {
+            "a": {"A": "model-one", "B": "model-two"},
+            "b": {"B": "model-one", "A": "model-two"},
+        }
+        marks = ballot(review)
+        key = {"review": marks["review"], "scenes": key}
+        self.assertNotIn("</script><b>", page(review))
+        with self.assertRaises(ValueError):
+            score(review, key, marks)
+        marks["lines"][0]["A"] = {"errors": [], "seconds": 0}
+        marks["lines"][0]["B"] = {"errors": ["meaning", "gender"], "seconds": 30}
+        marks["lines"][1]["A"] = {"errors": ["technical"], "seconds": 60}
+        marks["lines"][1]["B"] = {"errors": ["term"], "seconds": 12}
+        result = score(review, key, marks)
+        self.assertEqual(result["model-one"]["accepted_percent"], 50)
+        self.assertEqual(result["model-one"]["minutes_per_100"], 10)
+        self.assertEqual(result["model-two"]["errors"]["gender"], 1)
+        self.assertEqual(result["model-two"]["minutes_per_100"], 75)
+        marks["lines"][1]["A"] = {"errors": [], "seconds": 0}
+        with self.assertRaises(ValueError):
+            score(review, key, marks)
+        marks["lines"][1]["A"] = {"errors": ["technical"], "seconds": float("nan")}
+        with self.assertRaises(ValueError):
+            score(review, key, marks)
+        marks["lines"][1]["A"]["seconds"] = 60
+        review["lines"][0]["A"] = "Изменено"
+        with self.assertRaises(ValueError):
+            score(review, key, marks)
+
+    def test_report_audit_rechecks_accepted_translations(self):
+        from tools.local_mt.audit import audit
+
+        sample = tf.read(SAMPLES / "en-ru.json")
+        report = [
+            {
+                **row,
+                "translation": None,
+                "reason": "Rejected",
+                "seconds": 0.25,
+                "server_model": "alias",
+            }
+            for row in sample["lines"]
+        ]
+        report[0].update(translation="Мы пришли.", reason=None)
+        report.append(
+            {"requested_model": "alias", "language": "en", "calls": 16, "passed": 1}
+        )
+        result = audit(report)
+        self.assertEqual(result["accepted_percent"], 6.25)
+        self.assertEqual(result["failures"]["Rejected"], 15)
+        self.assertFalse(result["meets_98_percent"])
+        report[11].update(translation="Без переменных", reason=None)
+        report[-1]["passed"] = 2
+        with self.assertRaisesRegex(ValueError, "vault/12"):
+            audit(report)
+        report[11]["reason"] = "Changed codes"
+        report[-1]["passed"] = 1
+        report[0]["seconds"] = -1
+        with self.assertRaises(ValueError):
+            audit(report)
