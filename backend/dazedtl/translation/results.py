@@ -400,13 +400,14 @@ def translates_nothing(request, value):
 
 def indexed(fingerprint, entry):
     """The request an index entry (translation/unit_results) describes, as
-    far as reading its receipt needs: its fingerprint, lines and language
+    far as reading its receipt needs: its fingerprint, lines, constraints and language
     pair."""
     return {
         "id": entry["id"],
         "fingerprint": fingerprint,
         "sources": entry["sources"],
-        "constraints": {},
+        # Earlier runs froze their reuse records without constraints.
+        "constraints": entry.get("constraints", {}),
         "context": {
             "source_language": entry["language"],
             "target_language": entry["target"],
