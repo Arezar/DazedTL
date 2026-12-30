@@ -129,3 +129,101 @@ class Samples(unittest.TestCase):
             prepare(a, b)
         with self.assertRaises(ValueError):
             prepare(a, a[:-2] + [a[-1]])
+
+    def test_general_scene_calls_and_rejections(self):
+        from unittest.mock import Mock
+
+        from tests.test_plamo import completion
+        from tools.local_mt.benchmark import general, summary
+
+        data = tf.read(SAMPLES / "en-ru.json")
+        data["lines"] = [data["lines"][i] for i in (0, 1, 8)]
+        first = completion('{"1":"Здесь.","2":"Пошли."}')
+        first.choices[0].finish_reason = "stop"
+        bad = completion('{"1":"Ключ"}')
+        bad.choices[0].finish_reason = "length"
+        create = Mock(side_effect=[first, bad])
+        rows = list(general(data, "custom-alias", create, "http://127.0.0.1:18087/v1"))
+        self.assertEqual(summary(rows)["calls"], 2)
+        self.assertEqual(summary(rows)["passed"], 2, rows)
+        self.assertEqual(rows[1]["translation"], "Пошли.")
+        self.assertIsNone(rows[2]["translation"])
+        body = create.call_args_list[0].kwargs
+        self.assertEqual(body["model"], "custom-alias")
+        prompt = json.dumps(body["messages"], ensure_ascii=False)
+        for expected in ["Mika", "Синяя башня", data["lines"][0]["source"]]:
+            self.assertIn(expected, prompt)
+        self.assertNotIn("pier/01", prompt)
+        data["lines"] = data["lines"][:2]
+        bad.choices[0].finish_reason = "stop"
+        rows = list(
+            general(
+                data,
+                "custom-alias",
+                Mock(return_value=bad),
+                "http://127.0.0.1:18087/v1",
+            )
+        )
+        self.assertTrue(all(row["reason"] for row in rows))
+
+    def test_edit_suggestions_require_approval_and_keep_codes(self):
+        from tools.local_mt.edits import apply, propose
+
+        data = tf.read(SAMPLES / "en-ru.json")
+        rows = [
+            {
+                **line,
+                "translation": "Я забыл ключ!" if line["id"] == "pier/03" else "Текст",
+            }
+            for line in data["lines"]
+        ]
+        report = [
+            *rows,
+            {"language": "en", "calls": 16, "requested_model": "hy-mt3-7b"},
+        ]
+        seen = []
+
+        def ask(payload):
+            seen.append(payload)
+            return (
+                [
+                    {
+                        "id": 3,
+                        "translation": "Я забыла ключ!",
+                        "reason": "Мика говорит о себе",
+                    }
+                ]
+                if len(seen) == 1
+                else []
+            )
+
+        review = propose(report, ask)
+        self.assertEqual(len(seen), 3)
+        self.assertEqual(seen[0]["lines"][2]["speaker"], "Mika")
+        self.assertEqual(
+            apply(report, review)["lines"][2]["translation"], "Я забыл ключ!"
+        )
+        review["edits"][0]["approved"] = True
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "edited.json"
+            path.write_text(json.dumps(apply(report, review)), encoding="utf-8")
+            self.assertEqual(tf.read(path)["lines"][2]["translation"], "Я забыла ключ!")
+        self.assertEqual(
+            apply(report, review)["lines"][2]["translation"], "Я забыла ключ!"
+        )
+        self.assertEqual(report[2]["translation"], "Я забыл ключ!")
+        with self.assertRaises(ValueError):
+            propose(
+                report,
+                lambda _: [
+                    {"id": 5, "translation": "Пропали коды", "reason": "Ошибка"}
+                ],
+            )
+        with self.assertRaises(ValueError):
+            propose(
+                report,
+                lambda _: [{"id": 500, "translation": "Текст", "reason": "Ошибка"}],
+            )
+        report[2]["translation"] = "Другая версия"
+        with self.assertRaises(ValueError):
+            apply(report, review)

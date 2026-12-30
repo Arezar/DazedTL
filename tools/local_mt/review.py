@@ -12,7 +12,7 @@ def prepare(first, second):
     if not first or not second:
         raise ValueError("Expected two complete benchmark reports.")
     info = first[-1]
-    language, size = info.get("language"), info.get("calls")
+    language, size = info.get("language"), info.get("lines", info.get("calls"))
     if language not in ("ja", "en") or size not in (16, 200):
         raise ValueError("Missing benchmark summary.")
     suffix = "-200" if size == 200 else ""
@@ -24,10 +24,14 @@ def prepare(first, second):
         if (
             len(run) != size + 1
             or summary.get("language") != language
-            or summary.get("calls") != size
+            or summary.get("lines", summary.get("calls")) != size
             or not summary.get("requested_model")
         ):
             raise ValueError("Use complete runs on the same language and sample.")
+        if summary.get("calls") != len(
+            {r.get("call", i) for i, r in enumerate(run[:-1])}
+        ):
+            raise ValueError("Inconsistent call count.")
         names.append(summary["requested_model"])
         for row, original in zip(run[:-1], sample["lines"], strict=True):
             if any(

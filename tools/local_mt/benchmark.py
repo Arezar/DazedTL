@@ -1,4 +1,4 @@
-"""Measure single-line Hy-MT3 calls on bundled synthetic scenes only."""
+"""Measure Hy-MT3 lines or General chat scenes on bundled synthetic scenes only."""
 
 import argparse
 import json
@@ -15,16 +15,20 @@ from dazedtl.translation.results import line_problems, untranslated
 SAMPLES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "local_mt"
 
 
-def measure(data, model, create):
-    language = data["languages"]["source"]
-    target = data["languages"]["target"]
-    vocab = (
+def glossary(data):
+    return (
         "Here are glossary entries with the approved spelling and translation.\n"
         + "\n".join(
             f"# {term['section']}\n{term['source']} ({term['translation']})"
             for term in data["glossary"]
         )
     )
+
+
+def measure(data, model, create):
+    language = data["languages"]["source"]
+    target = data["languages"]["target"]
+    vocab = glossary(data)
     units = translation_file.units(data["lines"])
     for scene, group in groupby(units, key=lambda row: row["scene"]):
         history = []
@@ -81,11 +85,98 @@ def measure(data, model, create):
             }
 
 
+def general(data, model, create, endpoint):
+    """Use Manual's General request builder and numbered line keys per scene."""
+    from dazedtl.compatibility.translation import request_payload
+    from dazedtl.translation import requests
+
+    language = data["languages"]["source"]
+    target = data["languages"]["target"]
+    config = {
+        "model": model,
+        "protocol": "openai",
+        "provider": "custom",
+        "endpoint": endpoint,
+        "lineKeys": requests.LINE_KEYS,
+        "mode": "live",
+        "maxOutputTokens": 4096,
+    }
+    units = translation_file.units(data["lines"])
+    for call, (scene, group) in enumerate(
+        groupby(units, key=lambda row: row["scene"]), 1
+    ):
+        batch = list(group)
+
+        def field(name, batch=batch):
+            return {unit["id"]: unit[name] for unit in batch}
+
+        logical = requests.logical_request(
+            {
+                "id": scene,
+                "sources": field("source"),
+                "speakers": field("speaker"),
+                "kinds": field("kind"),
+                "constraints": field("constraints"),
+            },
+            {
+                "source_language": language,
+                "target_language": target,
+                "user": "",
+                "system": f"Translate {language} game dialogue, narration and interface text into natural {target}. Preserve meaning, voice and protected codes. Use the approved glossary.",
+                "request_instructions": "",
+                "preceding_japanese_source_context": [],
+                "glossary": glossary(data),
+                "sfx_reference": "",
+            },
+        )
+        params = request_payload(logical, config)
+        started = time.monotonic()
+        error = None
+        answers = {}
+        server_model = None
+        issues = {}
+        try:
+            response = create(**params)
+            server_model = getattr(response, "model", None)
+            if not response.choices or response.choices[0].finish_reason != "stop":
+                raise ValueError("Incomplete scene response")
+            content = response.choices[0].message.content
+            answers = requests.result_value(
+                logical, requests.from_provider(logical, config, content)
+            )
+            issues = line_problems(logical, answers, codes=True)
+        except openai.APIError as exc:
+            error = type(exc).__name__
+        except ValueError as exc:
+            error = str(exc)
+        elapsed = time.monotonic() - started
+        for unit in batch:
+            key = unit["id"]
+            text = answers.get(key)
+            reason = error or issues.get(key)
+            if text and untranslated(unit["source"], text, language, target):
+                reason = "Untranslated"
+            yield {
+                "id": key,
+                "server_model": server_model,
+                "scene": scene,
+                "source": unit["source"],
+                "speaker": unit["speaker"],
+                "translation": text,
+                "reason": reason,
+                "call": call,
+                "seconds": elapsed,
+            }
+
+
 def summary(rows):
-    times = sorted(row["seconds"] for row in rows)
+    times = sorted(
+        {row.get("call", i): row["seconds"] for i, row in enumerate(rows)}.values()
+    )
     passed = sum(not row["reason"] for row in rows)
     return {
-        "calls": len(rows),
+        "calls": len(times),
+        "lines": len(rows),
         "passed": passed,
         "p95_seconds": round(times[math.ceil(len(times) * 0.95) - 1], 3),
         "passed_per_minute": round(60 * passed / sum(times), 2),
@@ -94,11 +185,20 @@ def summary(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("model", choices=["hy-mt3-1.8b", "hy-mt3-7b"])
+    parser.add_argument("model")
+    parser.add_argument(
+        "--general",
+        action="store_true",
+        help="Send each synthetic scene as one General chat request",
+    )
     parser.add_argument("language", choices=["ja", "en"])
     parser.add_argument("--port", type=int, default=18087)
     parser.add_argument("--full", action="store_true", help="200 lines instead of 16")
     args = parser.parse_args()
+    if not args.model.strip() or not 1 <= args.port <= 65535:
+        parser.error("Supply a model ID and a local port")
+    if not args.general and args.model not in ("hy-mt3-1.8b", "hy-mt3-7b"):
+        parser.error("Use --general for a chat model")
     suffix = "-200" if args.full else ""
     data = translation_file.read(SAMPLES / f"{args.language}-ru{suffix}.json")
     rows = []
@@ -111,7 +211,13 @@ def main():
         timeout=90,
         http_client=openai.DefaultHttpxClient(trust_env=False, follow_redirects=False),
     ) as client:
-        for row in measure(data, args.model, client.chat.completions.create):
+        create = client.chat.completions.create
+        run = (
+            general(data, args.model, create, str(client.base_url).rstrip("/"))
+            if args.general
+            else measure(data, args.model, create)
+        )
+        for row in run:
             print(json.dumps(row, ensure_ascii=False), flush=True)
             rows.append(row)
     print(
