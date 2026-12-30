@@ -400,13 +400,14 @@ def translates_nothing(request, value):
 
 def indexed(fingerprint, entry):
     """The request an index entry (translation/unit_results) describes, as
-    far as reading its receipt needs: its fingerprint, lines and language
+    far as reading its receipt needs: its fingerprint, lines, constraints and language
     pair."""
     return {
         "id": entry["id"],
         "fingerprint": fingerprint,
         "sources": entry["sources"],
-        "constraints": {},
+        # Earlier runs froze their reuse records without constraints.
+        "constraints": entry.get("constraints", {}),
         "context": {
             "source_language": entry["language"],
             "target_language": entry["target"],
@@ -853,7 +854,7 @@ class Results:
         write_project_json(self.source, self.relative(request), value)
         return value
 
-    def _saved(self, request, listing, quotes):
+    def _saved(self, request, listing, quotes, *, reused=False):
         """The request's accepted result, read where listing found its file,
         with its lines as the game gets them, corner brackets as quotes when
         *quotes*, and those that are no translation (`untranslated`)."""
@@ -861,7 +862,10 @@ class Results:
         value = None
         if key in listing:
             path = listing[key][0]
-            value = self.get(request, path) if path else self.get(request)
+            # Organize already chose the reused lines, including hand edits.
+            # Their current layout governs export, not the earlier receipt.
+            receipt = {**request, "constraints": {}} if reused else request
+            value = self.get(receipt, path) if path else self.get(receipt)
         if not value:
             return None, {}, set()
         return value, self.exported(request, value, quotes), left_lines(request, value)
@@ -889,7 +893,10 @@ class Results:
             key = unit["request"]
             if key not in read:
                 request = indexed(key, reused["requests"][key])
-                read[key] = (request, *self._saved(request, listing, quotes))
+                read[key] = (
+                    request,
+                    *self._saved(request, listing, quotes, reused=True),
+                )
             request, value, output, left = read[key]
             source = request["sources"][identity]
             row = {

@@ -362,21 +362,25 @@ def record(units, answered, found):
     speaker and the request whose receipt answers it, by unit ID in play
     order, and those requests' index entries, which the run's export and
     results read the translations by (Results.reused_units)."""
-    return {
-        "units": {
-            unit["id"]: {
-                "request": answered[unit["id"]],
-                "kind": unit["kind"],
-                "speaker": unit["speaker"],
-            }
-            for unit in units
-            if unit["id"] in answered
-        },
-        "requests": {
-            fingerprint: found[fingerprint]
-            for fingerprint in dict.fromkeys(answered.values())
-        },
+    # The same receipt can answer different layouts. Freeze the rules
+    # organize checked for this run without changing the shared index.
+    requests = {
+        fingerprint: {**found[fingerprint], "constraints": {}}
+        for fingerprint in dict.fromkeys(answered.values())
     }
+    kept = {}
+    for unit in units:
+        identity = unit["id"]
+        if identity not in answered:
+            continue
+        fingerprint = answered[identity]
+        requests[fingerprint]["constraints"][identity] = unit["constraints"]
+        kept[identity] = {
+            "request": fingerprint,
+            "kind": unit["kind"],
+            "speaker": unit["speaker"],
+        }
+    return {"units": kept, "requests": requests}
 
 
 def _imported(source, fingerprint):

@@ -444,11 +444,11 @@ def delivered_params(params, lines, context):
     (util/prompt_pair delivered_block)."""
     from util.prompt_pair import delivered_block
 
-    from dazedtl.compatibility import plamo
+    from dazedtl.compatibility import mt_formats
 
-    if plamo.is_document(params):
+    if adapter := mt_formats.document_adapter(params):
         # Those lines close the scene before the request, so they go as pairs.
-        return plamo.with_delivered(params, lines)
+        return adapter.with_delivered(params, lines)
     *before, own = params["messages"]
     block = delivered_block(lines, source_language(context), target_language(context))
     return {**params, "messages": [*before, {"role": "user", "content": block}, own]}
@@ -742,12 +742,12 @@ def logical_request(batch, context):
 def sent_text(params):
     """The text a request's input tokens count: the system blocks and
     messages as the model reads them, without the request body's JSON
-    escaping and keys or its response schema; for a PLaMo document, the
+    escaping and keys or its response schema; for a translation document, the
     text of each call it sends."""
-    from dazedtl.compatibility import plamo
+    from dazedtl.compatibility import mt_formats
 
-    if plamo.is_document(params):
-        return plamo.sent_text(params)
+    if adapter := mt_formats.document_adapter(params):
+        return adapter.sent_text(params)
 
     def text(content):
         if isinstance(content, str):

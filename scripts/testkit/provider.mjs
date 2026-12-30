@@ -559,6 +559,23 @@ export async function startProvider({ folder, port = 0 }) {
   /** A chat completion for `params`, or an HTTP error. */
   function complete(params) {
     const settings = mode();
+    if (/(^|\/)hy-mt3-(1\.8b|7b)($|[-@.])/i.test(params.model)) {
+      const [turn] = params.messages;
+      const source = turn?.content.split("additional explanation:\n\n").at(-1);
+      if (
+        params.messages.length !== 1 ||
+        turn?.role !== "user" ||
+        !source ||
+        source === turn.content ||
+        params.tools ||
+        params.response_format
+      )
+        return {
+          status: 400,
+          value: { error: { message: "Expected one translation prompt." } },
+        };
+      return completion(params, settings.reply?.[source] ?? "Перевод");
+    }
     if (plamo(params.model)) {
       const found = plamoRequest(params);
       if (found.error)

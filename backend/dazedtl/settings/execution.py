@@ -2,7 +2,7 @@
 
 from typing import NamedTuple
 
-from dazedtl.compatibility import plamo
+from dazedtl.compatibility import mt_formats
 from dazedtl.translation.files import RECORD_LIMIT, read_json
 
 from . import effort, language_pair, opencode, openrouter, preferences, providers
@@ -127,6 +127,11 @@ def _frozen(settings, mode, *, cached_only, unpriced, choice=None):
     selected = connection["model_options"].get(model, preferences.DEFAULT_OPTIONS)
     if choice and choice.options:
         selected = {**selected, **choice.options}
+    requests = mt_formats.resolve(
+        connection["protocol"], model, selected.get("translationProfile", "auto")
+    )
+    if "requestFormat" in requests and mode == "batch":
+        raise ValueError("This translation profile supports Live only.")
     custom = selected["pricing"] == "custom"
     batch = {}
     if connection["provider"] == "openrouter":
@@ -166,7 +171,6 @@ def _frozen(settings, mode, *, cached_only, unpriced, choice=None):
     policy = batch.get("openrouterBatch")
     if policy and mode == "batch":
         max_output = preferences.output_allowance(max_output, policy.get("max_output"))
-    requests = {}
     if connection["provider"] == "openrouter":
         requests["openrouterStructuredOutputs"] = openrouter.STRUCTURED_OUTPUTS
     # A Batch's policy not read yet stays out, so it reads as a price not
@@ -216,6 +220,9 @@ def configuration(
     read = _frozen(
         settings, mode, cached_only=cached_only, unpriced=unpriced, choice=choice
     )
+    mt_formats.check_pair(
+        read.requests, language_pair.run_source(languages), languages["language"]
+    )
     connection = read.connection
     rates = dict(read.rates)
     if read.batch:
@@ -232,10 +239,6 @@ def configuration(
         "generationParameters": preferences.GENERATION_PARAMETERS,
         "maxOutputTokens": read.max_output,
         **read.effort,
-        # PLaMo 3 Translate's request format, or the refusal retry.
-        **plamo.policies(
-            connection["protocol"], choice.model if choice else connection["model"]
-        ),
         "entries_per_request": read.entries,
         "rates": rates,
         **read.requests,
@@ -253,11 +256,6 @@ def request_policy(settings, mode, choice=None):
         "generationParameters": preferences.GENERATION_PARAMETERS,
         "maxOutputTokens": read.max_output,
         **read.effort,
-        # PLaMo 3 Translate's request format, or the refusal retry.
-        **plamo.policies(
-            read.connection["protocol"],
-            choice.model if choice else read.connection["model"],
-        ),
         "stateGrouping": "compatible-states-v1",
         **preferences.FROZEN_POLICIES,
         **preferences.REPLY_POLICIES,

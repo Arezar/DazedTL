@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+  />
+  <title>Вычитка перевода · DazedTL</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1050px;
+      padding: 24px;
+      background: #f5f5f0;
+      color: #162e34;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    header,
+    footer,
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    h1 {
+      font-size: 24px;
+      margin: 0;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+    small,
+    summary {
+      color: #465c62;
+    }
+    summary {
+      cursor: pointer;
+    }
+    button,
+    input {
+      font: inherit;
+    }
+    button,
+    .load {
+      display: inline-block;
+      border: 1px solid #bcc9c6;
+      border-radius: 8px;
+      background: white;
+      color: inherit;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    button:hover,
+    .load:hover {
+      background: #e0eeeb;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    #save {
+      background: #125f55;
+      color: white;
+      border-color: #125f55;
+    }
+    progress {
+      width: 100%;
+      accent-color: #125f55;
+    }
+    section,
+    article {
+      padding: 20px;
+      background: white;
+      border-radius: 14px;
+      border: 1px solid #d5dfda;
+    }
+    section {
+      margin: 16px 0;
+      background: #183a40;
+      color: #f9faf8;
+    }
+    section small {
+      color: #c4e6e1;
+    }
+    p {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 8px 0;
+    }
+    #answers {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    article p {
+      font-size: 18px;
+      min-height: 4em;
+    }
+    fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+    }
+    fieldset label {
+      display: inline-block;
+      margin-right: 12px;
+      padding: 5px 0;
+    }
+    input[type="number"] {
+      width: 96px;
+      border: 1px solid #bcc9c6;
+      padding: 5px;
+      border-radius: 6px;
+    }
+    input {
+      accent-color: #125f55;
+    }
+    #status {
+      color: #a03e1c;
+    }
+    details {
+      margin: 12px 0;
+    }
+  </style>
+  <header>
+    <h1>Вычитка перевода</h1>
+    <div class="tools">
+      <button id="load">Продолжить из файла</button
+      ><input hidden id="file" type="file" accept=".json" /><button id="save">
+        Скачать оценки
+      </button>
+    </div>
+  </header>
+  <p id="progress"></p>
+  <progress id="bar"></progress>
+  <details>
+    <summary>Как оценивать и сохранять работу</summary>
+    <p>
+      Сверьте оба перевода с оригиналом и соседними репликами. Для каждого
+      варианта отметьте «Без правок» или все найденные ошибки и укажите время
+      исправления в секундах. Для отклонённой строки техническая ошибка уже
+      отмечена. Введите 0, если не исправляли её.
+    </p>
+    <p>
+      Оценки хранятся в этой вкладке. Перед закрытием скачайте файл. Чтобы
+      продолжить, загрузите его в той же форме. Порядок A и B может меняться
+      между сценами.
+    </p>
+  </details>
+  <details>
+    <summary>Словарь</summary>
+    <p>
+      Мика (ミカ, Mika) говорит о себе в женском роде, Рэн (レン, Ren) в
+      мужском.
+    </p>
+    <p id="terms"></p>
+  </details>
+  <section>
+    <small id="meta"></small>
+    <p id="source"></p>
+  </section>
+  <details>
+    <summary>Контекст сцены</summary>
+    <p id="context"></p>
+  </details>
+  <div id="answers"></div>
+  <footer>
+    <button id="prev">Назад</button
+    ><button id="missing">К первой пропущенной</button
+    ><button id="next">Далее</button>
+  </footer>
+  <p role="status" id="status"></p>
+  <template id="answer"
+    ><article>
+      <h2></h2>
+      <p></p>
+      <fieldset>
+        <legend>Оценка</legend>
+        <label><input type="checkbox" value="ok" /> Без правок</label>
+        <label><input type="checkbox" value="meaning" /> Смысл</label>
+        <label><input type="checkbox" value="gender" /> Род</label>
+        <label><input type="checkbox" value="term" /> Термин</label>
+        <label><input type="checkbox" value="technical" /> Техническая</label>
+        <label><input type="checkbox" value="other" /> Другая</label>
+      </fieldset>
+      <label
+        >Секунд на правку <input type="number" min="0" step="any"
+      /></label></article
+  ></template>
+  <script type="application/json" id="data">
+    REVIEW_DATA
+  </script>
+  <script>
+    "use strict";
+    const byId = (id) => document.getElementById(id);
+    const [review, marks] = JSON.parse(byId("data").textContent);
+    const rows = review.lines;
+    let index = 0;
+    const valid = (m) => m && Number.isFinite(m.seconds) && m.seconds >= 0;
+    const complete = (row) => valid(row.A) && valid(row.B);
+    function progress() {
+      const done = marks.lines.filter(complete).length;
+      byId("bar").max = rows.length;
+      byId("bar").value = done;
+      byId("progress").textContent =
+        `Строка ${index + 1} из ${rows.length} · Оценено пар ${done}`;
+      byId("missing").disabled = done === rows.length;
+      byId("status").textContent =
+        done === rows.length ? "Все пары оценены. Скачайте оценки." : "";
+    }
+    function show() {
+      const row = rows[index],
+        entry = marks.lines[index];
+      byId("meta").textContent = [
+        row.id,
+        row.kind,
+        row.speaker,
+        row.max_characters && "Максимум символов — " + row.max_characters,
+        row.max_lines && "Максимум строк — " + row.max_lines,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      byId("source").textContent = row.source;
+      byId("context").textContent = rows
+        .filter((r) => r.scene === row.scene)
+        .map(
+          (r) =>
+            (r === row ? "→ " : "") + (r.speaker || "—") + " · " + r.source,
+        )
+        .join("\n");
+      byId("answers").replaceChildren();
+      for (const label of ["A", "B"]) {
+        const card = byId("answer").content.firstElementChild.cloneNode(true);
+        const failed = !row[label + "_passed"];
+        card.querySelector("h2").textContent =
+          label + (failed ? " · Отклонено проверкой" : "");
+        card.querySelector("p").textContent = row[label] ?? "Нет перевода";
+        const [ok, ...errors] = card.querySelectorAll("input[type=checkbox]");
+        const time = card.querySelector("input[type=number]");
+        const item = entry[label];
+        ok.disabled = failed;
+        ok.checked = !!item && !failed && !item.errors.length;
+        for (const box of errors) {
+          box.disabled = failed && box.value === "technical";
+          box.checked = box.disabled || !!item?.errors.includes(box.value);
+        }
+        time.value = item?.seconds ?? "";
+        time.disabled = ok.checked;
+        function update(event) {
+          if (event.target === ok) {
+            for (const box of errors) box.checked = false;
+            time.value = ok.checked ? "0" : "";
+          } else if (event.target !== time && ok.checked) {
+            ok.checked = false;
+            time.value = "";
+          }
+          time.disabled = ok.checked;
+          const selected = errors.filter((b) => b.checked).map((b) => b.value);
+          entry[label] =
+            ok.checked || selected.length
+              ? {
+                  errors: selected,
+                  seconds:
+                    time.validity.valid && Number.isFinite(time.valueAsNumber)
+                      ? time.valueAsNumber
+                      : null,
+                }
+              : null;
+          progress();
+        }
+        card.addEventListener("input", update);
+        byId("answers").append(card);
+      }
+      byId("prev").disabled = index === 0;
+      byId("next").disabled = index === rows.length - 1;
+      progress();
+    }
+    byId("terms").textContent = review.glossary
+      .map((t) => t.source + " — " + t.translation)
+      .join("\n");
+    byId("prev").onclick = () => {
+      index--;
+      show();
+    };
+    byId("next").onclick = () => {
+      index++;
+      show();
+    };
+    byId("missing").onclick = () => {
+      index = marks.lines.findIndex((m) => !complete(m));
+      show();
+    };
+    byId("save").onclick = () => {
+      const link = document.createElement("a");
+      link.download = "marks-" + review.languages.source + ".json";
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(marks, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    byId("load").onclick = () => byId("file").click();
+    byId("file").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const saved = JSON.parse(await file.text());
+        function validEntry(value, passed) {
+          if (value === null) return true;
+          const { errors, seconds } = value;
+          return (
+            Array.isArray(errors) &&
+            new Set(errors).size === errors.length &&
+            errors.every((code) =>
+              ["meaning", "gender", "term", "technical", "other"].includes(
+                code,
+              ),
+            ) &&
+            (passed || errors.includes("technical")) &&
+            (errors.length
+              ? seconds === null || (Number.isFinite(seconds) && seconds >= 0)
+              : seconds === 0)
+          );
+        }
+        if (
+          saved.review !== marks.review ||
+          saved.lines.length !== rows.length ||
+          !saved.lines.every(
+            (m, i) =>
+              m.id === rows[i].id &&
+              ["A", "B"].every((k) => validEntry(m[k], rows[i][k + "_passed"])),
+          )
+        )
+          throw Error();
+        if (
+          marks.lines.some((r) => r.A || r.B) &&
+          !confirm("Заменить текущие оценки загруженными?")
+        )
+          return;
+        marks.lines = saved.lines;
+        index = Math.max(
+          0,
+          marks.lines.findIndex((m) => !complete(m)),
+        );
+        show();
+      } catch {
+        byId("status").textContent = "Выберите файл оценок для этой вычитки.";
+      } finally {
+        e.target.value = "";
+      }
+    };
+    show();
+  </script>
+</html>

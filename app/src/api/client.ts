@@ -150,6 +150,35 @@ export const api = {
       request("project_translation_import", { project_id, path, sha256 }),
     diagnostics: (project_id: string, run_id: string, path: string) =>
       request("project_run_diagnostics", { project_id, run_id, path }),
+    analyzeTxt: (
+      project_id: string,
+      sha256: string,
+      connection_id: string,
+      revision: number,
+      model: string,
+    ) =>
+      request("manual_analyze_txt", {
+        project_id,
+        sha256,
+        connection_id,
+        revision,
+        model,
+        confirmed: true,
+      }),
+    prepareTxt: (
+      project_id: string,
+      source: string,
+      destination: string,
+      inline_codes: boolean,
+    ) =>
+      request("manual_prepare_txt", {
+        project_id,
+        source,
+        destination,
+        inline_codes,
+      }),
+    reviewTxt: (project_id: string, path: string) =>
+      request("manual_review_txt", { project_id, path }),
     manualLoad: (project_id: string, path: string) =>
       request("manual_load", { project_id, path }),
     manualExample: (project_id: string, path: string) =>
@@ -528,6 +557,20 @@ export const api = {
     request("connection_select", { revision, connection_id }),
   checkConnection: (revision: number, connection_id: string) =>
     request("connection_check", { revision, connection_id }),
+  translationProbe: (
+    connection_id: string,
+    model: string,
+    source: SourceLanguage,
+    target: string,
+    revision: number,
+  ) =>
+    request("translation_probe", {
+      connection_id,
+      model,
+      source,
+      target,
+      revision,
+    }),
   checkEffort: (connection_id: string, model: string, level: EffortLevel) =>
     request("connection_effort_check", { connection_id, model, level }),
   connectionUsage: (connection_id: string) =>

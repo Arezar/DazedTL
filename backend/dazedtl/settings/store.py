@@ -8,10 +8,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeGuard
 
+from dazedtl.compatibility import mt_formats
 from dazedtl.storage import WorkspaceError, read_versioned_json, write_json
 from dazedtl.translation.files import RECORD_LIMIT
 
-from . import effort, language_pair, opencode, openrouter, preferences, providers
+from . import (
+    effort,
+    language_pair,
+    mt_probe,
+    opencode,
+    openrouter,
+    preferences,
+    providers,
+)
 
 
 def efforts(connection, state, configured):
@@ -490,6 +499,7 @@ class Settings:
                 endpoint = providers.endpoint(item["endpoint"])
             except ValueError:
                 endpoint = ""
+            probe = mt_probe.destination(item) if self._configured(item) else None
             connections.append(
                 {
                     key: item[key]
@@ -507,6 +517,7 @@ class Settings:
                 }
                 | {
                     "endpoint": endpoint,
+                    **({"probeEndpoint": probe} if probe else {}),
                     "check": {
                         key: item["check"][key]
                         for key in ("status", "message", "checkedAt")
@@ -602,7 +613,20 @@ class Settings:
         if active and not self._configured(active):
             values["model"] = ""
         result = self.adapter.provider_defaults(values)
-        if active and active["provider"] == "openrouter" and values["model"]:
+        if (
+            active
+            and values["model"]
+            and (reason := mt_formats.live_reason(active, values["model"]))
+        ):
+            result.update(
+                batch_supported=False,
+                batch_reason=reason,
+                batch_looked_up=True,
+                default_mode="translate"
+                if self.adapter.allow_providers
+                else "estimate",
+            )
+        elif active and active["provider"] == "openrouter" and values["model"]:
             # While whether it runs Batch isn't read yet, Batch stays the
             # default, as a chosen Batch stays Batch (openrouter.Unread).
             available = openrouter.batch(active, values["model"])
@@ -1092,6 +1116,17 @@ class Settings:
                 normalized["model"], providers.address(connection)
             )
         configured = preferences.model_options(model_options)
+        if (
+            connection
+            and connection["protocol"] != "openai"
+            and any(
+                item.get("translationProfile", "auto") not in ("auto", "general")
+                for item in configured.values()
+            )
+        ):
+            raise ValueError(
+                "Translation profiles require an OpenAI-compatible connection."
+            )
         efforts(connection, state, configured)
         problem = language_pair.problem(source, normalized["language"])
         if problem:
@@ -1442,11 +1477,14 @@ class Settings:
             values["model"] = state["values"]["model"]
         policy = None
         if mode:
-            from .execution import request_policy
-
             # A Batch whose policy no lookup could read waits for it before
             # anything else is checked or priced (openrouter.frozen).
+            from .execution import request_policy
+
             policy = request_policy(self, mode)
+            mt_formats.check_pair(
+                policy, language_pair.run_source(values), values["language"]
+            )
             if mode == "batch" and not self.translation_defaults()["batch_supported"]:
                 raise ValueError(
                     "This connection does not support provider batch jobs."

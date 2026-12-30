@@ -7,7 +7,7 @@ from dazedtl.settings import effort
 from dazedtl.settings.preferences import GENERATION_PARAMETERS, output_tokens
 from dazedtl.settings.providers import openrouter_host as validate_host
 
-from . import plamo
+from . import mt_formats
 
 
 def provider_defaults(params, policy):
@@ -147,7 +147,7 @@ def configure_builders(
     decides how *thinking_effort* is written, with the model list's record
     the run froze, *thinking_listed* (settings/effort profile), and the
     rule a refusal of it is read by, *thinking_refusals*. A run frozen with
-    PLaMo's *request_format* (compatibility/plamo) builds its OpenAI
+    a translation *request_format* builds its OpenAI
     requests as documents, which only Live sends."""
     output_tokens(max_output_tokens)
     effort.checked(thinking_effort)
@@ -203,10 +203,13 @@ def configure_builders(
         def defaulted(native, *args, _name=name, _signature=call_signature, **kwargs):
             if _name == "buildOpenAIRequest" and request_format is not None:
                 if translation.get_batch_phase() is not None:
-                    raise ValueError("PLaMo 3 Translate runs Live only.")
-                params = plamo.guided_request(
-                    _signature.bind(*args, **kwargs).arguments, max_output_tokens
+                    raise ValueError("This translation profile runs Live only.")
+                params = mt_formats.guided_request(
+                    mt_formats.adapter_for(request_format),
+                    _signature.bind(*args, **kwargs).arguments,
+                    max_output_tokens,
                 )
+                params = host_routing(params, openrouter_host)
                 if record is not None:
                     record(params)
                 return params

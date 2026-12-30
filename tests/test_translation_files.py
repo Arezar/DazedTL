@@ -74,6 +74,113 @@ class TranslationFileTests(unittest.TestCase):
                 {"kind": "fixture"},
             )
 
+    def test_manual_prepare_and_review(self):
+        from tests.test_scenario_txt import SCRIPT
+        from tools.scenario_txt.glossary import draft
+
+        self.engine.git_status = lambda *_args: {}
+        self.settings_data["values"]["language"] = "Russian"
+        self.projects.choose_method(self.identity, "manual")
+        src = self.root / "scripts"
+        src.mkdir()
+        (src / "one.txt").write_bytes(SCRIPT)
+        (src / "bad.txt").write_bytes(SCRIPT.replace("風".encode(), rb"\wait"))
+        manual = Manual(self.service)
+        with self.assertRaises(ValueError):
+            manual.prepare_txt(self.identity, str(src), str(self.game), False)
+        result = manual.prepare_txt(self.identity, str(src), str(self.root), False)
+        check_response("manual_prepare_txt", result)
+        self.assertEqual(result["lines"], 5)
+        self.assertIn("bad.txt:4", result["errors"][0])
+        self.assertEqual(result["sample"][2], "風が吹く")
+        manual.load(self.identity, result["path"])
+        doc = read_json(Path(result["path"]))
+        with self.assertRaises(ValueError):
+            manual.prepared_txt(self.identity, None)
+        review = draft(
+            doc,
+            lambda rows: {
+                "terms": [
+                    {
+                        "type": "character",
+                        "source": "人",
+                        "translation": "Человек",
+                        "gender": "female",
+                        "uncertainty": "low",
+                        "evidence_ids": [3],
+                    }
+                ],
+                "scene": {"summary": "В порту", "evidence_ids": [3]},
+            },
+        )
+        path = self.root / "draft.json"
+        write_json(path, review)
+        suggestions = manual.review_txt(self.identity, str(path))
+        check_response("manual_review_txt", suggestions)
+        self.assertIn("женский", suggestions["terms"][0]["text"])
+        self.assertIn("В порту", suggestions["scenes"][0]["text"])
+        self.assertIn("風が吹く", suggestions["terms"][0]["evidence"])
+        self.assertIn("人", suggestions["terms"][0]["evidence"])
+        review["candidates"].append(
+            {**review["candidates"][0], "translation": "Имя (альтернатива)"}
+        )
+        write_json(path, review)
+        options = manual.review_txt(self.identity, str(path))["terms"]
+        self.assertTrue(options[0]["conflict"])
+        self.assertTrue(options[0]["allowed"])
+        self.assertFalse(options[1]["allowed"])
+        review["scenes"][0]["evidence_ids"] = ["invented"]
+        write_json(path, review)
+        with self.assertRaises(ValueError):
+            manual.review_txt(self.identity, str(path))
+
+    def test_manual_scenario_roundtrip(self):
+        from tests.test_scenario_txt import SCRIPT
+        from tools.scenario_txt.codec import extract, rebuild
+        from tools.scenario_txt.glossary import approved, draft
+
+        self.engine.git_status = lambda *_args: {}
+        self.settings_data["values"]["language"] = "Russian"
+        self.projects.choose_method(self.identity, "manual")
+        raw = SCRIPT.replace("朝だ。".encode(), r"朝だ、\N[1]！".encode())
+        doc, layout = extract(raw, "pier", inline_codes=True)
+        review = draft(
+            doc,
+            lambda _rows: [
+                {
+                    "source": "人",
+                    "translation": "Человек",
+                    "type": "character",
+                    "evidence_ids": [3],
+                    "uncertainty": "unknown",
+                }
+            ],
+        )
+        review["candidates"][0]["approved"] = True
+        doc = approved(doc, review)
+        for row, text in zip(
+            doc["lines"],
+            ["Порт", "Ночь", "Дует ветер", "Где же я?", "Утро, "],
+            strict=True,
+        ):
+            row["translation"] = text
+        path = self.root / "in.json"
+        translation_file.write(path, doc)
+        loaded = Manual(self.service).load(self.identity, str(path))
+        self.assertEqual(loaded["added"], 5)
+        out = self.root / "out.json"
+        Exchange(self.service, None).export(self.identity, str(out))
+        self.assertIn(doc["glossary"][0], read_json(out)["glossary"])
+        built = rebuild(raw, layout, read_json(out))
+        expected = (
+            raw.decode("utf-8-sig")
+            .replace(r"港\n夜", r"Порт\nНочь")
+            .replace("風が\r\n　吹く", "Дует ветер")
+            .replace("どこ\r\n　かな", "Где же я?")
+            .replace("朝だ、", "Утро, ")
+        )
+        self.assertEqual(built, expected.encode("utf-8-sig"))
+
     def test_a_manual_project_translates_its_own_file_and_exports_every_line(self):
         # A Manual game has no Git baseline and no census: its own extractor
         # decides the scope and writes the game.

@@ -2615,7 +2615,16 @@ export type PreferenceValues = {
 export type EffortLevel =
   "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
+export type TranslationProbe = {
+  status: "ok" | "failed" | "unavailable";
+  profile: string;
+  sample: string;
+  translation: string;
+  message: string;
+};
+
 export type ModelOptions = {
+  translationProfile?: "auto" | "general" | "plamo3" | "hy-mt3-dense";
   entriesPerRequest: "" | number | null;
   batchInputTokens?: number | null;
   maxOutputTokens?: number | null;
@@ -2758,6 +2767,7 @@ export type ConnectionCheck = {
 };
 
 export type Connection = {
+  probeEndpoint?: string;
   id: string;
   name: string;
   provider: Provider | null;
@@ -4154,6 +4164,46 @@ export type ToolFeedbackReply = {
   characters?: number;
 };
 
+export type AnalyzeTxtRequest = {
+  project_id: string;
+  sha256: string;
+  connection_id: string;
+  revision: number;
+  model: string;
+  confirmed: boolean;
+};
+
+export type PrepareTxtRequest = {
+  project_id: string;
+  source: string;
+  destination: string;
+  inline_codes: boolean;
+};
+
+export type PreparedTxt = {
+  folder: string;
+  path: string;
+  files: number;
+  lines: number;
+  scenes: number;
+  skipped: number;
+  sample: string[];
+  errors: string[];
+};
+
+export type TxtSuggestion = {
+  conflict: boolean;
+  allowed: boolean;
+  text: string;
+  evidence: string;
+  uncertainty: string;
+};
+
+export type TxtReview = {
+  terms: TxtSuggestion[];
+  scenes: TxtSuggestion[];
+};
+
 export type TranslationFileRequest = {
   project_id: string;
   path: string;
@@ -4517,6 +4567,14 @@ export type ConnectionRequest = {
   connection_id: string;
 };
 
+export type TranslationProbeRequest = {
+  connection_id: string;
+  model: string;
+  source: SourceLanguage;
+  target: string;
+  revision: number;
+};
+
 export type EffortCheckRequest = {
   connection_id: string;
   model: string;
@@ -4785,6 +4843,10 @@ export type RpcContract = {
   };
   connection_save: { request: ConnectionSaveRequest; response: Settings };
   connection_select: { request: ConnectionRequest; response: Settings };
+  translation_probe: {
+    request: TranslationProbeRequest;
+    response: TranslationProbe;
+  };
   connection_check: { request: ConnectionRequest; response: Settings };
   connection_effort_check: {
     request: EffortCheckRequest;
@@ -5029,6 +5091,9 @@ export type RpcContract = {
   project_lines_copy: { request: ProjectRequest; response: CopiedText };
   project_lines_cancel: { request: ProjectRequest; response: LinesCancelled };
   lines_task: { request: LinesTaskRequest; response: Record<string, unknown> };
+  manual_analyze_txt: { request: AnalyzeTxtRequest; response: TxtReview };
+  manual_prepare_txt: { request: PrepareTxtRequest; response: PreparedTxt };
+  manual_review_txt: { request: TranslationFileRequest; response: TxtReview };
   manual_load: { request: TranslationFileRequest; response: ManualLoad };
   manual_example: {
     request: TranslationFileRequest;

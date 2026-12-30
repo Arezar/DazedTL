@@ -96,6 +96,7 @@ from dazedtl.api.contracts.settings import (
     Settings,
     SourceLanguage,
     ThinkingEffort,
+    TranslationProbe,
     WindowTitlePreview,
 )
 from dazedtl.api.contracts.translation import (
@@ -446,6 +447,46 @@ class ToolFeedbackReply(TypedDict):
     saved: NotRequired[str | None]
     path: NotRequired[str]
     characters: NotRequired[int]
+
+
+class AnalyzeTxtRequest(TypedDict):
+    project_id: str
+    sha256: str
+    connection_id: str
+    revision: int
+    model: str
+    confirmed: bool
+
+
+class PrepareTxtRequest(TypedDict):
+    project_id: str
+    source: str
+    destination: str
+    inline_codes: bool
+
+
+class PreparedTxt(TypedDict):
+    folder: str
+    path: str
+    files: int
+    lines: int
+    scenes: int
+    skipped: int
+    sample: list[str]
+    errors: list[str]
+
+
+class TxtSuggestion(TypedDict):
+    conflict: bool
+    allowed: bool
+    text: str
+    evidence: str
+    uncertainty: str
+
+
+class TxtReview(TypedDict):
+    terms: list[TxtSuggestion]
+    scenes: list[TxtSuggestion]
 
 
 class TranslationFileRequest(TypedDict):
@@ -847,6 +888,14 @@ class ConnectionRequest(TypedDict):
     connection_id: str
 
 
+class TranslationProbeRequest(TypedDict):
+    connection_id: str
+    model: str
+    source: SourceLanguage
+    target: str
+    revision: int
+
+
 class EffortCheckRequest(TypedDict):
     connection_id: str
     model: str
@@ -1130,6 +1179,9 @@ METHODS: dict[str, Method] = {
     ),
     "connection_save": Method(ConnectionSaveRequest, Settings, during_close=True),
     "connection_select": Method(ConnectionRequest, Settings),
+    "translation_probe": Method(
+        TranslationProbeRequest, TranslationProbe, refresh=False
+    ),
     "connection_check": Method(ConnectionRequest, Settings),
     # One short paid request, sent only on the user's click.
     "connection_effort_check": Method(
@@ -1295,6 +1347,9 @@ METHODS: dict[str, Method] = {
     "project_lines_copy": Method(ProjectRequest, CopiedText),
     "project_lines_cancel": Method(ProjectRequest, LinesCancelled),
     "lines_task": Method(LinesTaskRequest, dict[str, object]),
+    "manual_analyze_txt": Method(AnalyzeTxtRequest, TxtReview, refresh=False),
+    "manual_prepare_txt": Method(PrepareTxtRequest, PreparedTxt, refresh=False),
+    "manual_review_txt": Method(TranslationFileRequest, TxtReview, refresh=False),
     "manual_load": Method(TranslationFileRequest, ManualLoad),
     "manual_example": Method(
         TranslationFileRequest, TranslationFileExport, refresh=False

@@ -1,5 +1,5 @@
 {
-  "version": "0aac055152aea63e",
+  "version": "b688e27fc6a9a3f5",
   "methods": {
     "workspace_snapshot": {
       "refresh": false,
@@ -83,6 +83,10 @@
     },
     "connection_select": {
       "refresh": true,
+      "duringClose": false
+    },
+    "translation_probe": {
+      "refresh": false,
       "duringClose": false
     },
     "connection_check": {
@@ -483,6 +487,18 @@
     },
     "lines_task": {
       "refresh": true,
+      "duringClose": false
+    },
+    "manual_analyze_txt": {
+      "refresh": false,
+      "duringClose": false
+    },
+    "manual_prepare_txt": {
+      "refresh": false,
+      "duringClose": false
+    },
+    "manual_review_txt": {
+      "refresh": false,
       "duringClose": false
     },
     "manual_load": {

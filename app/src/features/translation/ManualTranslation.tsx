@@ -1,3 +1,4 @@
+import { ScenarioText } from "./ScenarioText";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type {
@@ -388,6 +389,11 @@ function Workspace({
                   <ActionList>{format}</ActionList>
                 </>
               )}
+              <ScenarioText
+                projectId={project.id}
+                disabled={disabled}
+                load={(path) => void choose(path)}
+              />
               {skipped && <ImportSummary value={load} project={project} />}
             </PageBody>
             <ActionBar feedback={null}>

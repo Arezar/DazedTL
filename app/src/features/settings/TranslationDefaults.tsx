@@ -75,6 +75,7 @@ export default function TranslationDefaults({
             <summary>Advanced model options</summary>
             {advanced && (
               <ModelOptionsEditor
+                saved={!dirty && !running}
                 config={config}
                 connection={connection}
                 edit={editModelOptions}
