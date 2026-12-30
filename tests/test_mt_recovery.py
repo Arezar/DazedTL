@@ -7,7 +7,6 @@ from unittest.mock import Mock
 
 from dazedtl.compatibility import hy_mt3
 from dazedtl.compatibility.translation import TranslationProvider
-from dazedtl.storage import write_json
 from dazedtl.translation import translation_file, unit_results
 from dazedtl.translation.compare import Compare, Game
 from dazedtl.translation.jobs import RunStore
@@ -119,7 +118,7 @@ class RecoveryTest(unittest.TestCase):
         text = "Сигнал —\nТо же сообщение"
         unit_results.save_import(
             game,
-            {"pier/06": unit},
+            {"pier/06": {**unit, "constraints": {}}},
             {"pier/06": text},
             "English",
             "Russian",
@@ -127,16 +126,25 @@ class RecoveryTest(unittest.TestCase):
         )
         listing = Results(game).listing()
         found = unit_results.entries(store, "project", game, listing)
-        old = {
-            key: {k: v for k, v in entry.items() if k != "constraints"}
-            for key, entry in found.items()
-        }
-        write_json(game / unit_results.INDEX, {"version": 1, "requests": old})
-        self.assertEqual(unit_results.entries(store, "project", game, listing), found)
         answered = unit_results.current(
             game, [unit], "English", "Russian", found, listing
         )
         reused = unit_results.record([unit], answered, found)
+        (row,) = Results(game).reused_units(reused, ["pier/06"], listing)
+        self.assertEqual(row["translation"], text)
+
+    def test_reused_hand_edit_survives_a_tighter_layout(self):
+        store, game = self.store()
+        unit = self.units["pier/06"]
+        text = "Первый звонок.\nВторой звонок."
+        unit_results.save_edit(game, unit, text, "English", "Russian")
+        current = {**unit, "constraints": {"max_lines": 1}}
+        listing = Results(game).listing()
+        found = unit_results.entries(store, "project", game, listing)
+        answered = unit_results.current(
+            game, [current], "English", "Russian", found, listing
+        )
+        reused = unit_results.record([current], answered, found)
         (row,) = Results(game).reused_units(reused, ["pier/06"], listing)
         self.assertEqual(row["translation"], text)
 

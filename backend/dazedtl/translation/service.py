@@ -2497,16 +2497,6 @@ class Translation:
             value = results.get(request)
             if not value:
                 raise LookupError(next(iter(lines)))
-            shown = results.exported(request, value, quotes)
-            for identity, (expected, _text) in lines.items():
-                # The English given is the export's, or a correction saved
-                # before, which the export writes in its own form, such as
-                # straight quotes for a reviewer's curly ones.
-                if shown.get(identity) not in {
-                    expected,
-                    results.exported_line(request, identity, expected, quotes),
-                }:
-                    raise LookupError(identity)
             # A line kept from an earlier request is checked under the
             # constraints organize kept it by, as _within checks it.
             checked = (
@@ -2514,6 +2504,16 @@ class Translation:
                 if kept is None
                 else {**request, "constraints": {**request["constraints"], **kept}}
             )
+            shown = results.exported(checked, value, quotes)
+            for identity, (expected, _text) in lines.items():
+                # The English given is the export's, or a correction saved
+                # before, which the export writes in its own form, such as
+                # straight quotes for a reviewer's curly ones.
+                if shown.get(identity) not in {
+                    expected,
+                    results.exported_line(checked, identity, expected, quotes),
+                }:
+                    raise LookupError(identity)
             problems = line_problems(
                 checked,
                 {identity: text for identity, (_, text) in lines.items()},

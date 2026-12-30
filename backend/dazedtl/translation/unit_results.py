@@ -8,7 +8,7 @@ changed (architecture, Result reuse).
 Results keeps each request's receipt under the request's fingerprint, which
 digests its whole context, the glossary and guidance included, and a receipt
 names its lines by unit ID only. The index here keeps beside the receipts,
-for each one, the request it answers: its ID, each line's source and constraints
+for each one, the request it answers: its ID, each line's source by unit ID
 and its language pair, read once from a run plan that holds the request.
 A fingerprint fixes all of that, so an entry never goes out of date; one
 whose receipt is gone, as after Start over, is dropped.
@@ -30,7 +30,7 @@ INDEX = WORK + "/work/accepted-units.json"
 # run plans hold their runs' requests (save_import).
 IMPORTS = WORK + "/work/imported"
 # Raise when an entry would record something else of the same request.
-VERSION = 2
+VERSION = 1
 # Organize under this policy leaves each unit with a current translation out
 # of its requests (run_compiler); the operation's compile record freezes it,
 # so an organize started before keeps every unit.
@@ -62,7 +62,6 @@ def entry(request):
     return {
         "id": request["id"],
         "sources": request["sources"],
-        "constraints": request.get("constraints", {}),
         "language": source_language(context),
         "target": target_language(context),
     }
@@ -84,14 +83,7 @@ def _saved(source):
         key: item
         for key, item in value["requests"].items()
         if isinstance(item, dict)
-        and set(item) == {"id", "sources", "language", "target", "constraints"}
-        and isinstance(item["constraints"], dict)
-        and all(
-            isinstance(rule, dict)
-            and isinstance(rule.get("tokens", []), list)
-            and all(isinstance(token, str) for token in rule.get("tokens", []))
-            for rule in item["constraints"].values()
-        )
+        and set(item) == {"id", "sources", "language", "target"}
         and isinstance(item["sources"], dict)
         and all(isinstance(text, str) for text in item["sources"].values())
     }
@@ -370,21 +362,25 @@ def record(units, answered, found):
     speaker and the request whose receipt answers it, by unit ID in play
     order, and those requests' index entries, which the run's export and
     results read the translations by (Results.reused_units)."""
-    return {
-        "units": {
-            unit["id"]: {
-                "request": answered[unit["id"]],
-                "kind": unit["kind"],
-                "speaker": unit["speaker"],
-            }
-            for unit in units
-            if unit["id"] in answered
-        },
-        "requests": {
-            fingerprint: found[fingerprint]
-            for fingerprint in dict.fromkeys(answered.values())
-        },
+    # The same receipt can answer different layouts. Freeze the rules
+    # organize checked for this run without changing the shared index.
+    requests = {
+        fingerprint: {**found[fingerprint], "constraints": {}}
+        for fingerprint in dict.fromkeys(answered.values())
     }
+    kept = {}
+    for unit in units:
+        identity = unit["id"]
+        if identity not in answered:
+            continue
+        fingerprint = answered[identity]
+        requests[fingerprint]["constraints"][identity] = unit["constraints"]
+        kept[identity] = {
+            "request": fingerprint,
+            "kind": unit["kind"],
+            "speaker": unit["speaker"],
+        }
+    return {"units": kept, "requests": requests}
 
 
 def _imported(source, fingerprint):
