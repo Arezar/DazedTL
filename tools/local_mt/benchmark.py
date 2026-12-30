@@ -25,6 +25,14 @@ def glossary(data):
     )
 
 
+def _api_failure(location, error):
+    if isinstance(error, openai.APIConnectionError):
+        raise ConnectionError(
+            f"{location}: server connection lost or timed out. Run incomplete."
+        ) from error
+    return type(error).__name__
+
+
 def measure(data, model, create):
     language = data["languages"]["source"]
     target = data["languages"]["target"]
@@ -63,7 +71,7 @@ def measure(data, model, create):
             try:
                 result = hy_mt3.send(params, recorded)
             except openai.APIError as error:
-                reason = type(error).__name__
+                reason = _api_failure(key, error)
             except ValueError as error:
                 reason = str(error)
             else:
@@ -146,7 +154,7 @@ def general(data, model, create, endpoint):
             )
             issues = line_problems(logical, answers, codes=True)
         except openai.APIError as exc:
-            error = type(exc).__name__
+            error = _api_failure(scene, exc)
         except ValueError as exc:
             error = str(exc)
         elapsed = time.monotonic() - started
@@ -217,9 +225,12 @@ def main():
             if args.general
             else measure(data, args.model, create)
         )
-        for row in run:
-            print(json.dumps(row, ensure_ascii=False), flush=True)
-            rows.append(row)
+        try:
+            for row in run:
+                print(json.dumps(row, ensure_ascii=False), flush=True)
+                rows.append(row)
+        except ConnectionError as exc:
+            parser.error(f"{exc} Saved {len(rows)} lines without a summary.")
     print(
         json.dumps(
             {"requested_model": args.model, "language": args.language, **summary(rows)}

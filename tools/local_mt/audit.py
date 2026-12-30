@@ -36,6 +36,10 @@ def sample_for(report):
             row.get(k) != original.get(k) for k in ("id", "source", "speaker", "scene")
         ):
             raise ValueError(f"Report differs from the sample at {original['id']}.")
+        if row.get("reason") in ("APIConnectionError", "APITimeoutError"):
+            raise ValueError(
+                f"{original['id']}: connection failure invalidates this run."
+            )
         answer = row.get("translation")
         if (answer is not None and not isinstance(answer, str)) or (
             not row.get("reason") and not (answer or "").strip()

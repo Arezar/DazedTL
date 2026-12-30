@@ -356,3 +356,26 @@ class Samples(unittest.TestCase):
         self.assertEqual(output["lines"][13]["translation"], "Снять")
         self.assertEqual(output["lines"][0]["translation"], report[0]["translation"])
         self.assertIsNone(output["lines"][1]["translation"])
+
+    def test_missing_server_cannot_be_scored_as_model_refusals(self):
+        from unittest.mock import Mock
+
+        import httpx
+        import openai
+
+        from tools.local_mt.audit import sample_for
+        from tools.local_mt.benchmark import general, measure
+
+        data = tf.read(SAMPLES / "en-ru.json")
+        error = openai.APIConnectionError(
+            request=httpx.Request("POST", "http://127.0.0.1:1")
+        )
+        for stream, extra in ((measure, ()), (general, ("http://127.0.0.1:1/v1",))):
+            create = Mock(side_effect=error)
+            with self.assertRaisesRegex(ConnectionError, "pier"):
+                list(stream(data, "local-alias", create, *extra))
+            self.assertEqual(create.call_count, 1)
+        report = [{**row, "reason": "APIConnectionError"} for row in data["lines"]]
+        report.append({"language": "en", "requested_model": "local-alias", "calls": 16})
+        with self.assertRaisesRegex(ValueError, "connection"):
+            sample_for(report)
