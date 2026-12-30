@@ -449,6 +449,15 @@ class ToolFeedbackReply(TypedDict):
     characters: NotRequired[int]
 
 
+class AnalyzeTxtRequest(TypedDict):
+    project_id: str
+    sha256: str
+    connection_id: str
+    revision: int
+    model: str
+    confirmed: bool
+
+
 class PrepareTxtRequest(TypedDict):
     project_id: str
     source: str
@@ -1338,6 +1347,7 @@ METHODS: dict[str, Method] = {
     "project_lines_copy": Method(ProjectRequest, CopiedText),
     "project_lines_cancel": Method(ProjectRequest, LinesCancelled),
     "lines_task": Method(LinesTaskRequest, dict[str, object]),
+    "manual_analyze_txt": Method(AnalyzeTxtRequest, TxtReview, refresh=False),
     "manual_prepare_txt": Method(PrepareTxtRequest, PreparedTxt, refresh=False),
     "manual_review_txt": Method(TranslationFileRequest, TxtReview, refresh=False),
     "manual_load": Method(TranslationFileRequest, ManualLoad),

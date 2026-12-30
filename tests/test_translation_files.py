@@ -95,6 +95,8 @@ class TranslationFileTests(unittest.TestCase):
         self.assertEqual(result["sample"][2], "風が吹く")
         manual.load(self.identity, result["path"])
         doc = read_json(Path(result["path"]))
+        with self.assertRaises(ValueError):
+            manual.prepared_txt(self.identity, None)
         review = draft(
             doc,
             lambda rows: {

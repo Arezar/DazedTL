@@ -4164,6 +4164,15 @@ export type ToolFeedbackReply = {
   characters?: number;
 };
 
+export type AnalyzeTxtRequest = {
+  project_id: string;
+  sha256: string;
+  connection_id: string;
+  revision: number;
+  model: string;
+  confirmed: boolean;
+};
+
 export type PrepareTxtRequest = {
   project_id: string;
   source: string;
@@ -5082,6 +5091,7 @@ export type RpcContract = {
   project_lines_copy: { request: ProjectRequest; response: CopiedText };
   project_lines_cancel: { request: ProjectRequest; response: LinesCancelled };
   lines_task: { request: LinesTaskRequest; response: Record<string, unknown> };
+  manual_analyze_txt: { request: AnalyzeTxtRequest; response: TxtReview };
   manual_prepare_txt: { request: PrepareTxtRequest; response: PreparedTxt };
   manual_review_txt: { request: TranslationFileRequest; response: TxtReview };
   manual_load: { request: TranslationFileRequest; response: ManualLoad };

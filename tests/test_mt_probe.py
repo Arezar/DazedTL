@@ -61,6 +61,44 @@ class ProbeTest(unittest.TestCase):
         self.settings = Settings(temp.name, self.adapter)
         self.revision = self.settings.describe()["revision"]
 
+    def test_txt_analysis_gate(self):
+        gate = mt_probe.txt_server
+        args = [self.settings, self.identity, "translator", self.revision, True]
+        with self.assertRaisesRegex(ValueError, "General"):
+            gate(*args)
+        view = self.settings.describe()
+        self.settings.save(
+            self.revision,
+            self.identity,
+            view["values"],
+            {
+                "translator": {
+                    **preferences.DEFAULT_OPTIONS,
+                    "translationProfile": "general",
+                }
+            },
+        )
+        with self.assertRaises(ValueError):
+            gate(*args)
+        args[3] = self.settings.describe()["revision"]
+        self.assertEqual(gate(*args), 1234)
+        with self.assertRaises(ValueError):
+            gate(self.settings, self.identity, "translator", args[3], False)
+        with self.assertRaises(ValueError):
+            gate(self.settings, self.identity, "translator", args[3], "false")
+        with (
+            patch.object(
+                mt_probe,
+                "destination",
+                return_value="https://remote.invalid/v1/chat/completions",
+            ),
+            self.assertRaises(ValueError),
+        ):
+            gate(*args)
+        self.adapter.allow_providers = False
+        with self.assertRaises(ValueError):
+            gate(*args)
+
     def test_alias_roundtrip(self):
         self.assertEqual(
             resolve("openai", "translator", "hy-mt3-dense"),

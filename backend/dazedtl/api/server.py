@@ -53,11 +53,11 @@ from dazedtl.watchdog import Watchdog
 RPC_OUTPUT = sys.stdout
 from dazedtl.api import views
 
-# Read-only image previews run on a few workers beside the request loop. Every
+# Read-only image previews and TXT analysis run on a few workers beside the request loop. Every
 # other request, the project helper's included, runs one at a time behind the
 # lock that every snapshot needs, so work that takes seconds on a big game
 # starts an operation worker instead of running inside its request.
-CONCURRENT = frozenset({"images_preview"})
+CONCURRENT = frozenset({"images_preview", "manual_analyze_txt"})
 PREVIEW_WORKERS = 4
 # Every other request waits behind the one running, so one this slow already
 # leaves the interface without answers.
@@ -101,6 +101,7 @@ class Application:
             self.backend, self.projects, self.settings, self.translation
         )
         self.manual = Manual(self.translation)
+        self.txt_analysis = threading.Lock()
         self.exchange = Exchange(self.translation, self.guided)
         self.images = ImageService(
             self.projects, self.translation, self.settings, self.backend
@@ -1028,6 +1029,43 @@ class Application:
         self.guided.idle()
         return self.settings.check_connection(revision, connection_id)
 
+    def manual_analyze_txt(
+        self, project_id, sha256, connection_id, revision, model, confirmed
+    ):
+        import httpx
+        from scenario_txt.glossary import draft, request, suggestions
+
+        from dazedtl.settings import mt_probe
+
+        if not self.txt_analysis.acquire(blocking=False):
+            raise ValueError("TXT analysis is already running.")
+        try:
+            with self.backend.lock:
+                self.translation.idle(project_id)
+                doc = self.manual.prepared_txt(project_id, sha256)
+            with httpx.Client(
+                trust_env=False, follow_redirects=False, timeout=120
+            ) as client:
+
+                def ask(rows):
+                    with self.backend.lock:
+                        if self.closing:
+                            raise ValueError("Analysis stopped while closing.")
+                        port = mt_probe.txt_server(
+                            self.settings, connection_id, model, revision, confirmed
+                        )
+                    return request(client, port, model, rows)
+
+                return suggestions(doc, draft(doc, ask))
+        except httpx.HTTPError as exc:
+            raise ValueError(
+                "Local TXT analysis failed. Check the server and model."
+            ) from exc
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
+            raise ValueError("Expected a complete JSON glossary response.") from exc
+        finally:
+            self.txt_analysis.release()
+
     def translation_probe(self, connection_id, model, source, target, revision):
         from dazedtl.settings import mt_probe
 
@@ -1310,6 +1348,10 @@ def routes(app):
         methods["project_" + name] = (function, lambda value, _params: value)
     # The helper's `lines`, by which the assistant translates them.
     methods["lines_task"] = (app.line_tasks.ask, lambda value, _params: value)
+    methods["manual_analyze_txt"] = (
+        app.manual_analyze_txt,
+        lambda value, _params: value,
+    )
     methods["manual_prepare_txt"] = (
         app.manual.prepare_txt,
         lambda value, _params: value,
@@ -1446,7 +1488,7 @@ def dispatcher(app, check=False):
             "settings_model_defaults",
         }:
             return present(handler(**params), params)
-        # Previews only read image files and run on the preview workers, which
+        # Read-only requests run on separate workers, which
         # must not enter the engine context: it redirects stdout process-wide.
         if name in CONCURRENT:
             return present(handler(**params), params)

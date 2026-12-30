@@ -112,3 +112,32 @@ def run(settings, connection_id, model, source, target, revision):
     except KeyError, IndexError, TypeError, ValueError:
         return result
     return {**result, "status": "ok", "message": "", "translation": text.strip()}
+
+
+def txt_server(settings, connection_id, model, revision, confirmed):
+    """Recheck the exact saved choice the user saw before sending scenario text."""
+    import re
+
+    if confirmed is not True or not settings.adapter.allow_providers:
+        raise ValueError("Confirm local analysis while online.")
+    state = settings._read()
+    settings._revision(state, revision)
+    active = settings._connection(state)
+    if (
+        not settings._configured(active)
+        or connection_id != state["active"]
+        or not model
+        or model != active["model"]
+        or not active["keyless"]
+    ):
+        raise ValueError("Choose a saved keyless local model first.")
+    endpoint = destination(active)
+    match = re.fullmatch(
+        r"http://127[.]0[.]0[.]1:([0-9]+)/v1/chat/completions", endpoint or ""
+    )
+    if not match or not 1 <= int(match[1]) <= 65535:
+        raise ValueError("Choose http://127.0.0.1:PORT/v1 on this computer.")
+    profile = active["model_options"].get(model, {}).get("translationProfile", "auto")
+    if mt_formats.resolve(active["protocol"], model, profile).get("requestFormat"):
+        raise ValueError("Use a chat model with the General profile for TXT analysis.")
+    return int(match[1])

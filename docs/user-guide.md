@@ -193,7 +193,7 @@ Your assistant uses its own plan in every mode, so on a limited plan pick a smal
 
 ## Manual
 
-Use **Text → Prepare TXT scenarios** for supported Japanese or English scripts into Russian. Choose separate folders, preview and load. **Context → Review TXT draft…** opens the local analysis. Check each suggestion against its lines, add it to the draft, edit and save.
+Use **Text → Prepare TXT scenarios** for supported Japanese or English scripts into Russian. Choose separate folders, preview and load. On **Context**, confirm local analysis or open a draft. Check each suggestion against its lines, add it to the draft, edit and save.
 
 1. For other formats, load your extractor’s JSON or CSV on **Text**.
    **Save example…** saves a file with every field, which the [translation contract](translation-contract.md#translation-files) describes; lines already translated in the file are kept.

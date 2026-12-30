@@ -90,6 +90,7 @@ export function ContextPanel({
         {state.manual?.loaded && (
           <TxtReviewPanel
             key={state.manual.loaded.sha256}
+            loaded={state.manual.loaded}
             projectId={state.projectId}
             disabled={disabled || !!checkoutRefusal(state)}
             current={(key) =>

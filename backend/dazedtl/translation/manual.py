@@ -87,9 +87,12 @@ class Manual:
             "sample": [row["source"][:240] for row in sample],
         }
 
-    def review_txt(self, project_id, path):
-        from scenario_txt.glossary import suggestions
+    def prepared_txt(self, project_id, sha256):
+        if not isinstance(sha256, str) or not sha256:
+            raise ValueError("Confirm the current loaded file.")
+        return self._read_txt(project_id, sha256)
 
+    def _read_txt(self, project_id, sha256=None):
         from .files import decode_json, digest
 
         project = self._project(project_id)
@@ -104,11 +107,19 @@ class Manual:
         ):
             raise ValueError("Reload the prepared file.")
         raw = source.read_bytes()
-        if digest(raw) != current["sha256"]:
+        if digest(raw) != current["sha256"] or (
+            sha256 is not None and current["sha256"] != sha256
+        ):
             raise ValueError("The loaded file changed. Load it again.")
+        return decode_json(raw)
+
+    def review_txt(self, project_id, path):
+        from scenario_txt.glossary import suggestions
+
         try:
             return suggestions(
-                decode_json(raw), read_json(path, limit=translation_file.LIMIT)
+                self._read_txt(project_id),
+                read_json(path, limit=translation_file.LIMIT),
             )
         except (KeyError, TypeError, AttributeError) as error:
             raise ValueError("Invalid TXT review file.") from error

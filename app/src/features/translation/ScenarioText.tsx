@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../../api/client";
-import type { PreparedTxt, TxtReview } from "../../api/contracts";
+import type { PreparedTxt, TxtReview, ManualFile } from "../../api/contracts";
 import { useAction } from "../../state/useAction";
 import { ActionList, ActionRow } from "../../ui/ActionList";
 import { Button } from "../../ui/Button";
@@ -132,15 +132,23 @@ function insert(current: string, text: string, name: ContextName) {
 }
 
 export function TxtReviewPanel({
+  loaded,
   projectId,
   disabled,
   current,
   edit,
 }: Props & {
+  loaded: ManualFile;
   current: (name: ContextName) => string | undefined;
   edit: (name: ContextName, text: string) => void;
 }) {
   const action = useAction();
+  const [choice, setChoice] = useState<{
+    endpoint: string;
+    model: string;
+    revision: number;
+    id: string;
+  }>();
   const [review, setReview] = useState<TxtReview>();
   const [index, setIndex] = useState(0);
   const count = review ? review.terms.length + review.scenes.length : 0;
@@ -156,20 +164,91 @@ export function TxtReviewPanel({
   return (
     <div className="scenario-text">
       {!review ? (
-        <Button
-          disabled={disabled || action.busy}
-          onClick={() =>
-            void action.run(async () => {
-              const path = await window.dazedtl.chooseTranslationFile();
-              if (path) {
-                setIndex(0);
-                setReview(await api.translation.reviewTxt(projectId, path));
+        choice ? (
+          <Notice>
+            Send {loaded.lines} prepared lines and speaker labels from{" "}
+            {loaded.name} to {choice.model} at {choice.endpoint}? Check that
+            your server does not forward requests. Stay here until the review
+            opens.
+            <div>
+              <Button
+                disabled={disabled || action.busy}
+                onClick={() =>
+                  void action.run(async () => {
+                    const result = await api.translation.analyzeTxt(
+                      projectId,
+                      loaded.sha256,
+                      choice.id,
+                      choice.revision,
+                      choice.model,
+                    );
+                    setChoice(undefined);
+                    setIndex(0);
+                    setReview(result);
+                  })
+                }
+              >
+                {action.busy ? "Analyzing…" : "Confirm local analysis"}
+              </Button>{" "}
+              <Button
+                disabled={action.busy}
+                onClick={() => {
+                  setChoice(undefined);
+                  action.clear();
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </Notice>
+        ) : (
+          <div>
+            <Button
+              disabled={disabled || action.busy}
+              onClick={() =>
+                void action.run(async () => {
+                  const settings = await api.settings();
+                  const connection = settings.connections.find(
+                    (entry) => entry.id === settings.activeConnectionId,
+                  );
+                  if (
+                    !connection?.probeEndpoint ||
+                    !connection.keyless ||
+                    !connection.model ||
+                    !/^http:\/\/127\.0\.0\.1:\d+\/v1\/chat\/completions$/.test(
+                      connection.probeEndpoint,
+                    )
+                  )
+                    throw new Error(
+                      "Save a keyless General chat model in Settings at http://127.0.0.1:PORT/v1 first.",
+                    );
+                  setChoice({
+                    id: connection.id,
+                    endpoint: connection.probeEndpoint,
+                    model: connection.model,
+                    revision: settings.revision,
+                  });
+                })
               }
-            })
-          }
-        >
-          Review TXT draft…
-        </Button>
+            >
+              Analyze TXT locally…
+            </Button>{" "}
+            <Button
+              disabled={disabled || action.busy}
+              onClick={() =>
+                void action.run(async () => {
+                  const path = await window.dazedtl.chooseTranslationFile();
+                  if (path) {
+                    setIndex(0);
+                    setReview(await api.translation.reviewTxt(projectId, path));
+                  }
+                })
+              }
+            >
+              Review TXT draft…
+            </Button>
+          </div>
+        )
       ) : (
         <>
           <div>
