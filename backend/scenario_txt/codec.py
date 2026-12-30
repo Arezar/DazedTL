@@ -262,6 +262,31 @@ def _replacement(expected, row):
     return value
 
 
+def translation_issues(rows, layout):
+    """Report editable errors before attempting to rebuild the whole collection."""
+    issues = {}
+    values = {}
+    for row in rows:
+        try:
+            values[row["id"]] = _replacement(row, row) or row["source"]
+        except ValueError as exc:
+            issues[row["id"]] = str(exc)
+    for entry in layout["files"].values():
+        for block in entry.get("layout", {}).get("blocks", []):
+            pieces = block.get("pieces", [])
+            ids = [piece["id"] for piece in pieces if isinstance(piece, dict)]
+            if not ids or not all(key in values for key in ids):
+                continue
+            total = sum(
+                (piece if isinstance(piece, str) else values[piece["id"]]).count("\n")
+                for piece in pieces
+            )
+            if total >= _MAX_LINES:
+                for key in ids:
+                    issues[key] = f"{block['id']}: check total line count"
+    return issues
+
+
 def rebuild(raw: bytes, layout: dict, result: dict, *, window=None) -> bytes:
     """Re-derive every offset from the original before replacing any text."""
     if not isinstance(layout, dict) or not isinstance(layout.get("file_id"), str):

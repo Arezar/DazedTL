@@ -20,7 +20,9 @@ Each term must have source (exact substring of source text or speaker), translat
 list of integer row numbers supporting this spelling), uncertainty (low, high or
 unknown), note (one line of Russian context on role, gender or forms of address,
 empty if unknown). Do not infer a missing speaker, gender or relationships.
-Use an empty terms array if there is nothing to extract."""
+Use an empty terms array if there is nothing to extract.
+Return raw JSON only. All text fields must be single-line strings, maximum 400 characters. Use "" for missing text, never arrays or null.
+Example structure only: {"terms":[{"type":"character","source":"...","translation":"...","gender":"unknown","role":"","address":"","relationships":"","note":"","uncertainty":"unknown","evidence_ids":[1]}],"scene":{"summary":"...","evidence_ids":[1]}}"""
 
 
 def _fingerprint(doc):
