@@ -1,0 +1,1700 @@
+{
+  "format": "dazedtl-translation",
+  "version": 1,
+  "languages": {
+    "source": "English",
+    "target": "Russian"
+  },
+  "glossary": [
+    {
+      "section": "Game Characters",
+      "source": "Mika",
+      "translation": "Мика"
+    },
+    {
+      "section": "Game Characters",
+      "source": "Ren",
+      "translation": "Рэн"
+    },
+    {
+      "section": "Locations",
+      "source": "Blue Tower",
+      "translation": "Синяя башня"
+    }
+  ],
+  "lines": [
+    {
+      "id": "pier/01",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "When we reach the harbor, I’ll get off first.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "pier/02",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "We’re already here, Mika.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "pier/03",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "I forgot the key!",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "pier/04",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "Which key?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "pier/05",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "The key to the \\C[2]Blue Tower\\C[0].",
+      "speaker": "Mika",
+      "tokens": [
+        "\\C[2]",
+        "\\C[0]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "pier/06",
+      "scene": "pier",
+      "kind": "narration",
+      "source": "The bell rang twice.\nThe ship was still moored.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "pier/07",
+      "scene": "pier",
+      "kind": "ui",
+      "source": "Go back for the key",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "pier/08",
+      "scene": "pier",
+      "kind": "ui",
+      "source": "Keep going",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "vault/09",
+      "scene": "vault",
+      "kind": "narration",
+      "source": "The door to the Blue Tower opened.",
+      "translation": null
+    },
+    {
+      "id": "vault/10",
+      "scene": "vault",
+      "kind": "dialogue",
+      "source": "Wait, \\N[1]!",
+      "tokens": [
+        "\\N[1]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/11",
+      "scene": "vault",
+      "kind": "ui",
+      "source": "Time left: \\V[2] seconds",
+      "tokens": [
+        "\\V[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/12",
+      "scene": "vault",
+      "kind": "ui",
+      "source": "Pay \\V[3] coins? Really pay \\V[3]?",
+      "tokens": [
+        "\\V[3]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/13",
+      "scene": "vault",
+      "kind": "narration",
+      "source": "The sign says “Do not open.”",
+      "translation": null
+    },
+    {
+      "id": "menu/14",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "Unequip",
+      "max_characters": 14,
+      "translation": null
+    },
+    {
+      "id": "menu/15",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "Overwrite save?",
+      "max_lines": 1,
+      "max_characters": 30,
+      "translation": null
+    },
+    {
+      "id": "menu/16",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "Back",
+      "max_characters": 10,
+      "translation": null
+    },
+    {
+      "id": "market/017",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "Ren, your map is upside down.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "market/018",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "So that’s why the sea is to the north.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "market/019",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "I asked the fishmonger for directions.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "market/020",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "Was it the same person I asked?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "market/021",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "An old lady in a red hat.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "market/022",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "She was here yesterday too.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "market/023",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "Let’s hurry before the market closes.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "market/024",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "We only need salt, right?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "market/025",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "No, we need everything except sugar.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "market/026",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "Then I’ll go rent a cart.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "bridge/027",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "This bridge used to be made of stone.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "bridge/028",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "Have you crossed it before?",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "bridge/029",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "Just once, when I was a boy.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "bridge/030",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "Would you mind going first, then?",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "bridge/031",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "Are you testing me?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "bridge/032",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "Of course not. I’m afraid of heights.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "bridge/033",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "Don’t look down. Take my hand.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "bridge/034",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "Wait, I think I dropped something.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "bridge/035",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "You mean this silver coin?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "bridge/036",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "That’s yours. Mine was copper.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "inn/037",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "I was planning to stay here tonight.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "inn/038",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "They’re full?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "inn/039",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "There’s one room left, but it has no window.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "inn/040",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "It does have a roof, I hope.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "inn/041",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "There’s a roof. I’m not sure about the floor.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "inn/042",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "The stable might be better.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "inn/043",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "You said that last year and caught a cold.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "inn/044",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "You have a good memory, Mika.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "inn/045",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "I spent three days looking after you.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "inn/046",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "All right. Let’s take the room.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "archive/047",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "Someone cut out this page.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "archive/048",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "Couldn’t it just have torn?",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "archive/049",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "Look, the edge is perfectly straight.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "archive/050",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "Only the records of the Blue Tower are missing.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "archive/051",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "I wonder who came here yesterday.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "archive/052",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "The librarian and I, and…",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "archive/053",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "Were you about to say my name?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "archive/054",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "You already know the answer.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "archive/055",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "I borrowed a book, but I didn’t touch this one.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "archive/056",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "Then what’s that scrap of paper on your sleeve?",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "orchard/057",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "This tree didn’t bloom in spring either.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "orchard/058",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "I thought it was dead.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "orchard/059",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "Look at the tip of the branch.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "orchard/060",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "There’s just one tiny fruit.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "orchard/061",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "Don’t pick it. It’s still unripe.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "orchard/062",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "What if the birds eat it?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "orchard/063",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "Then let them carry the seeds away.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "orchard/064",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "I see. You’re planning to grow a forest.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "orchard/065",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "Even one surviving tree would be enough.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "orchard/066",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "I’ll go fetch some water.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "mine/067",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "Could you put out the light?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "mine/068",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "In a place this dark?",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "mine/069",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "I want to find the glowing stones.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "mine/070",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "It’s out. Can you see anything?",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "mine/071",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "Two at our feet and three on the ceiling.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "mine/072",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "I think one of them moved.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "mine/073",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "Stones can’t move.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "mine/074",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "Then why did it close its eye?",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "mine/075",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "Run, Mika!",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "mine/076",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "That’s not the way out!",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/077",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "I’m the one who lit the beacon.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/078",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "Did you know a storm was coming?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/079",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "No. It was a promise I made to my father.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/080",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "You climbed up here every night?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/081",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "Only on foggy nights.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/082",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "I’d like to help too.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/083",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "Could you carry the oil, then?",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/084",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "The whole barrel?",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/085",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "You can pour it into bottles first.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/086",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "I wish you’d told me that sooner.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "dawn/087",
+      "scene": "dawn",
+      "kind": "narration",
+      "source": "The eastern sky began to brighten.",
+      "translation": null
+    },
+    {
+      "id": "dawn/088",
+      "scene": "dawn",
+      "kind": "dialogue",
+      "source": "I finally made it home.",
+      "speaker": "Mika",
+      "translation": null
+    },
+    {
+      "id": "dawn/089",
+      "scene": "dawn",
+      "kind": "dialogue",
+      "source": "Welcome home, Mika.",
+      "speaker": "Ren",
+      "translation": null
+    },
+    {
+      "id": "dawn/090",
+      "scene": "dawn",
+      "kind": "narration",
+      "source": "Their long shadows stretched across the cobblestones.",
+      "translation": null
+    },
+    {
+      "id": "settings/091",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Volume",
+      "max_characters": 16,
+      "translation": null
+    },
+    {
+      "id": "settings/092",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Sound effects",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "settings/093",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Screen brightness",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "settings/094",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Text speed",
+      "max_characters": 26,
+      "translation": null
+    },
+    {
+      "id": "settings/095",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Skip battle animations",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "settings/096",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Restore defaults",
+      "max_characters": 30,
+      "translation": null
+    },
+    {
+      "id": "settings/097",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Controls",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "settings/098",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Auto-advance",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "settings/099",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Previously read lines only",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "settings/100",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Disable vibration",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "settings/101",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Large text",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "settings/102",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "Display language",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "choices/103",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Wait here",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "choices/104",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Call the captain",
+      "max_characters": 26,
+      "translation": null
+    },
+    {
+      "id": "choices/105",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Decline",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "choices/106",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Decide later",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/107",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Ask again",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/108",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Do not cross",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "choices/109",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Go to the inn first",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/110",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Leave it to Mika",
+      "max_characters": 30,
+      "translation": null
+    },
+    {
+      "id": "choices/111",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Go after Ren",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/112",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Return to the Blue Tower",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/113",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Hand over the key",
+      "max_characters": 26,
+      "translation": null
+    },
+    {
+      "id": "choices/114",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "Leave without a word",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "battle/115",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Defend",
+      "max_characters": 16,
+      "translation": null
+    },
+    {
+      "id": "battle/116",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Flee",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "battle/117",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Formation",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "battle/118",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Counterattack",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "battle/119",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Select a target",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "battle/120",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "All allies",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "battle/121",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "One enemy",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "battle/122",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Knocked out",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "battle/123",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Cannot equip",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "battle/124",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Turns remaining",
+      "max_characters": 26,
+      "translation": null
+    },
+    {
+      "id": "battle/125",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "Admit defeat?",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "items/126",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Rusty Compass",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/127",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Vial of Night Dew",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/128",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Sea Breeze Charm",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/129",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Broken Fishing Rod",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/130",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Blue Tower Pass",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/131",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Moonlight Thread",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/132",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Empty Medicine Pouch",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/133",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Sealed Letter",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/134",
+      "scene": "items",
+      "kind": "ui",
+      "source": "A bitter remedy for poison.",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/135",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Use to return to the inn entrance.",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/136",
+      "scene": "items",
+      "kind": "ui",
+      "source": "A box that only opens on rainy days.",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/137",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Cannot be sold or discarded.",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/138",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Grants ice resistance while equipped.",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/139",
+      "scene": "items",
+      "kind": "ui",
+      "source": "The right half of an old map.",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/140",
+      "scene": "items",
+      "kind": "ui",
+      "source": "Hold over a flame to reveal the writing.",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "skills/141",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Gale Slash",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/142",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Mirror Pool Shield",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/143",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Stargazing",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/144",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Shadow Bind",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/145",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Song of Sleep",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/146",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Interpose",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/147",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Double Jump",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/148",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "First Aid",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/149",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Strike one enemy twice.",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/150",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Raises all allies’ defense for three turns.",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/151",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Restores half the health lost.",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/152",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Negates only the next attack.",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/153",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Has no effect on the caster.",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/154",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Cannot move while casting.",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/155",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "Deals double damage to sleeping enemies.",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "status/156",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\N[2] joined the party!",
+      "tokens": [
+        "\\N[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/157",
+      "scene": "status",
+      "kind": "ui",
+      "source": "It’s \\N[1]’s turn.",
+      "tokens": [
+        "\\N[1]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/158",
+      "scene": "status",
+      "kind": "ui",
+      "source": "Gained \\V[4] experience points.",
+      "tokens": [
+        "\\V[4]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/159",
+      "scene": "status",
+      "kind": "ui",
+      "source": "Funds: \\V[5]\\G",
+      "tokens": [
+        "\\G",
+        "\\V[5]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/160",
+      "scene": "status",
+      "kind": "ui",
+      "source": "Only \\V[6] steps to go.",
+      "tokens": [
+        "\\V[6]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/161",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\N[3] took \\V[7] damage.",
+      "tokens": [
+        "\\N[3]",
+        "\\V[7]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/162",
+      "scene": "status",
+      "kind": "ui",
+      "source": "Recovered \\V[9] of \\V[8] pieces.",
+      "tokens": [
+        "\\V[8]",
+        "\\V[9]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/163",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\N[1] protected \\N[2].",
+      "tokens": [
+        "\\N[1]",
+        "\\N[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/164",
+      "scene": "status",
+      "kind": "ui",
+      "source": "We need \\V[10] keys. We’re still \\V[10] short.",
+      "tokens": [
+        "\\V[10]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/165",
+      "scene": "status",
+      "kind": "ui",
+      "source": "Reward: \\I[64]Silver Ring",
+      "tokens": [
+        "\\I[64]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/166",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\I[15]Poison cured.",
+      "tokens": [
+        "\\I[15]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/167",
+      "scene": "status",
+      "kind": "ui",
+      "source": "The door closes in \\V[11] seconds!",
+      "tokens": [
+        "\\V[11]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/168",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\V[12] chests left.",
+      "tokens": [
+        "\\V[12]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/169",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "The \\C[1]entrance\\C[0] is on the right.",
+      "tokens": [
+        "\\C[0]",
+        "\\C[1]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/170",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\C[2]Danger\\C[0]! Watch your step.",
+      "tokens": [
+        "\\C[0]",
+        "\\C[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/171",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "Choose the \\C[3]green door\\C[0].",
+      "tokens": [
+        "\\C[0]",
+        "\\C[3]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/172",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "A letter from the \\C[4]Blue Tower\\C[0].",
+      "tokens": [
+        "\\C[0]",
+        "\\C[4]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/173",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "The password is \\C[5]dawn\\C[0].",
+      "tokens": [
+        "\\C[0]",
+        "\\C[5]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/174",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "Do not mix \\C[2]fire\\C[0] and \\C[1]water\\C[0].",
+      "tokens": [
+        "\\C[0]",
+        "\\C[1]",
+        "\\C[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/175",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "You need a \\I[32]lamp.",
+      "tokens": [
+        "\\I[32]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/176",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "Admission costs \\V[13]\\G.",
+      "tokens": [
+        "\\G",
+        "\\V[13]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/177",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "No entry except for \\N[4].",
+      "tokens": [
+        "\\N[4]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/178",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "To \\N[2]. From \\N[1].",
+      "tokens": [
+        "\\N[1]",
+        "\\N[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/179",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "The code is \\V[14]. I repeat, \\V[14].",
+      "tokens": [
+        "\\V[14]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/180",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "Find the \\I[9] mark on the map.",
+      "tokens": [
+        "\\I[9]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/181",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "Next sailing at \\V[15]:\\V[16].",
+      "tokens": [
+        "\\V[15]",
+        "\\V[16]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "journal/182",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "The rain stopped.\nWater still drips from the roof.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/183",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "I knocked three times.\nTwo knocks came back.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/184",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "A key lies on the desk.\nBeside it is a small hole.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/185",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "The clock had stopped.\nOnly the pendulum moved.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/186",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "Do not go north.\nDo not go south either.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/187",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "The moon slipped behind a cloud.\nA song rose from the lake.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/188",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "Mika opened the letter.\nThe page was blank.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/189",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "Ren closed his eyes.\nThe sound of waves faded.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/190",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "The tracks end here.\nThere’s no sign of a return.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/191",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "The Blue Tower came into view.\nBut the road was underwater.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/192",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Closed today.\nWe reopen tomorrow at eight.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/193",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Take lost items to reception.\nWe keep them for seven days.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/194",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Do not drink the water.\nYou may use it for washing.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/195",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Bridge under repair.\nPlease take the ferry.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/196",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Hide if the bell rings once.\nRun if it rings twice.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/197",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Exit on the left.\nStorage on the right.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/198",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Leave your luggage here.\nKeep valuables with you.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/199",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Wait for the signal.\nUnder no circumstances light a fire.",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/200",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "Closed for the winter.\nReopens after the thaw.",
+      "max_lines": 2,
+      "translation": null
+    }
+  ]
+}

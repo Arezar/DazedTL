@@ -31,3 +31,101 @@ class Samples(unittest.TestCase):
             path.write_text(json.dumps(doc), encoding="utf-8")
             with self.assertRaises(ValueError):
                 tf.read(path)
+
+    def test_parallel_benchmark(self):
+        from collections import Counter
+
+        layouts = []
+        for code in ("ja", "en"):
+            doc = tf.read(SAMPLES / f"{code}-ru-200.json")
+            small = tf.read(SAMPLES / f"{code}-ru.json")
+            self.assertEqual(doc["languages"], small["languages"])
+            self.assertEqual(doc["glossary"], small["glossary"])
+            self.assertEqual(doc["lines"][:16], small["lines"])
+            rows = tf.units(doc["lines"])
+            self.assertEqual(len({r["source"] for r in rows}), 200)
+            self.assertTrue(all(r["translation"] is None for r in doc["lines"]))
+            counts = Counter()
+            layout = []
+            for row in rows:
+                rule = row["constraints"]
+                if rule.get("tokens"):
+                    counts["codes"] += 1
+                elif "\n" in row["source"]:
+                    counts["multi"] += 1
+                    self.assertEqual(rule["max_lines"], 2)
+                elif row["scene"] in ("items", "skills"):
+                    counts["database"] += 1
+                elif row["kind"] == "ui":
+                    counts["ui"] += 1
+                else:
+                    counts["story"] += 1
+                layout.append((row["id"], row["scene"], row["kind"], rule))
+            self.assertEqual(
+                counts,
+                {"story": 80, "ui": 40, "database": 30, "codes": 30, "multi": 20},
+            )
+            layouts.append(layout)
+        self.assertEqual(*layouts)
+
+    def test_benchmark_uses_only_accepted_context_inside_a_scene(self):
+        from unittest.mock import Mock
+
+        from tests.test_plamo import completion
+        from tools.local_mt.benchmark import measure, summary
+
+        data = tf.read(SAMPLES / "en-ru.json")
+        data["lines"] = [data["lines"][i] for i in (3, 4, 5, 8)]
+        first = completion("Какой ключ?")
+        first.model = "loaded-alias"
+        create = Mock(
+            side_effect=[
+                first,
+                completion("Потеряны коды"),
+                completion("Раз.\nДва."),
+                completion("Дверь открылась."),
+            ]
+        )
+        rows = list(measure(data, "hy-mt3-7b", create))
+        self.assertEqual(
+            [r["id"] for r in rows], ["pier/04", "pier/05", "pier/06", "vault/09"]
+        )
+        self.assertEqual(rows[0]["server_model"], "loaded-alias")
+        self.assertIsNone(rows[1]["server_model"])
+        self.assertTrue(rows[1]["reason"])
+        self.assertEqual(summary(rows)["passed"], 3, rows)
+        self.assertEqual(create.call_count, 4)
+        prompts = [c.kwargs["messages"][0]["content"] for c in create.call_args_list]
+        self.assertIn("Какой ключ?", prompts[2])
+        self.assertNotIn("Потеряны коды", prompts[2])
+        self.assertNotIn("Какой ключ?", prompts[3])
+        self.assertIn("Синяя башня", prompts[3])
+
+    def test_blind_review_keeps_scene_context_and_rejects_misaligned_runs(self):
+        from tools.local_mt.review import prepare
+
+        sample = tf.read(SAMPLES / "en-ru.json")
+
+        def run(name):
+            return [
+                {
+                    **line,
+                    "translation": name + line["id"],
+                    "reason": None,
+                    "server_model": "private-id",
+                    "seconds": 1.2,
+                }
+                for line in sample["lines"]
+            ] + [{"language": "en", "requested_model": name, "calls": 16}]
+
+        a, b = run("one"), run("two")
+        review, key = prepare(a, b)
+        self.assertNotIn("private-id", json.dumps(review))
+        for row in review["lines"]:
+            self.assertEqual(row["A"], key[row["scene"]]["A"] + row["id"])
+            self.assertNotIn("seconds", row)
+        b[0]["source"] = "different"
+        with self.assertRaises(ValueError):
+            prepare(a, b)
+        with self.assertRaises(ValueError):
+            prepare(a, a[:-2] + [a[-1]])

@@ -1,0 +1,1700 @@
+{
+  "format": "dazedtl-translation",
+  "version": 1,
+  "languages": {
+    "source": "Japanese",
+    "target": "Russian"
+  },
+  "glossary": [
+    {
+      "section": "Game Characters",
+      "source": "ミカ",
+      "translation": "Мика"
+    },
+    {
+      "section": "Game Characters",
+      "source": "レン",
+      "translation": "Рэн"
+    },
+    {
+      "section": "Locations",
+      "source": "青い塔",
+      "translation": "Синяя башня"
+    }
+  ],
+  "lines": [
+    {
+      "id": "pier/01",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "港に着いたら、私が先に降りるわ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "pier/02",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "もう着いたよ、ミカ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "pier/03",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "鍵を忘れた！",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "pier/04",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "どの鍵？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "pier/05",
+      "scene": "pier",
+      "kind": "dialogue",
+      "source": "\\C[2]青い塔\\C[0]の鍵よ。",
+      "speaker": "ミカ",
+      "tokens": [
+        "\\C[2]",
+        "\\C[0]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "pier/06",
+      "scene": "pier",
+      "kind": "narration",
+      "source": "鐘が二度鳴った。\n船はまだ動かない。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "pier/07",
+      "scene": "pier",
+      "kind": "ui",
+      "source": "鍵を探しに戻る",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "pier/08",
+      "scene": "pier",
+      "kind": "ui",
+      "source": "このまま進む",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "vault/09",
+      "scene": "vault",
+      "kind": "narration",
+      "source": "青い塔の扉が開いた。",
+      "translation": null
+    },
+    {
+      "id": "vault/10",
+      "scene": "vault",
+      "kind": "dialogue",
+      "source": "待って、\\N[1]！",
+      "tokens": [
+        "\\N[1]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/11",
+      "scene": "vault",
+      "kind": "ui",
+      "source": "残り時間：\\V[2]秒",
+      "tokens": [
+        "\\V[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/12",
+      "scene": "vault",
+      "kind": "ui",
+      "source": "\\V[3]枚支払う？　本当に\\V[3]枚？",
+      "tokens": [
+        "\\V[3]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "vault/13",
+      "scene": "vault",
+      "kind": "narration",
+      "source": "「開けるな」と書いてある。",
+      "translation": null
+    },
+    {
+      "id": "menu/14",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "装備を外す",
+      "max_characters": 14,
+      "translation": null
+    },
+    {
+      "id": "menu/15",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "上書きしますか？",
+      "max_lines": 1,
+      "max_characters": 30,
+      "translation": null
+    },
+    {
+      "id": "menu/16",
+      "scene": "menu",
+      "kind": "ui",
+      "source": "戻る",
+      "max_characters": 10,
+      "translation": null
+    },
+    {
+      "id": "market/017",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "レン、この地図、逆さまよ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "market/018",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "道理で海が北にあるわけだ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "market/019",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "魚屋さんに道を聞いてきたわ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "market/020",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "僕が聞いた人と同じかな。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "market/021",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "赤い帽子をかぶったおばあさんよ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "market/022",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "あの人なら昨日もここにいたよ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "market/023",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "市場が閉まる前に急ぎましょう。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "market/024",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "買うのは塩だけでいいんだね？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "market/025",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "違うわ、砂糖以外は全部よ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "market/026",
+      "scene": "market",
+      "kind": "dialogue",
+      "source": "それなら荷車を借りてくる。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "bridge/027",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "この橋、前は石造りだった。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "bridge/028",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "渡ったことがあるの？",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "bridge/029",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "子供の頃に一度だけね。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "bridge/030",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "じゃあ、先に行ってくれる？",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "bridge/031",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "僕を試してるのかい？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "bridge/032",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "まさか。私、高い所が苦手なの。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "bridge/033",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "下を見ないで、僕の手を握って。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "bridge/034",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "待って、何か落としたみたい。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "bridge/035",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "この銀貨のこと？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "bridge/036",
+      "scene": "bridge",
+      "kind": "dialogue",
+      "source": "それはあなたのよ。私のは銅貨。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "inn/037",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "今夜はここに泊まるつもりだったのに。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "inn/038",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "満室だって？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "inn/039",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "一部屋だけ空いてるけど、窓がないの。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "inn/040",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "屋根はあるんだろうね。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "inn/041",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "屋根ならあるわ。床は知らないけど。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "inn/042",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "馬小屋の方がましかも。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "inn/043",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "去年もそう言って風邪をひいたでしょ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "inn/044",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "よく覚えてるね、ミカ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "inn/045",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "三日も看病したんだもの。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "inn/046",
+      "scene": "inn",
+      "kind": "dialogue",
+      "source": "わかった。その部屋にしよう。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "archive/047",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "誰かがこのページを切り取った。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "archive/048",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "破れたんじゃなくて？",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "archive/049",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "ほら、切り口がまっすぐだ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "archive/050",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "青い塔の記録だけがないわ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "archive/051",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "昨日ここに来たのは誰だろう。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "archive/052",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "私と司書さん、それに……。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "archive/053",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "僕の名前を言うつもり？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "archive/054",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "言わなくてもわかってるじゃない。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "archive/055",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "本は借りたけど、これは触ってないよ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "archive/056",
+      "scene": "archive",
+      "kind": "dialogue",
+      "source": "なら、その袖の紙くずは何？",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "orchard/057",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "この木、春にも花をつけなかったわ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "orchard/058",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "枯れたと思ってたよ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "orchard/059",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "枝の先を見て。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "orchard/060",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "小さな実が一つだけある。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "orchard/061",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "摘まないで、まだ青いから。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "orchard/062",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "鳥に食べられたらどうする？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "orchard/063",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "その時は種を運んでもらいましょう。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "orchard/064",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "なるほど、森を作る気か。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "orchard/065",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "一本でも残れば十分よ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "orchard/066",
+      "scene": "orchard",
+      "kind": "dialogue",
+      "source": "水を汲んでくるよ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "mine/067",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "明かりを消してくれないか。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "mine/068",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "こんな暗い所で？",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "mine/069",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "光る石を見つけたいんだ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "mine/070",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "消したわ。何か見える？",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "mine/071",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "足元に二つ、天井に三つ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "mine/072",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "一つ動いた気がする。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "mine/073",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "石が動くはずないよ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "mine/074",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "じゃあ、どうして目を閉じたの？",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "mine/075",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "走れ、ミカ！",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "mine/076",
+      "scene": "mine",
+      "kind": "dialogue",
+      "source": "出口はそっちじゃないわ！",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/077",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "灯台の火をつけたのは私よ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/078",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "嵐が来ると知っていたのか？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/079",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "いいえ、父との約束だったの。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/080",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "毎晩ここに登ってたの？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/081",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "霧の夜だけね。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/082",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "僕にも手伝わせてほしい。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/083",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "それなら油を運んでくれる？",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/084",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "樽ごと？",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/085",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "瓶に移してからでいいわよ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "lighthouse/086",
+      "scene": "lighthouse",
+      "kind": "dialogue",
+      "source": "先に言ってくれればよかったのに。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "dawn/087",
+      "scene": "dawn",
+      "kind": "narration",
+      "source": "東の空が白み始めた。",
+      "translation": null
+    },
+    {
+      "id": "dawn/088",
+      "scene": "dawn",
+      "kind": "dialogue",
+      "source": "やっと帰ってこられたわ。",
+      "speaker": "ミカ",
+      "translation": null
+    },
+    {
+      "id": "dawn/089",
+      "scene": "dawn",
+      "kind": "dialogue",
+      "source": "おかえり、ミカ。",
+      "speaker": "レン",
+      "translation": null
+    },
+    {
+      "id": "dawn/090",
+      "scene": "dawn",
+      "kind": "narration",
+      "source": "二人の影が石畳に長く伸びた。",
+      "translation": null
+    },
+    {
+      "id": "settings/091",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "音量",
+      "max_characters": 16,
+      "translation": null
+    },
+    {
+      "id": "settings/092",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "効果音",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "settings/093",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "画面の明るさ",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "settings/094",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "文字の表示速度",
+      "max_characters": 26,
+      "translation": null
+    },
+    {
+      "id": "settings/095",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "戦闘演出を省略",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "settings/096",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "初期設定に戻す",
+      "max_characters": 30,
+      "translation": null
+    },
+    {
+      "id": "settings/097",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "操作方法",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "settings/098",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "自動送り",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "settings/099",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "既読のみ",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "settings/100",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "振動を切る",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "settings/101",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "大きな文字",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "settings/102",
+      "scene": "settings",
+      "kind": "ui",
+      "source": "表示言語",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "choices/103",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "ここで待つ",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "choices/104",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "船長を呼ぶ",
+      "max_characters": 26,
+      "translation": null
+    },
+    {
+      "id": "choices/105",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "断る",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "choices/106",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "返事を保留する",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/107",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "もう一度聞く",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/108",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "橋を渡らない",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "choices/109",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "先に宿へ向かう",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/110",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "ミカに任せる",
+      "max_characters": 30,
+      "translation": null
+    },
+    {
+      "id": "choices/111",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "レンを追いかける",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/112",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "青い塔へ戻る",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "choices/113",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "鍵を渡す",
+      "max_characters": 26,
+      "translation": null
+    },
+    {
+      "id": "choices/114",
+      "scene": "choices",
+      "kind": "ui",
+      "source": "黙って立ち去る",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "battle/115",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "防御",
+      "max_characters": 16,
+      "translation": null
+    },
+    {
+      "id": "battle/116",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "逃走",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "battle/117",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "隊列変更",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "battle/118",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "反撃",
+      "max_characters": 18,
+      "translation": null
+    },
+    {
+      "id": "battle/119",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "対象を選択",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "battle/120",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "味方全体",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "battle/121",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "敵単体",
+      "max_characters": 22,
+      "translation": null
+    },
+    {
+      "id": "battle/122",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "戦闘不能",
+      "max_characters": 20,
+      "translation": null
+    },
+    {
+      "id": "battle/123",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "装備できません",
+      "max_characters": 24,
+      "translation": null
+    },
+    {
+      "id": "battle/124",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "残りのターン数",
+      "max_characters": 26,
+      "translation": null
+    },
+    {
+      "id": "battle/125",
+      "scene": "battle",
+      "kind": "ui",
+      "source": "敗北を認めますか？",
+      "max_characters": 28,
+      "translation": null
+    },
+    {
+      "id": "items/126",
+      "scene": "items",
+      "kind": "ui",
+      "source": "錆びた羅針盤",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/127",
+      "scene": "items",
+      "kind": "ui",
+      "source": "夜露の小瓶",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/128",
+      "scene": "items",
+      "kind": "ui",
+      "source": "潮風のお守り",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/129",
+      "scene": "items",
+      "kind": "ui",
+      "source": "折れた釣り竿",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/130",
+      "scene": "items",
+      "kind": "ui",
+      "source": "青い塔の通行証",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/131",
+      "scene": "items",
+      "kind": "ui",
+      "source": "月明かりの糸",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/132",
+      "scene": "items",
+      "kind": "ui",
+      "source": "空の薬袋",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/133",
+      "scene": "items",
+      "kind": "ui",
+      "source": "封をした手紙",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/134",
+      "scene": "items",
+      "kind": "ui",
+      "source": "毒を消す苦い薬。",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/135",
+      "scene": "items",
+      "kind": "ui",
+      "source": "使うと宿屋の前に戻る。",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/136",
+      "scene": "items",
+      "kind": "ui",
+      "source": "雨の日にしか開かない箱。",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/137",
+      "scene": "items",
+      "kind": "ui",
+      "source": "売却も破棄もできない。",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/138",
+      "scene": "items",
+      "kind": "ui",
+      "source": "装備中は氷に強くなる。",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/139",
+      "scene": "items",
+      "kind": "ui",
+      "source": "古い地図の右半分。",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "items/140",
+      "scene": "items",
+      "kind": "ui",
+      "source": "炎にかざすと文字が浮かぶ。",
+      "field": "database.item",
+      "translation": null
+    },
+    {
+      "id": "skills/141",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "疾風斬り",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/142",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "水鏡の盾",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/143",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "星読み",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/144",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "影縫い",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/145",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "眠りの歌",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/146",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "身代わり",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/147",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "二段跳び",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/148",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "応急手当",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/149",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "敵一体に二回攻撃する。",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/150",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "三ターンの間、味方全員の守備力を上げる。",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/151",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "失った体力の半分を回復する。",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/152",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "次の攻撃だけを無効にする。",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/153",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "使用者自身には効果がない。",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/154",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "詠唱中は移動できない。",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "skills/155",
+      "scene": "skills",
+      "kind": "ui",
+      "source": "敵が眠っていると威力が倍になる。",
+      "field": "database.skill",
+      "translation": null
+    },
+    {
+      "id": "status/156",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\N[2]が仲間になった！",
+      "tokens": [
+        "\\N[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/157",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\N[1]の番だ。",
+      "tokens": [
+        "\\N[1]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/158",
+      "scene": "status",
+      "kind": "ui",
+      "source": "経験値を\\V[4]獲得した。",
+      "tokens": [
+        "\\V[4]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/159",
+      "scene": "status",
+      "kind": "ui",
+      "source": "所持金：\\V[5]\\G",
+      "tokens": [
+        "\\G",
+        "\\V[5]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/160",
+      "scene": "status",
+      "kind": "ui",
+      "source": "あと\\V[6]歩で到着する。",
+      "tokens": [
+        "\\V[6]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/161",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\N[3]は\\V[7]のダメージを受けた。",
+      "tokens": [
+        "\\N[3]",
+        "\\V[7]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/162",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\V[8]個中\\V[9]個を回収した。",
+      "tokens": [
+        "\\V[8]",
+        "\\V[9]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/163",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\N[1]が\\N[2]をかばった。",
+      "tokens": [
+        "\\N[1]",
+        "\\N[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/164",
+      "scene": "status",
+      "kind": "ui",
+      "source": "必要な鍵は\\V[10]本。まだ\\V[10]本足りない。",
+      "tokens": [
+        "\\V[10]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/165",
+      "scene": "status",
+      "kind": "ui",
+      "source": "報酬：\\I[64]銀の指輪",
+      "tokens": [
+        "\\I[64]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/166",
+      "scene": "status",
+      "kind": "ui",
+      "source": "\\I[15]毒状態を解除した。",
+      "tokens": [
+        "\\I[15]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/167",
+      "scene": "status",
+      "kind": "ui",
+      "source": "残り\\V[11]秒で扉が閉まる！",
+      "tokens": [
+        "\\V[11]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "status/168",
+      "scene": "status",
+      "kind": "ui",
+      "source": "宝箱はあと\\V[12]個。",
+      "tokens": [
+        "\\V[12]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/169",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\C[1]入口\\C[0]は右側です。",
+      "tokens": [
+        "\\C[0]",
+        "\\C[1]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/170",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\C[2]危険\\C[0]！足元に注意。",
+      "tokens": [
+        "\\C[0]",
+        "\\C[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/171",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\C[3]緑の扉\\C[0]を選べ。",
+      "tokens": [
+        "\\C[0]",
+        "\\C[3]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/172",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\C[4]青い塔\\C[0]からの手紙。",
+      "tokens": [
+        "\\C[0]",
+        "\\C[4]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/173",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "合言葉は\\C[5]夜明け\\C[0]。",
+      "tokens": [
+        "\\C[0]",
+        "\\C[5]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/174",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\C[2]火\\C[0]と\\C[1]水\\C[0]を混ぜるな。",
+      "tokens": [
+        "\\C[0]",
+        "\\C[1]",
+        "\\C[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/175",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\I[32]ランプが必要です。",
+      "tokens": [
+        "\\I[32]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/176",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "入場料は\\V[13]\\Gです。",
+      "tokens": [
+        "\\G",
+        "\\V[13]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/177",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\N[4]以外は立入禁止。",
+      "tokens": [
+        "\\N[4]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/178",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "\\N[2]へ。差出人：\\N[1]",
+      "tokens": [
+        "\\N[1]",
+        "\\N[2]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/179",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "暗証番号は\\V[14]。繰り返す、\\V[14]。",
+      "tokens": [
+        "\\V[14]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/180",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "地図の\\I[9]印を探せ。",
+      "tokens": [
+        "\\I[9]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "signs/181",
+      "scene": "signs",
+      "kind": "ui",
+      "source": "次の船は\\V[15]時\\V[16]分発。",
+      "tokens": [
+        "\\V[15]",
+        "\\V[16]"
+      ],
+      "translation": null
+    },
+    {
+      "id": "journal/182",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "雨がやんだ。\n屋根からはまだ雫が落ちている。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/183",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "扉を三回たたいた。\n返事は二回だった。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/184",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "机の上に鍵がある。\nその横に小さな穴がある。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/185",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "時計は止まっていた。\n振り子だけが動いていた。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/186",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "北へ向かうな。\n南にも行くな。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/187",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "月が雲に隠れた。\n湖から歌が聞こえた。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/188",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "ミカは手紙を開いた。\n中身は白紙だった。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/189",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "レンは目を閉じた。\n波の音が遠ざかった。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/190",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "足跡はここで途切れている。\n戻った形跡はない。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "journal/191",
+      "scene": "journal",
+      "kind": "narration",
+      "source": "青い塔が見えた。\nだが、道は水の下だ。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/192",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "本日は休業。\n明朝八時に開店します。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/193",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "忘れ物は受付へ。\n保管期間は七日間です。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/194",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "水は飲めません。\n洗濯には使えます。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/195",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "橋は修理中です。\n渡し船をご利用ください。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/196",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "鐘が一度鳴ったら隠れろ。\n二度なら逃げろ。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/197",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "出口は左です。\n右は倉庫です。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/198",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "荷物を置いてください。\n貴重品はお持ちください。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/199",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "合図があるまで待て。\n決して火をつけるな。",
+      "max_lines": 2,
+      "translation": null
+    },
+    {
+      "id": "notices/200",
+      "scene": "notices",
+      "kind": "narration",
+      "source": "冬の間は通行止め。\n雪解け後に再開します。",
+      "max_lines": 2,
+      "translation": null
+    }
+  ]
+}
