@@ -138,6 +138,19 @@ def _validate(doc):
         seen.add(row["id"])
 
 
+def _merge(entry, term):
+    for field in ("note", *FIELDS):
+        value = term.get(field)
+        if value and not entry.get(field):
+            entry[field] = value
+    if term["type"] == "character":
+        known = {term["gender"], entry["gender"]} - {"unknown"}
+        if len(known) > 1 or entry.get("gender_conflict"):
+            entry.update(gender="unknown", gender_conflict=True)
+        elif known:
+            entry["gender"] = known.pop()
+
+
 def draft(doc, ask):
     _validate(doc)
     scenes = []
@@ -174,9 +187,10 @@ def draft(doc, ask):
                 raise ValueError("Expected an array of candidates")
             for proposal in proposals:
                 term = _entry(proposal, lookup)
-                key = (term["source"], term["translation"], term["type"], _note(term))
+                key = (term["source"], term["translation"], term["type"])
                 variants.setdefault(term["source"], set()).add(key)
                 entry = candidates.setdefault(key, {**term, "approved": False})
+                _merge(entry, term)
                 entry["evidence_ids"] = list(
                     dict.fromkeys(entry["evidence_ids"] + term["evidence_ids"])
                 )
@@ -189,7 +203,9 @@ def draft(doc, ask):
             for identity in entry["evidence_ids"][:3]
         ]
     for entry in candidates.values():
-        entry["conflict"] = len(variants[entry["source"]]) > 1
+        entry["conflict"] = len(variants[entry["source"]]) > 1 or entry.get(
+            "gender_conflict", False
+        )
     return {
         "version": 1,
         "input": _fingerprint(doc),
@@ -340,9 +356,9 @@ def suggestions(doc, review):
     alternatives = {}
     for term in checked:
         alternatives.setdefault(term["source"], set()).add(
-            (term["translation"], term["type"], _note(term))
+            (term["translation"], term["type"])
         )
-    for term in checked:
+    for term, raw in zip(checked, review["candidates"], strict=True):
         allowed = True
         try:
             _plain(term)
@@ -351,7 +367,8 @@ def suggestions(doc, review):
         terms.append(
             {
                 "allowed": allowed,
-                "conflict": len(alternatives[term["source"]]) > 1,
+                "conflict": len(alternatives[term["source"]]) > 1
+                or raw.get("gender_conflict") is True,
                 "text": f"# {SECTIONS[term['type']]}\n{term['source']} ({term['translation']})"
                 + (f" - {_note(term)}" if _note(term) else ""),
                 "evidence": evidence(term["evidence_ids"]),
