@@ -84,14 +84,18 @@ class TranslationFileTests(unittest.TestCase):
         src = self.root / "scripts"
         src.mkdir()
         (src / "one.txt").write_bytes(SCRIPT)
+        (src / "two.txt").write_bytes(
+            SCRIPT.replace("吹く」".encode(), "吹く".encode())
+        )
         (src / "bad.txt").write_bytes(SCRIPT.replace("風".encode(), rb"\wait"))
         manual = Manual(self.service)
         with self.assertRaises(ValueError):
             manual.prepare_txt(self.identity, str(src), str(self.game), False)
         result = manual.prepare_txt(self.identity, str(src), str(self.root), False)
         check_response("manual_prepare_txt", result)
-        self.assertEqual(result["lines"], 5)
+        self.assertEqual(result["lines"], 9)
         self.assertIn("bad.txt:4", result["errors"][0])
+        self.assertIn("two.txt:4", result["errors"][1])
         self.assertEqual(result["sample"][2], "風が吹く")
         manual.load(self.identity, result["path"])
         doc = read_json(Path(result["path"]))

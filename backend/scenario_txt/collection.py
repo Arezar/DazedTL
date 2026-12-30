@@ -48,15 +48,27 @@ def _preview(raw, layout, rows):
         return f"<tr><td>{number} · {escape(kind)}</td><td>{escape(original)}</td><td>{'<hr>'.join(map(escape, texts)) or '—'}</td></tr>"
 
     yield "<table><tr><th>Строка · тип</th><th>Исходник</th><th>В перевод</th></tr>"
-    yield pair(1, "title", physical[0], [r["source"] for r in rows[:2]])
+    entries = {}
+    if "commands" not in layout:
+        entries[1] = pair(1, "title", physical[0], [r["source"] for r in rows[:2]])
+    for command in layout.get("commands", []):
+        index = command["line"]
+        entries[index + 1] = pair(
+            index + 1,
+            command["kind"],
+            physical[index],
+            [cleaned[field["id"]][0] for field in command["fields"]],
+        )
     for block in layout["blocks"]:
         start = block["start"]
-        yield pair(
+        entries[start] = pair(
             start,
             block["kind"],
             "\n".join(physical[start - 1 : block["end"]]),
             cleaned.get(block["id"], []),
         )
+    for number in sorted(entries):
+        yield entries[number]
     yield "</table>"
 
 
@@ -83,6 +95,14 @@ def prepare(root: Path, folder: Path, *, source="Japanese", inline_codes=False):
             preview.append(f"<p>Пропущен · {escape(reason)}</p>")
             continue
         entries[name] = {"layout": layout, "count": len(doc["lines"])}
+        warnings = [
+            f"{name}:{block['start'] + 1}: {block['warning']}"
+            for block in layout["blocks"]
+            if "warning" in block
+        ]
+        if warnings:
+            entries[name]["warnings"] = warnings
+            preview.extend(f"<p>{escape(warning)}</p>" for warning in warnings)
         if not document:
             document = doc
         rows.extend(doc["lines"])
@@ -146,7 +166,7 @@ def restore(root: Path, layout, result, folder: Path, *, window=None):
         ) != _scene(name):
             raise ValueError(f"{name}: scene ID mismatch")
         count = entry.get("count")
-        if type(count) is not int or count < 2:
+        if type(count) is not int or count < 1:
             raise ValueError("Invalid line count")
         part = {**result, "lines": result["lines"][offset : offset + count]}
         output[name] = rebuild(raw, entry.get("layout"), part, window=window)

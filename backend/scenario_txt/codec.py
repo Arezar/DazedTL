@@ -5,11 +5,15 @@ import hashlib
 import re
 
 _EOL = "\r\n"
-_TITLE = re.compile(r'\\setgamedatatitle\("([^"\\]+)\\n([^"\\]+)"\)')
+_TITLE = re.compile(r'\\setgamedatatitle\("([^"\\]+)(?:\\n([^"\\]+))?"\)')
+_DIALOG = re.compile(r'\\dlg\("([^"\\]+)"\)')
+_CHOICES = re.compile(r'\\sel\("[^"\\]+"(?:,"[^"\\]+")+\)')
 _BLOCK = re.compile(r'\\text(?:\("([^"\\]+)"\))?')
 _END = r"\endtext"
 _RULES = {"encoding": 1, "extraction": 1, "wrapping": 1}
 _INLINE_RULES = {**_RULES, "extraction": 2}
+_COMMAND_RULES = {**_RULES, "extraction": 3}
+_COMMAND_INLINE_RULES = {**_RULES, "extraction": 4}
 _MAX_LINES = 3
 
 
@@ -66,6 +70,26 @@ def _fragments(text, key, location):
     return pieces
 
 
+def _command(line, location):
+    """Return only visible argument spans. Original punctuation stays in place."""
+    if title := _TITLE.fullmatch(line):
+        kind = "title"
+        spans = [title.span(1)]
+        if title[2] is not None:
+            spans.append(title.span(2))
+    elif dialog := _DIALOG.fullmatch(line):
+        kind = "dlg"
+        spans = [m.span() for m in re.compile(r"[^|]+").finditer(line, *dialog.span(1))]
+    elif _CHOICES.fullmatch(line):
+        kind = "sel"
+        spans = [m.span(1) for m in re.finditer(r'"([^"]+)"', line)]
+    else:
+        raise ValueError(f"{location}: unknown command or stray text")
+    if not spans or any(not line[a:b].strip() for a, b in spans):
+        raise ValueError(f"{location}: empty command argument")
+    return kind, spans
+
+
 def extract(
     raw: bytes, file_id: str, *, source="Japanese", inline_codes=False
 ) -> tuple[dict, dict]:
@@ -78,10 +102,7 @@ def extract(
     for i, line in enumerate(lines):
         if any(not c.isprintable() and c != "　" for c in line):
             raise ValueError(f"{file_id}:{i + 1}: unexpected control character")
-    title = _TITLE.fullmatch(lines[0])
-    if not title or not all(part.strip() for part in title.groups()):
-        raise ValueError(f"{file_id}:1: unsupported title")
-    rows, blocks = [], []
+    rows, blocks, commands = [], [], []
 
     def add(key, text, kind, speaker=None):
         rows.append(
@@ -97,16 +118,29 @@ def extract(
             }
         )
 
-    for n, part in enumerate(title.groups(), 1):
-        add(f"{file_id}/title/{n}", part, "ui")
-    i = 1
+    i = 0
     while i < len(lines):
         if not lines[i]:
             i += 1
             continue
         header = _BLOCK.fullmatch(lines[i])
-        if not header or (header[1] and not header[1].strip()):
-            raise ValueError(f"{file_id}:{i + 1}: unknown command or stray text")
+        if not header:
+            kind, spans = _command(lines[i], f"{file_id}:{i + 1}")
+            key = (
+                f"{file_id}/title"
+                if i == 0 and kind == "title"
+                else f"{file_id}/{kind}/{len(commands) + 1}"
+            )
+            fields = []
+            for n, (a, b) in enumerate(spans, 1):
+                identity = f"{key}/{n}"
+                fields.append({"id": identity, "start": a, "end": b})
+                add(identity, lines[i][a:b], "ui")
+            commands.append({"line": i, "kind": kind, "fields": fields})
+            i += 1
+            continue
+        if not commands or (header[1] and not header[1].strip()):
+            raise ValueError(f"{file_id}:{i + 1}: missing command or invalid speaker")
         speaker = header[1]
         end = i + 1
         color = None
@@ -124,15 +158,30 @@ def extract(
             text = body[0] + "".join(line.removeprefix("　") for line in body[1:])
         left = right = ""
         kind = "narration"
+        key = f"{file_id}/block/{len(blocks) + 1:04}"
         if speaker:
-            left, right = text[0], text[-1]
-            if left + right not in ("「」", "（）"):
+            visible = text.rstrip("　 ")
+            if not visible or (visible[0] not in "「（" and visible[-1] not in "」）"):
                 raise ValueError(f"{file_id}:{i + 2}: unsupported dialogue delimiters")
+            if visible[0] + visible[-1] not in ("「」", "（）"):
+                blocks.append(
+                    {
+                        "id": key,
+                        "start": i + 1,
+                        "end": end + 1,
+                        "kind": "unpaired",
+                        "speaker": speaker,
+                        "skip": True,
+                        "warning": "Unmatched dialogue delimiters. Kept original block.",
+                    }
+                )
+                i = end + 1
+                continue
+            left, right = visible[0], text[len(visible) - 1 :]
             kind = "thought" if left == "（" else "dialogue"
-            text = text[1:-1]
+            text = visible[1:-1]
         if not text.strip():
             raise ValueError(f"{file_id}:{i + 2}: empty text")
-        key = f"{file_id}/block/{len(blocks) + 1:04}"
         skip = bool(re.fullmatch(r"[…。！？、.!?　 ]+", text))
         blocks.append(
             {
@@ -161,6 +210,8 @@ def extract(
         elif not skip:
             add(key, text, row_kind, speaker)
         i = end + 1
+    if not commands:
+        raise ValueError(f"{file_id}:1: missing scenario command")
     doc = {
         "format": "dazedtl-translation",
         "version": 1,
@@ -174,6 +225,18 @@ def extract(
         "sha256": hashlib.sha256(raw).hexdigest(),
         "blocks": blocks,
     }
+    # Keep the original layout for projects prepared with the two-part header.
+    if not (
+        len(commands) == 1
+        and commands[0]["line"] == 0
+        and commands[0]["kind"] == "title"
+        and len(commands[0]["fields"]) == 2
+        and not any("warning" in b or len(b["right"]) > 1 for b in blocks)
+    ):
+        layout["commands"] = commands
+        layout["rules"] = (
+            _COMMAND_INLINE_RULES if inline_codes else _COMMAND_RULES
+        ).copy()
     return doc, layout
 
 
@@ -194,8 +257,8 @@ def _replacement(expected, row):
         for part in parts
     ):
         raise ValueError(f"{key}: check line count, controls and blank lines")
-    if expected["kind"] == "ui" and '"' in value:
-        raise ValueError(f"{key}: unsafe title")
+    if expected["kind"] == "ui" and ('"' in value or ("/dlg/" in key and "|" in value)):
+        raise ValueError(f"{key}: unsafe command argument")
     return value
 
 
@@ -207,7 +270,7 @@ def rebuild(raw: bytes, layout: dict, result: dict, *, window=None) -> bytes:
         raw,
         layout["file_id"],
         source=layout.get("source"),
-        inline_codes=layout.get("rules") == _INLINE_RULES,
+        inline_codes=layout.get("rules") in (_INLINE_RULES, _COMMAND_INLINE_RULES),
     )
     if actual != layout:
         raise ValueError("Original or layout has changed")
@@ -224,8 +287,18 @@ def rebuild(raw: bytes, layout: dict, result: dict, *, window=None) -> bytes:
     }
     missing = {row["id"] for row in result["lines"] if row.get("translation") is None}
     lines = _decode(raw)
-    title = [changes[row["id"]] or row["source"] for row in doc["lines"][:2]]
-    lines[0] = r'\setgamedatatitle("' + r"\n".join(title) + '")'
+    if "commands" in actual:
+        for command in actual["commands"]:
+            index = command["line"]
+            line = lines[index]
+            for field in reversed(command["fields"]):
+                value = changes[field["id"]]
+                if value is not None:
+                    line = line[: field["start"]] + value + line[field["end"] :]
+            lines[index] = line
+    else:
+        title = [changes[row["id"]] or row["source"] for row in doc["lines"][:2]]
+        lines[0] = r'\setgamedatatitle("' + r"\n".join(title) + '")'
     for block in reversed(actual["blocks"]):
         value = changes.get(block["id"])
         if "pieces" in block:

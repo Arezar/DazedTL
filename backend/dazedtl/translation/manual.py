@@ -83,7 +83,14 @@ class Manual:
             **info,
             "folder": str(folder),
             "path": str(path) if sample else "",
-            "errors": [item["error"] for item in files.values() if "error" in item][:5],
+            "errors": (
+                [item["error"] for item in files.values() if "error" in item]
+                + [
+                    warning
+                    for item in files.values()
+                    for warning in item.get("warnings", [])
+                ]
+            )[:5],
             "sample": [row["source"][:240] for row in sample],
         }
 
