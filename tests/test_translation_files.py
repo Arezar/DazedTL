@@ -77,12 +77,27 @@ class TranslationFileTests(unittest.TestCase):
     def test_manual_scenario_roundtrip(self):
         from tests.test_scenario_txt import SCRIPT
         from tools.scenario_txt.codec import extract, rebuild
+        from tools.scenario_txt.glossary import approved, draft
 
         self.engine.git_status = lambda *_args: {}
         self.settings_data["values"]["language"] = "Russian"
         self.projects.choose_method(self.identity, "manual")
         raw = SCRIPT.replace("朝だ。".encode(), r"朝だ、\N[1]！".encode())
         doc, layout = extract(raw, "pier", inline_codes=True)
+        review = draft(
+            doc,
+            lambda _rows: [
+                {
+                    "source": "人",
+                    "translation": "Человек",
+                    "type": "character",
+                    "evidence_ids": [3],
+                    "uncertainty": "unknown",
+                }
+            ],
+        )
+        review["candidates"][0]["approved"] = True
+        doc = approved(doc, review)
         for row, text in zip(
             doc["lines"],
             ["Порт", "Ночь", "Дует ветер", "Где же я?", "Утро, "],
@@ -95,6 +110,7 @@ class TranslationFileTests(unittest.TestCase):
         self.assertEqual(loaded["added"], 5)
         out = self.root / "out.json"
         Exchange(self.service, None).export(self.identity, str(out))
+        self.assertIn(doc["glossary"][0], read_json(out)["glossary"])
         built = rebuild(raw, layout, read_json(out))
         expected = (
             raw.decode("utf-8-sig")

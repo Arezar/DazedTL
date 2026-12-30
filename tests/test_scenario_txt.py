@@ -214,3 +214,118 @@ class Collection(unittest.TestCase):
         with self.assertRaises(ValueError):
             restore(self.root, layout, result, self.copy)
         self.assertFalse(self.copy.exists())
+
+
+class Glossary(unittest.TestCase):
+    def setUp(self):
+        self.doc, _ = extract(SCRIPT, "private_scene")
+        self.term = {
+            "type": "character",
+            "source": "人",
+            "translation": "Человек",
+            "evidence_ids": [3],
+            "uncertainty": "unknown",
+            "note": "Говорящий",
+        }
+
+    def test_local_draft_deduplicates_and_requires_approval(self):
+        from tools.scenario_txt.glossary import approved, draft
+
+        other = {**self.term, "translation": "Персонаж"}
+
+        def answer(rows):
+            self.assertNotIn("private_scene", str(rows))
+            self.assertNotIn("translation", str(rows))
+            return [self.term, {**self.term, "evidence_ids": [4]}, other]
+
+        review = draft(self.doc, answer)
+        a, b = review["candidates"]
+        self.assertEqual(a["evidence_ids"], [r["id"] for r in self.doc["lines"][2:4]])
+        self.assertTrue(a["conflict"] and b["conflict"])
+        self.assertEqual(approved(self.doc, review)["glossary"], [])
+        a["approved"] = b["approved"] = True
+        with self.assertRaises(ValueError):
+            approved(self.doc, review)
+        b["approved"] = False
+        value = approved(self.doc, review)
+        self.assertEqual(value["glossary"][0]["translation"], "Человек")
+        self.assertNotIn("glossary", self.doc)
+        self.doc["lines"][0]["source"] = "other"
+        with self.assertRaises(ValueError):
+            approved(self.doc, review)
+
+    def test_invented_evidence_is_rejected(self):
+        from tools.scenario_txt.glossary import draft
+
+        for change in (
+            {"source": "ミカ"},
+            {"evidence_ids": [1]},
+            {"evidence_ids": [99]},
+            {"translation": "x\ny"},
+            {"evidence_ids": []},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                draft(self.doc, lambda rows, change=change: [{**self.term, **change}])
+
+    def test_approved_speaker_and_transport(self):
+        import httpx
+
+        from tools.scenario_txt.glossary import approved, draft, request
+
+        seen = []
+
+        def answer(req):
+            seen.append(req)
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {"content": json.dumps([self.term])},
+                        }
+                    ]
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(answer)) as client:
+            review = draft(
+                self.doc, lambda rows: request(client, 1234, "translator", rows)
+            )
+        (call,) = seen
+        self.assertEqual(str(call.url), "http://127.0.0.1:1234/v1/chat/completions")
+        self.assertNotIn("Authorization", call.headers)
+        data = json.loads(call.content)
+        self.assertNotIn("private_scene", str(data))
+        self.assertNotIn("endtext", str(data))
+        item = review["candidates"][0]
+        self.assertEqual(item["examples"][0]["source"], "風が吹く")
+        item["approved"] = True
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "ready.json"
+            path.write_text(json.dumps(approved(self.doc, review)), encoding="utf-8")
+            self.assertEqual(
+                translation_file.read(path)["glossary"][0]["section"], "Game Characters"
+            )
+
+    def test_validate_before_sending_and_saving(self):
+        from unittest.mock import Mock
+
+        from tools.scenario_txt.glossary import approved, draft
+
+        ask = Mock(return_value=[])
+        for doc in (
+            {**self.doc, "glossary": [self.term]},
+            {**self.doc, "lines": self.doc["lines"] * 2},
+        ):
+            with self.assertRaises(ValueError):
+                draft(doc, ask)
+        ask.assert_not_called()
+        for source in ("#Ren", "Ren / Len", "Ren／Len", "Guard (East)"):
+            self.doc["lines"][2]["speaker"] = source
+            review = draft(
+                self.doc, lambda rows, source=source: [{**self.term, "source": source}]
+            )
+            review["candidates"][0]["approved"] = True
+            with self.assertRaises(ValueError):
+                approved(self.doc, review)
