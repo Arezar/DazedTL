@@ -143,3 +143,74 @@ class Scenario(unittest.TestCase):
                 extract(
                     SCRIPT.replace("吹く".encode(), code), "pier", inline_codes=True
                 )
+
+
+class Collection(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.base = Path(folder.name)
+        self.root = self.base / "source"
+        self.root.mkdir()
+        self.prepared = self.base / "prepared"
+        self.copy = self.base / "copy"
+        for scene in ("a", "b"):
+            (self.root / scene).mkdir()
+            (self.root / scene / "夜.TXT").write_bytes(SCRIPT)
+        (self.root / "broken.txt").write_bytes(SCRIPT.replace("風".encode(), rb"\wait"))
+
+    def test_preview_and_roundtrip(self):
+        from tools.scenario_txt.collection import prepare, restore
+
+        path = self.root / "a/夜.TXT"
+        path.write_bytes(
+            SCRIPT.replace("朝だ。".encode(), r"<script>朝だ。\N[1]".encode())
+        )
+        report = prepare(self.root, self.prepared, inline_codes=True)
+        self.assertEqual(report, {"files": 3, "scenes": 2, "lines": 10, "skipped": 1})
+        preview = (self.prepared / "preview.html").read_text(encoding="utf-8")
+        self.assertNotIn("<script>", preview)
+        self.assertIn("&lt;script&gt;", preview)
+        self.assertIn("broken.txt:4", preview)
+        doc = translation_file.read(self.prepared / "manual.json")
+        rows = doc["lines"]
+        self.assertEqual(len({row["id"] for row in rows}), 10)
+        self.assertNotIn("夜.TXT", str(rows))
+        self.assertNotIn("\\", str([r["source"] for r in rows]))
+        layout = json.loads((self.prepared / "layout.json").read_text(encoding="utf-8"))
+        result = translation_file.document(doc["languages"], rows)
+        result["lines"][0]["translation"] = "Гавань"
+        restore(self.root, layout, result, self.copy)
+        for src in self.root.rglob("*"):
+            if src.is_file():
+                expected = src.read_bytes()
+                if src == path:
+                    expected = expected.replace("港".encode(), "Гавань".encode())
+                self.assertEqual(
+                    (self.copy / src.relative_to(self.root)).read_bytes(), expected
+                )
+        (self.root / "0.txt").write_bytes(SCRIPT)
+        other = self.base / "again"
+        prepare(self.root, other, inline_codes=True)
+        self.assertEqual(
+            translation_file.read(other / "manual.json")["lines"][5]["id"],
+            rows[0]["id"],
+        )
+
+    def test_refuse_stale_and_unsafe_paths(self):
+        from tools.scenario_txt.collection import prepare, restore
+
+        with self.assertRaises(ValueError):
+            prepare(self.root, self.root / "output")
+        prepare(self.root, self.prepared)
+        layout = json.loads((self.prepared / "layout.json").read_text(encoding="utf-8"))
+        result = json.loads((self.prepared / "manual.json").read_text(encoding="utf-8"))
+        result["lines"].pop()
+        with self.assertRaises(ValueError):
+            restore(self.root, layout, result, self.copy)
+        self.assertFalse(self.copy.exists())
+        result = json.loads((self.prepared / "manual.json").read_text(encoding="utf-8"))
+        (self.root / "broken.txt").write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            restore(self.root, layout, result, self.copy)
+        self.assertFalse(self.copy.exists())
