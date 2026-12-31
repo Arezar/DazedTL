@@ -84,9 +84,13 @@ class StructuredOutputError(RuntimeError):
 
 
 def complete(send, client, port, body):
+    return retry_structured(lambda: _request(send, client, port, body))
+
+
+def retry_structured(request):
     for attempt in range(2):
         try:
-            return _request(send, client, port, body)
+            return request()
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code != 502:
                 raise

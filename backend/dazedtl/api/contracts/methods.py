@@ -458,12 +458,30 @@ class AnalyzeTxtRequest(TypedDict):
     confirmed: bool
 
 
+class TxtRole(TypedDict):
+    role: str
+    connection_id: str
+    endpoint: str
+    secret: str
+    model: str
+    json_mode: bool
+
+
+class TxtProbeRequest(TypedDict):
+    config: TxtRole
+    revision: int
+
+
+class TxtProbeResult(TypedDict):
+    message: str
+
+
 class QwenStartRequest(TypedDict):
     project_id: str
     source: str
     destination: str
-    model: str
-    port: int
+    roles: list[TxtRole]
+    revision: int
     vndb: str
     confirmed: bool
 
@@ -1375,6 +1393,7 @@ METHODS: dict[str, Method] = {
     "project_lines_cancel": Method(ProjectRequest, LinesCancelled),
     "lines_task": Method(LinesTaskRequest, dict[str, object]),
     "manual_analyze_txt": Method(AnalyzeTxtRequest, TxtReview, refresh=False),
+    "manual_txt_probe": Method(TxtProbeRequest, TxtProbeResult, refresh=False),
     "manual_qwen_start": Method(QwenStartRequest, QwenStatus, refresh=False),
     "manual_qwen_status": Method(ProjectRequest, QwenStatus, refresh=False),
     "manual_qwen_stop": Method(ProjectRequest, QwenStatus, refresh=False),

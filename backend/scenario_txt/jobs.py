@@ -1,4 +1,4 @@
-"""One local TXT job per application, independent of the active view."""
+"""One TXT job per application, independent of the active view."""
 
 import json
 import threading
@@ -9,7 +9,8 @@ import httpx
 from dazedtl.settings import language_pair
 from dazedtl.translation.files import outside_game
 
-from .pipeline import run
+from .pipeline import _content, run
+from .routes import resolve, resolve_one
 
 
 class Stopped(Exception):
@@ -48,11 +49,36 @@ class TxtJobs:
                 self.info["state"] = "stopping"
             return dict(self.info)
 
-    def start(self, project_id, source, destination, model, port, vndb, confirmed):
+    def probe(self, config, revision):
+        with self.app.backend.lock:
+            route = resolve_one(self.app.translation.settings, config, revision)
+        body = {
+            "messages": [
+                {"role": "user", "content": 'Return only this JSON object: {"ok":true}'}
+            ],
+            "response_format": {"type": "json_object"},
+        }
+        try:
+            with httpx.Client(
+                timeout=60, trust_env=False, follow_redirects=False
+            ) as client:
+                data = json.loads(_content(route.request(client, body)))
+            if isinstance(data, dict) and data.get("ok") is True:
+                return {"message": "JSON test passed"}
+        except httpx.HTTPStatusError as exc:
+            raise ValueError(
+                f"HTTP {exc.response.status_code}. Check URL, key and model."
+            ) from None
+        except httpx.HTTPError:
+            raise ValueError("Could not reach this API.") from None
+        except ValueError, KeyError, TypeError, IndexError, AttributeError:
+            pass
+        raise ValueError("Expected a complete JSON reply. Check model and JSON mode.")
+
+    def start(self, project_id, source, destination, roles, revision, vndb, confirmed):
         if confirmed is not True or self.app.closing:
-            raise ValueError("Confirm local translation first.")
-        if not model.strip() or type(port) is not int or not 1 <= port <= 65535:
-            raise ValueError("Check the local model and port.")
+            raise ValueError("Confirm translation first.")
+        routes = resolve(self.app.translation.settings, roles, revision)
         project = self.app.manual._project(project_id)
         self.app.translation.idle(project_id)
         pair = language_pair.pair(self.app.translation.settings, project.root)
@@ -81,7 +107,7 @@ class TxtJobs:
         ).parent
         if parent.resolve().is_relative_to(root.resolve()):
             raise ValueError("Choose an output folder outside the source.")
-        folder = parent / ("DazedTL-Qwen-" + uuid4().hex)
+        folder = parent / ("DazedTL-TXT-" + uuid4().hex)
         if not self.app.txt_analysis.acquire(blocking=False):
             raise ValueError("Another TXT job is running.")
         try:
@@ -94,7 +120,7 @@ class TxtJobs:
                 self.worker = threading.Thread(
                     target=self._work,
                     daemon=True,
-                    args=(root, folder, pair["source"], model.strip(), port, vndb),
+                    args=(root, folder, pair["source"], routes, vndb),
                 )
                 self.worker.start()
                 return dict(self.info)
@@ -103,7 +129,7 @@ class TxtJobs:
             self.app.txt_analysis.release()
             raise
 
-    def _work(self, root, folder, language, model, port, vndb):
+    def _work(self, root, folder, language, routes, vndb):
         def progress(stage):
             with self.lock:
                 if self.cancel.is_set() or self.app.closing:
@@ -125,8 +151,7 @@ class TxtJobs:
                     folder,
                     client,
                     source=language,
-                    qwen_only=model,
-                    qwen_port=port,
+                    routes=routes,
                     auto=True,
                     vndb_file=Path(vndb) if vndb else None,
                     progress=progress,
@@ -141,10 +166,15 @@ class TxtJobs:
             }
         except Stopped:
             result = {"state": "stopped", "stage": "Stopped"}
+        except httpx.HTTPStatusError as exc:
+            result = {
+                "state": "failed",
+                "stage": f"HTTP {exc.response.status_code}. Check URL, key and model.",
+            }
         except httpx.HTTPError:
             result = {
                 "state": "failed",
-                "stage": "Check the local server, model and port.",
+                "stage": "Could not reach the API. Check server and URL.",
             }
         except Exception as exc:  # noqa: BLE001 - report worker failures to the UI and release the job slot
             result = {
@@ -152,5 +182,11 @@ class TxtJobs:
                 "stage": f"{type(exc).__name__}: {str(exc)[:300]}",
             }
         with self.lock:
+            if result["state"] == "failed":
+                result["stage"] = self.info["stage"] + " · " + result["stage"]
+                for route in routes.values():
+                    key = route.headers.get("Authorization", "").removeprefix("Bearer ")
+                    if key:
+                        result["stage"] = result["stage"].replace(key, "***")
             self.info.update(result)
             self.app.txt_analysis.release()

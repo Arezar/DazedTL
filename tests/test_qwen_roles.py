@@ -120,6 +120,151 @@ class Roles(unittest.TestCase):
             len(json.loads((self.work / "translated.json").read_bytes())["lines"]), 5
         )
 
+    def test_role_routing(self):
+        from scenario_txt.routes import ROLES, resolve
+
+        settings = self.settings_fixture()
+        configs = [
+            {
+                "role": name,
+                "connection_id": "",
+                "endpoint": f"https://{name}.example/api/v1/",
+                "secret": f"token-{name}",
+                "model": f"model-{name}",
+                "json_mode": True,
+            }
+            for name in ROLES
+        ]
+        configs[0].update(connection_id="saved", endpoint="", secret="")
+        routes = resolve(settings, configs, 3)
+        seen = []
+
+        def respond(request):
+            role = request.url.host.split(".")[0]
+            seen.append(role)
+            self.assertEqual(request.url.path, "/api/v1/chat/completions")
+            self.assertEqual(request.headers["Authorization"], "Bearer token-" + role)
+            data = json.loads(request.content)
+            self.assertEqual(data["model"], "model-" + role)
+            self.assertNotIn("chat_template_kwargs", data)
+            self.assertNotIn("token-", str(data))
+            data["model"] = "qwen"
+            return self.send(
+                httpx.Request("POST", "http://localhost:47831/", json=data)
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+            self.assertEqual(
+                pipeline.run(self.root, self.work, client, routes=routes, auto=True),
+                "done",
+            )
+        self.assertEqual(seen, list(ROLES))
+        for path in self.work.rglob("*"):
+            if path.is_file():
+                self.assertNotIn(b"token-", path.read_bytes())
+
+    @staticmethod
+    def settings_fixture():
+        from types import SimpleNamespace
+
+        from dazedtl.settings.store import Settings
+
+        saved = {
+            "id": "saved",
+            "protocol": "openai",
+            "provider": "custom",
+            "endpoint": "https://analyst.example/api/v1",
+            "secret": "token-analyst",
+            "keyless": False,
+        }
+        return SimpleNamespace(
+            adapter=SimpleNamespace(allow_providers=True),
+            _read=lambda: {"revision": 3, "connections": [saved]},
+            _connection=Settings._connection,
+            _revision=Settings._revision,
+            _configured=Settings._configured,
+        )
+
+    def test_role_probe_and_redirect(self):
+        import threading
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from scenario_txt.jobs import TxtJobs
+
+        app = SimpleNamespace(
+            backend=SimpleNamespace(lock=threading.Lock()),
+            translation=SimpleNamespace(settings=self.settings_fixture()),
+        )
+        jobs = TxtJobs(app)
+        config = {
+            "role": "editor",
+            "model": "example",
+            "endpoint": "https://model.example/v1",
+            "connection_id": "",
+            "secret": "test-only-token",
+            "json_mode": False,
+        }
+        calls = []
+
+        def reply(request):
+            data = json.loads(request.content)
+            calls.append(data)
+            self.assertNotIn("response_format", data)
+            self.assertEqual(len(data["messages"]), 1)
+            self.assertNotIn("test-only-token", str(data))
+            if len(calls) == 1:
+                return httpx.Response(
+                    200,
+                    json={
+                        "choices": [
+                            {
+                                "finish_reason": "stop",
+                                "message": {"content": '{"ok":true}'},
+                            }
+                        ]
+                    },
+                )
+            return httpx.Response(307, headers={"Location": "https://other.example/"})
+
+        client = httpx.Client
+        with patch(
+            "scenario_txt.jobs.httpx.Client",
+            side_effect=lambda **kw: client(transport=httpx.MockTransport(reply), **kw),
+        ):
+            self.assertIn("passed", jobs.probe(config, 3)["message"])
+            with self.assertRaisesRegex(ValueError, "307"):
+                jobs.probe(config, 3)
+        self.assertEqual(len(calls), 2)
+
+    def test_role_guards(self):
+        from scenario_txt.routes import resolve_one
+
+        settings = self.settings_fixture()
+        config = {
+            "role": "editor",
+            "connection_id": "",
+            "endpoint": "http://localhost:47831/v1",
+            "model": "model",
+            "secret": "",
+            "json_mode": False,
+        }
+        for endpoint in (
+            "http://example.org",
+            "https://key@host",
+            "https://host?key=value",
+            "file:///test",
+        ):
+            with self.assertRaises(ValueError):
+                resolve_one(settings, dict(config, endpoint=endpoint), 3)
+        with self.assertRaises(ValueError):
+            resolve_one(settings, dict(config, connection_id="saved"), 3)
+        with self.assertRaises(ValueError):
+            resolve_one(settings, dict(config, connection_id="saved", endpoint=""), 2)
+        settings.adapter.allow_providers = False
+        with self.assertRaises(ValueError):
+            resolve_one(settings, config, 3)
+
     def test_final_risks(self):
         risk = qwen.risks
         self.assertIn(

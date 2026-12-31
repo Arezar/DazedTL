@@ -4173,12 +4173,30 @@ export type AnalyzeTxtRequest = {
   confirmed: boolean;
 };
 
+export type TxtRole = {
+  role: string;
+  connection_id: string;
+  endpoint: string;
+  secret: string;
+  model: string;
+  json_mode: boolean;
+};
+
+export type TxtProbeRequest = {
+  config: TxtRole;
+  revision: number;
+};
+
+export type TxtProbeResult = {
+  message: string;
+};
+
 export type QwenStartRequest = {
   project_id: string;
   source: string;
   destination: string;
-  model: string;
-  port: number;
+  roles: TxtRole[];
+  revision: number;
   vndb: string;
   confirmed: boolean;
 };
@@ -5119,6 +5137,7 @@ export type RpcContract = {
   project_lines_cancel: { request: ProjectRequest; response: LinesCancelled };
   lines_task: { request: LinesTaskRequest; response: Record<string, unknown> };
   manual_analyze_txt: { request: AnalyzeTxtRequest; response: TxtReview };
+  manual_txt_probe: { request: TxtProbeRequest; response: TxtProbeResult };
   manual_qwen_start: { request: QwenStartRequest; response: QwenStatus };
   manual_qwen_status: { request: ProjectRequest; response: QwenStatus };
   manual_qwen_stop: { request: ProjectRequest; response: QwenStatus };

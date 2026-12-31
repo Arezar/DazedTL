@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { QwenStatus } from "../../api/contracts";
+import { destination as address, local, roles, RoleFields } from "./TxtRoles";
+import type { Settings, TxtRole, QwenStatus } from "../../api/contracts";
 import { useAction } from "../../state/useAction";
 import { ActionList, ActionRow } from "../../ui/ActionList";
 import { Button } from "../../ui/Button";
@@ -20,8 +21,23 @@ export function AutomaticTxt({
   const [job, setJob] = useState<QwenStatus>();
   const [source, setSource] = useState("");
   const [vndb, setVndb] = useState("");
-  const [port, setPort] = useState("47831");
-  const [model, setModel] = useState("qwen4-35b-a3b-ud-iq4_xs");
+  const [settings, setSettings] = useState<Settings>();
+  const [base, setBase] = useState(local);
+  const [overrides, setOverrides] = useState<Record<string, TxtRole>>({});
+  const [approved, approve] = useState(false);
+  const selected = roles.map(([role]) => ({
+    ...(overrides[role] ?? base),
+    role,
+  }));
+  const custom = selected.some(
+    (value) =>
+      value.connection_id || address(value) !== local.endpoint || value.secret,
+  );
+  const refreshSettings = () =>
+    void action.run(async () => {
+      approve(false);
+      setSettings(await api.settings());
+    });
   const running = job?.state === "running" || job?.state === "stopping";
   const blocked = disabled || action.busy || running || !job;
   const poll = !job || running;
@@ -47,12 +63,17 @@ export function AutomaticTxt({
     };
   }, [projectId, poll, report]);
   return (
-    <details className="scenario-text">
-      <summary>Automatic TXT translation · Qwen 4</summary>
+    <details
+      className="scenario-text"
+      onToggle={(e) => {
+        if (e.currentTarget.open && !settings) refreshSettings();
+      }}
+    >
+      <summary>Automatic TXT translation · OpenAI-compatible APIs</summary>
       <p>
-        Set Japanese or English → Russian in Options. Starting sends extracted
-        lines and context to the local server only. Choose a separate output
-        folder to start. Originals stay unchanged.
+        Set Japanese or English → Russian in Options. Qwen 4 runs locally by
+        default. Each role can use a separate Chat Completions API. Choose a
+        separate output folder to start. Originals stay unchanged.
       </p>
       <ActionList compact>
         <ActionRow title="Scenario files" description={source}>
@@ -89,37 +110,104 @@ export function AutomaticTxt({
             </Button>
           )}
         </ActionRow>
-        <ActionRow title="Model ID">
-          <input
-            aria-label="Local Qwen model"
-            size={28}
-            disabled={blocked}
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-          />
-        </ActionRow>
+
         <ActionRow
-          title="Local API port"
-          description="127.0.0.1 · /v1/chat/completions"
+          title="API settings"
+          description="Test API sends a small JSON request without game data. Providers may charge for tests and translation."
         >
-          <input
-            aria-label="Local API port"
-            type="number"
-            min={1}
-            max={65535}
-            value={port}
-            disabled={blocked}
-            onChange={(e) => setPort(e.target.value)}
-          />
+          <Button disabled={blocked} onClick={refreshSettings}>
+            Refresh connections
+          </Button>
         </ActionRow>
+      </ActionList>
+      {settings && (
+        <>
+          <details open className="scenario-text">
+            <summary>Default for all roles · {base.model}</summary>
+            <RoleFields
+              title="Default"
+              value={base}
+              disabled={blocked}
+              settings={settings}
+              change={(v) => {
+                approve(false);
+                setBase(v);
+              }}
+            />
+          </details>
+          {roles.map(([role, title], i) => {
+            const own = overrides[role];
+            const value = selected[i];
+            return (
+              <details key={role} className="scenario-text">
+                <summary>
+                  {title} · {own ? "" : "Default · "}
+                  {value.model}
+                </summary>
+                <p>{address(value, settings)}</p>
+                <label>
+                  <input
+                    disabled={blocked}
+                    type="checkbox"
+                    checked={!!own}
+                    onChange={(e) => {
+                      approve(false);
+                      const next = { ...overrides };
+                      if (e.target.checked)
+                        next[role] = { ...base, role, secret: "" };
+                      else delete next[role];
+                      setOverrides(next);
+                    }}
+                  />{" "}
+                  Configure separately
+                </label>
+                {own && (
+                  <RoleFields
+                    title={title}
+                    settings={settings}
+                    disabled={blocked}
+                    value={own}
+                    change={(v) => {
+                      approve(false);
+                      setOverrides({ ...overrides, [role]: v });
+                    }}
+                  />
+                )}
+              </details>
+            );
+          })}
+          {custom && (
+            <Notice tone="warning">
+              <p>
+                Extracted lines, glossary, character references and drafts may
+                be sent to these APIs. No cost estimate is available.
+              </p>
+              {selected.map((v, i) => (
+                <div key={v.role}>
+                  {roles[i][1]} · {address(v, settings)} · {v.model}
+                </div>
+              ))}
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={blocked}
+                  checked={approved}
+                  onChange={(e) => approve(e.target.checked)}
+                />{" "}
+                Allow this translation using the listed APIs
+              </label>
+            </Notice>
+          )}
+        </>
+      )}
+      <ActionList compact>
         <ActionRow
           title={
             running ? job.stage : "Glossary, translation, editing and review"
           }
           description={
             running
-              ? job.requests +
-                " local requests · stop takes effect between requests"
+              ? job.requests + " requests · stop takes effect between requests"
               : "Rebuilt files go into a new restored folder."
           }
         >
@@ -140,13 +228,13 @@ export function AutomaticTxt({
               disabled={
                 blocked ||
                 !source ||
-                !model.trim() ||
-                !Number.isInteger(+port) ||
-                +port < 1 ||
-                +port > 65535
+                !settings ||
+                (custom && !approved) ||
+                selected.some((v) => !v.model.trim() || !address(v, settings))
               }
               onClick={() =>
                 void action.run(async () => {
+                  if (!settings) return;
                   const destination = await window.dazedtl.chooseFolder();
                   if (destination)
                     setJob(
@@ -155,11 +243,12 @@ export function AutomaticTxt({
                         source,
                         destination,
                         vndb,
-                        port: +port,
-                        model,
+                        roles: selected,
+                        revision: settings.revision,
                         confirmed: true,
                       }),
                     );
+                  approve(false);
                 })
               }
             >
@@ -172,7 +261,7 @@ export function AutomaticTxt({
       {job && job.state !== "idle" && !running && (
         <>
           <p>
-            {job.stage} · {job.requests} local requests
+            {job.stage} · {job.requests} requests
           </p>
           <p>
             <code>{job.folder}</code>

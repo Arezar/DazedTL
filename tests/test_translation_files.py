@@ -97,11 +97,25 @@ class TranslationFileTests(unittest.TestCase):
             txt_analysis=threading.Lock(),
             closing=False,
         )
+        from scenario_txt.routes import ROLES
+
+        self.settings.adapter.allow_providers = True
+        roles = [
+            {
+                "role": role,
+                "connection_id": "",
+                "endpoint": "http://127.0.0.1:47831/v1",
+                "secret": "",
+                "model": "qwen",
+                "json_mode": True,
+            }
+            for role in ROLES
+        ]
         jobs = TxtJobs(app)
 
         def start(folder, confirmed=True):
             return jobs.start(
-                self.identity, str(src), str(folder), "qwen", 47831, "", confirmed
+                self.identity, str(src), str(folder), roles, 1, "", confirmed
             )
 
         with self.assertRaises(ValueError):
