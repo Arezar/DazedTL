@@ -225,6 +225,29 @@ class Context(unittest.TestCase):
                 profile="vn-ru",
             )
 
+    def test_empty_metadata_keeps_term(self):
+        doc = extract(SCRIPT, "scene")[0]
+
+        def complete(*args):
+            return json.dumps(
+                {
+                    "terms": [
+                        {
+                            "type": "character",
+                            "source": "人",
+                            "translation": "Дана",
+                            "uncertainty": "low",
+                            "evidence_ids": [3],
+                            "relationships": [],
+                            "role": None,
+                        }
+                    ]
+                }
+            )
+
+        review = context.analyze(doc, None, 1, "model", {}, complete)
+        self.assertEqual(review["candidates"][0]["translation"], "Дана")
+
     def test_merge_notes(self):
         term = {
             "type": "character",

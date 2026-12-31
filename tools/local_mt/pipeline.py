@@ -3,7 +3,7 @@
 import argparse
 import hashlib
 import json
-from itertools import batched, groupby
+from itertools import groupby
 from pathlib import Path
 
 import httpx
@@ -14,7 +14,7 @@ from dazedtl.translation import translation_file
 
 from backend.scenario_txt import codec, collection, glossary
 
-from . import context, vndb
+from . import context, qwen, vndb
 from .audit import checked_translation
 from .benchmark import glossary as vocabulary
 
@@ -86,70 +86,49 @@ def _translate(doc, cache, client, port, model):
     return {**doc, "lines": rows}
 
 
-def _propose(doc, client, port, model, review, *, profile="standard"):
+def _propose(
+    doc, client, port, model, review, *, profile="standard", send=None, cache=None
+):
     prompt = {"standard": EDITOR, "vn-ru": context.VN_EDITOR}[profile]
     changes = []
-    for scene_id, scene in groupby(doc["lines"], key=lambda r: r["scene"]):
-        group = list(scene)
-        for start, batch in enumerate(batched(group, 16)):
-            offset = start * 16
-            neighbors = (
-                group[max(0, offset - 3) : offset]
-                + group[offset + len(batch) : offset + len(batch) + 3]
-            )
-            rows = [
+    for batch, data in qwen.packets(doc, review):
+        rows = data["rows"]
+        body = {
+            "model": model,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
+            ],
+        }
+        edits = (
+            list(qwen._ask(cache, send, model, prompt, data, "edits").values())
+            if send
+            else json.loads(_complete(client, port, body))["edits"]
+        )
+        if not isinstance(edits, list):
+            raise ValueError("Expected edits array")
+        seen = set()
+        for edit in edits:
+            i = edit["id"]
+            if type(i) != int or not 1 <= i <= len(rows) or i in seen:
+                raise ValueError("Invalid editor row")
+            seen.add(i)
+            if not all(
+                isinstance(edit.get(k), str) and edit[k].strip()
+                for k in ("translation", "reason")
+            ):
+                raise ValueError("Invalid correction")
+            changes.append(
                 {
-                    "id": i,
-                    "source": r["source"],
-                    "speaker": r.get("speaker"),
-                    "translation": r["translation"],
+                    "id": batch[i - 1]["id"],
+                    "source": rows[i - 1]["source"],
+                    "before": rows[i - 1]["translation"],
+                    "translation": edit["translation"],
+                    "reason": edit["reason"],
+                    "approved": False,
                 }
-                for i, r in enumerate(batch, 1)
-            ]
-            data = {
-                "rows": rows,
-                "context": context.editor_context(review, scene_id, batch, neighbors),
-                "glossary": [
-                    t
-                    for t in doc.get("glossary", [])
-                    if any(
-                        t["source"] in r["source"] or t["source"] == r["speaker"]
-                        for r in rows
-                    )
-                ],
-            }
-            body = {
-                "model": model,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": prompt},
-                    {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
-                ],
-            }
-            edits = json.loads(_complete(client, port, body))["edits"]
-            if not isinstance(edits, list):
-                raise ValueError("Expected edits array")
-            seen = set()
-            for edit in edits:
-                i = edit["id"]
-                if type(i) != int or not 1 <= i <= len(rows) or i in seen:
-                    raise ValueError("Invalid editor row")
-                seen.add(i)
-                if not all(
-                    isinstance(edit.get(k), str) and edit[k].strip()
-                    for k in ("translation", "reason")
-                ):
-                    raise ValueError("Invalid correction")
-                changes.append(
-                    {
-                        "id": batch[i - 1]["id"],
-                        "source": rows[i - 1]["source"],
-                        "before": rows[i - 1]["translation"],
-                        "translation": edit["translation"],
-                        "reason": edit["reason"],
-                        "approved": False,
-                    }
-                )
+            )
     return changes
 
 
@@ -218,14 +197,24 @@ def run(
     auto=False,
     vndb_file=None,
     editor_profile="standard",
+    qwen_only=None,
+    qwen_port=47831,
+    checker=None,
+    checker_port=47831,
 ):
+    if qwen_only is not None:
+        if not qwen_only.strip():
+            raise ValueError("Missing Qwen model")
+        analyst = translator = editor = checker = qwen_only
+        analyst_port = translator_port = editor_port = checker_port = qwen_port
+        editor_profile = "vn-ru"
     if any(
         type(p) != int or not 1 <= p <= 65535
-        for p in (analyst_port, translator_port, editor_port)
+        for p in (analyst_port, translator_port, editor_port, checker_port)
     ):
         raise ValueError("Invalid port")
     if (
-        not hy_mt3.named(translator)
+        (not qwen_only and not hy_mt3.named(translator))
         or work.resolve().is_relative_to(root.resolve())
         or root.resolve().is_relative_to(work.resolve())
     ):
@@ -237,7 +226,7 @@ def run(
         raise ValueError("Choose an editor for the VN profile")
     metadata = _read(vndb_file) if vndb_file else None
     if metadata is not None and (
-        metadata.get("version") != 1 or not (analyst or editor)
+        metadata.get("version") != 1 or not (analyst or editor or checker)
     ):
         raise ValueError("Expected VNDB import and an analyst or editor")
     with staging_folder(work.parent, ".prepare-") as tmp:
@@ -249,7 +238,9 @@ def run(
         layout = _read(folder / "layout.json")
         key = _digest(
             [
-                2 if editor_profile == "standard" else [2, editor_profile],
+                [6, editor_profile, qwen_only, checker, checker_port]
+                if checker
+                else (2 if editor_profile == "standard" else [2, editor_profile]),
                 metadata,
                 layout,
                 doc,
@@ -282,7 +273,17 @@ def run(
     if analyst:
         path = work / "glossary.json"
         if not path.exists():
-            draft = context.analyze(doc, client, analyst_port, analyst, cast, _complete)
+            draft = context.analyze(
+                doc,
+                client,
+                analyst_port,
+                analyst,
+                cast,
+                (lambda c, p, b: qwen.complete(_complete, c, p, b))
+                if qwen_only
+                else _complete,
+                prompt=qwen.ANALYST if qwen_only else None,
+            )
             if auto:
                 _select_terms(doc, draft)
             _save(path, {**draft, "reviewed": auto, "automatic": auto})
@@ -295,14 +296,32 @@ def run(
         _save(lock, _digest(doc))
     if _read(lock) != _digest(doc):
         raise ValueError("Approved glossary changed. Choose a new workspace.")
-    mt = _translate(doc, work / "cache", client, translator_port, translator)
+    scene_review = review
+
+    def send(body):
+        return qwen.complete(_complete, client, qwen_port, body)
+
+    mt = (
+        qwen.translate(doc, scene_review, work / "cache", send, translator)
+        if qwen_only
+        else _translate(doc, work / "cache", client, translator_port, translator)
+    )
     _save(work / "translated.json", mt)
     issues = _issues(mt, layout)
     result = mt
     path = work / "edits.json"
     if not path.exists():
         edits = (
-            _propose(mt, client, editor_port, editor, review, profile=editor_profile)
+            _propose(
+                mt,
+                client,
+                editor_port,
+                editor,
+                review,
+                profile=editor_profile,
+                send=send if qwen_only else None,
+                cache=work / "cache",
+            )
             if editor
             else []
         )
@@ -338,6 +357,55 @@ def run(
         if review.get("reviewed") is not True:
             return "edits"
         result = _apply(mt, review)
+    if checker:
+        _save(work / "edited.json", result)
+        path = work / "semantic.json"
+        if not path.exists():
+            findings = qwen.check(
+                result,
+                scene_review,
+                work / "cache",
+                send
+                if qwen_only
+                else lambda body: _complete(client, checker_port, body),
+                checker,
+            )
+            if auto:
+                eligible = [
+                    f
+                    for f in findings
+                    if f["grounded"]
+                    and f["confidence"] == "high"
+                    and f["name_supported"]
+                    and not f["mixed_script"]
+                ]
+                accepted = qwen.arbitrate(
+                    result,
+                    scene_review,
+                    work / "cache",
+                    send
+                    if qwen_only
+                    else lambda body: _complete(client, checker_port, body),
+                    checker,
+                    eligible,
+                )
+                _select_edits(result, layout, accepted)
+            _save(
+                path,
+                {
+                    "input": _digest(result),
+                    "issues": findings,
+                    "reviewed": auto,
+                    "automatic": auto,
+                },
+            )
+        decisions = _read(path)
+        if decisions["input"] != _digest(result):
+            raise ValueError("Stale semantic review")
+        if decisions["issues"]:
+            if decisions["reviewed"] is not True:
+                return "semantic"
+            result = _apply(result, {"edits": decisions["issues"]})
     problems = _issues(result, layout)
     if problems:
         raise ValueError(problems)
@@ -353,6 +421,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("work", type=Path)
+    parser.add_argument(
+        "--qwen-only", metavar="MODEL", help="Use one Qwen model for every role"
+    )
+    parser.add_argument("--qwen-port", type=int, default=47831)
+    parser.add_argument(
+        "--checker", help="Optional semantic checker for the hybrid pipeline"
+    )
+    parser.add_argument("--checker-port", type=int, default=47831)
     parser.add_argument(
         "--editor-profile", choices=("standard", "vn-ru"), default="standard"
     )

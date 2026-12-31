@@ -24,7 +24,7 @@ Summarize in one line of at most 220 characters. Identify actors, addressees and
 """
 
 
-def analyze(doc, client, port, model, cast, complete):
+def analyze(doc, client, port, model, cast, complete, *, prompt=None):
     spellings = {}
     rejected = []
     discarded = 0
@@ -53,7 +53,10 @@ def analyze(doc, client, port, model, cast, complete):
                     "model": model,
                     "response_format": {"type": "json_object"},
                     "messages": [
-                        {"role": "system", "content": glossary.PROMPT + ANALYSIS},
+                        {
+                            "role": "system",
+                            "content": prompt or glossary.PROMPT + ANALYSIS,
+                        },
                         {
                             "role": "user",
                             "content": json.dumps(data, ensure_ascii=False),
@@ -86,6 +89,9 @@ def analyze(doc, client, port, model, cast, complete):
                     ]
                     discarded += len(item["evidence_ids"]) - len(ids)
                     item = {**item, "evidence_ids": ids}
+                    for key in ("note", *glossary.FIELDS):
+                        if item.get(key) in (None, []):
+                            item[key] = ""
                 term = glossary._entry(item, lookup)
                 glossary._plain(term)
             except (TypeError, ValueError) as error:
