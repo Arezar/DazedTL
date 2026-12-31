@@ -1,6 +1,7 @@
 import { request } from "./transport";
 import { imagesApi } from "./images";
 import type {
+  QwenStartRequest,
   AssistantReleaseForm,
   AssistantTaskKind,
   CompareChoice,
@@ -150,6 +151,11 @@ export const api = {
       request("project_translation_import", { project_id, path, sha256 }),
     diagnostics: (project_id: string, run_id: string, path: string) =>
       request("project_run_diagnostics", { project_id, run_id, path }),
+    qwenStart: (args: QwenStartRequest) => request("manual_qwen_start", args),
+    qwenStatus: (project_id: string) =>
+      request("manual_qwen_status", { project_id }),
+    qwenStop: (project_id: string) =>
+      request("manual_qwen_stop", { project_id }),
     analyzeTxt: (
       project_id: string,
       sha256: string,

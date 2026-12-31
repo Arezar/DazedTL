@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from dazedtl.translation import translation_file
-from dazedtl.translation.results import line_problems, untranslated
+from scenario_txt.common import checked_translation
 
 from .benchmark import SAMPLES, summary
 
@@ -57,19 +57,6 @@ def sample_for(report):
     if info.get("calls") != calls:
         raise ValueError("Inconsistent call count.")
     return sample
-
-
-def checked_translation(unit, language, text):
-    key = unit["id"]
-    request = {
-        "sources": {key: unit["source"]},
-        "constraints": {key: unit["constraints"]},
-        "context": {"source_language": language, "target_language": "Russian"},
-    }
-    problems = line_problems(request, {key: text}, codes=True)
-    if problems or untranslated(unit["source"], text, language, "Russian"):
-        raise ValueError(f"{key}: {problems.get(key, 'Untranslated')}")
-    return text
 
 
 def audit(report):

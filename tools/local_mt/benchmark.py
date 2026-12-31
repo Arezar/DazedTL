@@ -12,18 +12,9 @@ import openai
 from dazedtl.compatibility import hy_mt3, plamo
 from dazedtl.translation import translation_file
 from dazedtl.translation.results import line_problems, untranslated
+from scenario_txt.common import glossary
 
 SAMPLES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "local_mt"
-
-
-def glossary(data):
-    return (
-        "Here are glossary entries with the approved spelling and translation.\n"
-        + "\n".join(
-            f"# {term['section']}\n{term['source']} ({term['translation']})"
-            for term in data["glossary"]
-        )
-    )
 
 
 def _api_failure(location, error):

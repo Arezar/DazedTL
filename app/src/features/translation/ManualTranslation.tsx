@@ -1,3 +1,4 @@
+import { AutomaticTxt } from "./AutomaticTxt";
 import { ScenarioText } from "./ScenarioText";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
@@ -389,6 +390,12 @@ function Workspace({
                   <ActionList>{format}</ActionList>
                 </>
               )}
+              <AutomaticTxt
+                key={project.id}
+                projectId={project.id}
+                disabled={disabled}
+                load={(path) => void choose(path)}
+              />
               <ScenarioText
                 projectId={project.id}
                 disabled={disabled}

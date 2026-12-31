@@ -1,5 +1,5 @@
 {
-  "version": "b688e27fc6a9a3f5",
+  "version": "a5f6197167e61b79",
   "methods": {
     "workspace_snapshot": {
       "refresh": false,
@@ -490,6 +490,18 @@
       "duringClose": false
     },
     "manual_analyze_txt": {
+      "refresh": false,
+      "duringClose": false
+    },
+    "manual_qwen_start": {
+      "refresh": false,
+      "duringClose": false
+    },
+    "manual_qwen_status": {
+      "refresh": false,
+      "duringClose": false
+    },
+    "manual_qwen_stop": {
       "refresh": false,
       "duringClose": false
     },

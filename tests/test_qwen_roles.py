@@ -120,6 +120,17 @@ class Roles(unittest.TestCase):
             len(json.loads((self.work / "translated.json").read_bytes())["lines"]), 5
         )
 
+    def test_final_risks(self):
+        risk = qwen.risks
+        self.assertIn(
+            "Question changed", risk("やめて。気が変わったの。", "Ты передумал?")
+        )
+        self.assertIn("Speaker changed", risk("I changed my mind.", "Ты передумал."))
+        self.assertIn("Stop omitted", risk("Stop. I changed my mind.", "Я передумала."))
+        self.assertIn("Negation lost", risk("I don't want it.", "Я хочу этого."))
+        self.assertFalse(risk("やめて。気が変わったの。", "Прекрати. Я передумала."))
+        self.assertFalse(risk("Don't stop.", "Не останавливайся."))
+
     def test_spaces(self):
         self.assertTrue(qwen.grounded("A B", "A　B"))
         self.assertFalse(qwen.grounded("AB", "A　B"))

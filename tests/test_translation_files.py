@@ -74,6 +74,78 @@ class TranslationFileTests(unittest.TestCase):
                 {"kind": "fixture"},
             )
 
+    def test_qwen_job(self):
+        import threading
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        import httpx
+        from scenario_txt.jobs import TxtJobs
+
+        from tests.test_qwen_roles import Roles
+        from tests.test_scenario_txt import SCRIPT
+
+        self.engine.git_status = lambda *_args: {}
+        self.settings_data["values"]["language"] = "Russian"
+        self.projects.choose_method(self.identity, "manual")
+        src = self.root / "scripts"
+        src.mkdir()
+        (src / "scene.txt").write_bytes(SCRIPT)
+        app = SimpleNamespace(
+            translation=self.service,
+            manual=Manual(self.service),
+            txt_analysis=threading.Lock(),
+            closing=False,
+        )
+        jobs = TxtJobs(app)
+
+        def start(folder, confirmed=True):
+            return jobs.start(
+                self.identity, str(src), str(folder), "qwen", 47831, "", confirmed
+            )
+
+        with self.assertRaises(ValueError):
+            start(self.game)
+        with self.assertRaises(ValueError):
+            start(self.root, False)
+        model = Roles("test_four_roles")
+        model.setUp()
+        self.addCleanup(model.doCleanups)
+        client = httpx.Client
+        with patch(
+            "scenario_txt.jobs.httpx.Client",
+            side_effect=lambda **kw: client(
+                transport=httpx.MockTransport(model.send), **kw
+            ),
+        ):
+            start(self.root)
+            jobs.worker.join(10)
+        state = jobs.status(self.identity)
+        check_response("manual_qwen_status", state)
+        self.assertEqual(state["state"], "done", state)
+        self.assertTrue((Path(state["folder"]) / "restored/scene.txt").exists())
+        self.assertEqual((src / "scene.txt").read_bytes(), SCRIPT)
+        self.assertEqual(jobs.status("other")["state"], "idle")
+
+        def stop_during_request(request):
+            with self.assertRaises(ValueError):
+                start(self.root)
+            self.assertEqual(jobs.stop(self.identity)["state"], "stopping")
+            return model.send(request)
+
+        with patch(
+            "scenario_txt.jobs.httpx.Client",
+            side_effect=lambda **kw: client(
+                transport=httpx.MockTransport(stop_during_request), **kw
+            ),
+        ):
+            start(self.root)
+            jobs.worker.join(10)
+        state = jobs.status(self.identity)
+        self.assertEqual(state["state"], "stopped", state)
+        self.assertFalse((Path(state["folder"]) / "restored").exists())
+        self.assertFalse(app.txt_analysis.locked())
+
     def test_manual_prepare_and_review(self):
         from tests.test_scenario_txt import SCRIPT
         from tools.scenario_txt.glossary import draft

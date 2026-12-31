@@ -101,7 +101,10 @@ class Application:
             self.backend, self.projects, self.settings, self.translation
         )
         self.manual = Manual(self.translation)
+        from scenario_txt.jobs import TxtJobs
+
         self.txt_analysis = threading.Lock()
+        self.txt_jobs = TxtJobs(self)
         self.exchange = Exchange(self.translation, self.guided)
         self.images = ImageService(
             self.projects, self.translation, self.settings, self.backend
@@ -1352,6 +1355,9 @@ def routes(app):
         app.manual_analyze_txt,
         lambda value, _params: value,
     )
+    methods["manual_qwen_start"] = (app.txt_jobs.start, lambda value, _params: value)
+    methods["manual_qwen_status"] = (app.txt_jobs.status, lambda value, _params: value)
+    methods["manual_qwen_stop"] = (app.txt_jobs.stop, lambda value, _params: value)
     methods["manual_prepare_txt"] = (
         app.manual.prepare_txt,
         lambda value, _params: value,

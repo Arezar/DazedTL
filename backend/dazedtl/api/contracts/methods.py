@@ -458,6 +458,33 @@ class AnalyzeTxtRequest(TypedDict):
     confirmed: bool
 
 
+class QwenStartRequest(TypedDict):
+    project_id: str
+    source: str
+    destination: str
+    model: str
+    port: int
+    vndb: str
+    confirmed: bool
+
+
+class QwenWarning(TypedDict):
+    id: str
+    source: str
+    draft: str
+    final: str
+    reason: str
+
+
+class QwenStatus(TypedDict):
+    state: str
+    stage: str
+    folder: str
+    requests: int
+    count: int
+    warnings: list[QwenWarning]
+
+
 class PrepareTxtRequest(TypedDict):
     project_id: str
     source: str
@@ -1348,6 +1375,9 @@ METHODS: dict[str, Method] = {
     "project_lines_cancel": Method(ProjectRequest, LinesCancelled),
     "lines_task": Method(LinesTaskRequest, dict[str, object]),
     "manual_analyze_txt": Method(AnalyzeTxtRequest, TxtReview, refresh=False),
+    "manual_qwen_start": Method(QwenStartRequest, QwenStatus, refresh=False),
+    "manual_qwen_status": Method(ProjectRequest, QwenStatus, refresh=False),
+    "manual_qwen_stop": Method(ProjectRequest, QwenStatus, refresh=False),
     "manual_prepare_txt": Method(PrepareTxtRequest, PreparedTxt, refresh=False),
     "manual_review_txt": Method(TranslationFileRequest, TxtReview, refresh=False),
     "manual_load": Method(TranslationFileRequest, ManualLoad),
