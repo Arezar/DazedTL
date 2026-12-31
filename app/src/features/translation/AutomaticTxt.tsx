@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { destination as address, local, roles, RoleFields } from "./TxtRoles";
-import type { Settings, TxtRole, QwenStatus } from "../../api/contracts";
+import { ReviewLibrary, ProjectGlossary } from "./TxtLibrary";
+import type {
+  TxtProfile,
+  Settings,
+  TxtRole,
+  QwenStatus,
+} from "../../api/contracts";
 import { useAction } from "../../state/useAction";
 import { ActionList, ActionRow } from "../../ui/ActionList";
 import { Button } from "../../ui/Button";
@@ -22,6 +28,7 @@ export function AutomaticTxt({
   const [source, setSource] = useState("");
   const [vndb, setVndb] = useState("");
   const [settings, setSettings] = useState<Settings>();
+  const [profile, setProfile] = useState<TxtProfile>();
   const [base, setBase] = useState(local);
   const [overrides, setOverrides] = useState<Record<string, TxtRole>>({});
   const [approved, approve] = useState(false);
@@ -36,7 +43,20 @@ export function AutomaticTxt({
   const refreshSettings = () =>
     void action.run(async () => {
       approve(false);
-      setSettings(await api.settings());
+      const next = await api.translation.txtProfile(projectId);
+      const connections = await api.settings();
+      if (!settings && next.roles.length) {
+        setBase(next.roles.find((r) => r.role === "default") ?? local);
+        setOverrides(
+          Object.fromEntries(
+            next.roles
+              .filter((r) => r.role !== "default")
+              .map((r) => [r.role, r]),
+          ),
+        );
+      }
+      setProfile(next);
+      setSettings(connections);
     });
   const running = job?.state === "running" || job?.state === "stopping";
   const blocked = disabled || action.busy || running || !job;
@@ -49,6 +69,11 @@ export function AutomaticTxt({
       try {
         const next = await api.translation.qwenStatus(projectId);
         if (!live) return;
+        if (next.state === "done") {
+          const updated = await api.translation.txtProfile(projectId);
+          if (!live) return;
+          setProfile(updated);
+        }
         setJob(next);
         if (next.state !== "running" && next.state !== "stopping") return;
       } catch (error) {
@@ -122,6 +147,14 @@ export function AutomaticTxt({
       </ActionList>
       {settings && (
         <>
+          {profile && (
+            <ProjectGlossary
+              projectId={projectId}
+              profile={profile}
+              disabled={blocked}
+              update={setProfile}
+            />
+          )}
           <details open className="scenario-text">
             <summary>Default for all roles · {base.model}</summary>
             <RoleFields
@@ -176,11 +209,38 @@ export function AutomaticTxt({
               </details>
             );
           })}
+          <ActionList compact>
+            <ActionRow
+              title="Project roles"
+              description="Save models, role assignments, JSON mode and connections. Re-enter temporary keys after reopening, or use saved connections from Settings."
+            >
+              <Button
+                disabled={blocked}
+                onClick={() =>
+                  void action.run(async () => {
+                    setProfile(
+                      await api.translation.txtSaveRoles(
+                        projectId,
+                        [base, ...Object.values(overrides)].map((r) => ({
+                          ...r,
+                          secret: "",
+                        })),
+                      ),
+                    );
+                  }, "Role settings saved for this project.")
+                }
+              >
+                Save project roles
+              </Button>
+            </ActionRow>
+          </ActionList>
+          {action.notice && <p role="status">{action.notice}</p>}
           {custom && (
             <Notice tone="warning">
               <p>
-                Extracted lines, glossary, character references and drafts may
-                be sent to these APIs. No cost estimate is available.
+                Extracted lines, project glossary, earlier scene summaries,
+                character references and drafts may be sent to these APIs. No
+                cost estimate is available.
               </p>
               {selected.map((v, i) => (
                 <div key={v.role}>
@@ -259,39 +319,19 @@ export function AutomaticTxt({
       </ActionList>
       {action.error && <Notice tone="warning">{action.error}</Notice>}
       {job && job.state !== "idle" && !running && (
-        <>
-          <p>
-            {job.stage} · {job.requests} requests
-          </p>
-          <p>
-            <code>{job.folder}</code>
-          </p>
-          {job.state === "done" && (
-            <>
-              <p>
-                {job.count} {job.count === 1 ? "line" : "lines"} flagged for
-                review. See warnings.json for all flags and preview.html for
-                skipped files.
-              </p>
-              {job.warnings.map((row) => (
-                <details key={row.id}>
-                  <summary>
-                    {row.reason} · {row.source}
-                  </summary>
-                  <p>Draft · {row.draft}</p>
-                  <p>Final · {row.final}</p>
-                  <code>{row.id}</code>
-                </details>
-              ))}
-              <Button
-                disabled={blocked}
-                onClick={() => load(job.folder + "/final.json")}
-              >
-                Load final translation
-              </Button>
-            </>
-          )}
-        </>
+        <p>
+          {job.stage} · {job.requests} requests · <code>{job.folder}</code>
+        </p>
+      )}
+      {profile && (
+        <ReviewLibrary
+          projectId={projectId}
+          key={profile.language}
+          profile={profile}
+          disabled={blocked}
+          update={setProfile}
+          load={load}
+        />
       )}
     </details>
   );

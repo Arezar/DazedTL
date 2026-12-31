@@ -26,8 +26,11 @@ Summarize in one line of at most 220 characters. Identify actors, addressees and
 """
 
 
-def analyze(doc, client, port, model, cast, complete, *, prompt=None):
-    spellings = {}
+def analyze(doc, client, port, model, cast, complete, *, prompt=None, memory=None):
+    memory = memory or {}
+    known = memory.get("terms", {})
+    spellings = {k: v["translation"] for k, v in known.items()}
+    history = list(memory.get("history", []))
     rejected = []
     discarded = 0
 
@@ -40,6 +43,7 @@ def analyze(doc, client, port, model, cast, complete, *, prompt=None):
         }
         data = {
             "rows": rows,
+            "previous_scenes": history[-3:],
             "cast": visible,
             "previous": {
                 k: v
@@ -117,13 +121,54 @@ def analyze(doc, client, port, model, cast, complete, *, prompt=None):
             except (AttributeError, TypeError, ValueError) as error:
                 rejected.append(str(error))
                 scene = None
+        if scene:
+            history.append(scene["summary"])
         return {"terms": terms, "scene": scene}
 
     review = glossary.draft(doc, ask)
     review["rejected"] = rejected
     review["discarded_references"] = discarded
     review["cast"] = cast
+    review["previous_scenes"] = memory.get("history", [])[-3:]
+    # A scene without a summary must not inherit context from later files.
+    before = {}
+    recent = list(review["previous_scenes"])
+    by_scene = {}
+    for scene in review["scenes"]:
+        by_scene.setdefault(scene["scene"], []).append(scene["summary"])
+    for key in dict.fromkeys(row["scene"] for row in doc["lines"]):
+        before[key] = recent[-3:]
+        recent.extend(by_scene.get(key, []))
+    review["preceding"] = before
     return review
+
+
+def apply_memory(doc, review, memory):
+    """Reuse spellings only where the current source supplies fresh evidence."""
+    stored = memory.get("terms", {})
+    conflicts = []
+    for term in review["candidates"]:
+        key = term["source"]
+        if key in stored:
+            term["approved"] = False
+            if term["translation"] != stored[key]["translation"]:
+                conflicts.append({"source": key, "translation": term["translation"]})
+    for key, term in stored.items():
+        evidence = [
+            r["id"]
+            for r in doc["lines"]
+            if key == r.get("speaker") or key in r["source"]
+        ]
+        if evidence:
+            review["candidates"].append(
+                {
+                    **term,
+                    "approved": True,
+                    "evidence_ids": evidence[:3],
+                    "project": True,
+                }
+            )
+    review["conflicts"] = conflicts
 
 
 def editor_context(review, scene_id, batch, neighbors):
@@ -133,6 +178,7 @@ def editor_context(review, scene_id, batch, neighbors):
         for s in review.get("scenes", [])
         if s["scene"] == scene_id and ids.intersection(s["evidence_ids"])
     ]
+    prior = review.get("preceding", {}).get(scene_id, [])
     cards = [
         {
             k: t.get(k)
@@ -146,9 +192,15 @@ def editor_context(review, scene_id, batch, neighbors):
             )
         }
         for t in review.get("candidates", [])
-        if t["approved"] and t["type"] == "character"
+        if t["approved"]
+        and t["type"] == "character"
+        and any(
+            t["source"] == r.get("speaker") or t["source"] in r["source"]
+            for r in [*batch, *neighbors]
+        )
     ]
     return {
+        "previous_scenes": prior[-3:],
         "characters": cards,
         "cast": review.get("cast", {}),
         "summaries": summaries,

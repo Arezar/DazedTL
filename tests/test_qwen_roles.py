@@ -120,6 +120,76 @@ class Roles(unittest.TestCase):
             len(json.loads((self.work / "translated.json").read_bytes())["lines"]), 5
         )
 
+    def test_project_glossary_and_history(self):
+        from scenario_txt import library
+
+        path = self.root.parent / "project.json"
+        prompts = []
+
+        def request(req):
+            messages = json.loads(req.content)["messages"]
+            packet = json.loads(messages[1]["content"])
+            prompts.append(packet)
+            if "терминолог" not in messages[0]["content"]:
+                return self.send(req)
+            reply = {
+                "terms": [
+                    {
+                        "type": "character",
+                        "source": "人",
+                        "translation": "Дана"
+                        if len(prompts) == 1 and not path.exists()
+                        else "Диана",
+                        "uncertainty": "low",
+                        "gender": "female",
+                        "evidence_ids": [3],
+                    }
+                ],
+                "scene": {"summary": "Утро", "evidence_ids": [3]},
+            }
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {"content": json.dumps(reply)},
+                        }
+                    ]
+                },
+            )
+
+        def chapter(root, folder):
+            prompts.clear()
+            with httpx.Client(transport=httpx.MockTransport(request)) as client:
+                pipeline.run(
+                    root,
+                    folder,
+                    client,
+                    qwen_only="qwen",
+                    auto=True,
+                    memory=library.memory(path, "Japanese", root),
+                )
+            library.finish(path, "Japanese", root, folder)
+
+        chapter(self.root, self.work)
+        other = self.root.parent / "next"
+        other.mkdir()
+        (other / "scene.txt").write_bytes(SCRIPT)
+        chapter(other, self.root.parent / "second")
+        self.assertEqual(prompts[0]["previous"]["人"], "Дана")
+        self.assertEqual(prompts[0]["previous_scenes"], ["Утро"])
+        for packet in prompts[1:]:
+            self.assertEqual(packet["context"]["previous_scenes"], ["Утро"])
+            self.assertEqual(packet["glossary"][0]["translation"], "Дана")
+        data = library.state(path)
+        view = library.summary(data, "Japanese")
+        self.assertEqual(view["terms"][0]["alternative"], "Диана")
+        self.assertEqual(view["terms"][0]["translation"], "Дана")
+        self.assertEqual(view["scenes"], 2)
+        self.assertEqual(library.summary(data, "English")["terms"], [])
+        self.assertEqual(library.memory(path, "Japanese", other)["history"], ["Утро"])
+
     def test_role_routing(self):
         from scenario_txt.routes import ROLES, resolve
 

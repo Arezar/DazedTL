@@ -332,6 +332,11 @@
 .scenario-text summary {
   cursor: pointer;
 }
+.txt-review-translation {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
 .scenario-proposal {
   max-height: 20vh;
   overflow: auto;

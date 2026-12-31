@@ -204,6 +204,7 @@ def run(
     qwen_port=47831,
     checker=None,
     checker_port=47831,
+    memory=None,
     routes=None,
     progress=lambda stage: None,
 ):
@@ -266,7 +267,7 @@ def run(
         key = _digest(
             [
                 [
-                    8,
+                    9,
                     editor_profile,
                     [
                         (name, r.url, r.model, r.json_mode)
@@ -274,7 +275,7 @@ def run(
                     ],
                 ]
                 if routes
-                else [7, editor_profile, qwen_only, checker, checker_port]
+                else [9, editor_profile, qwen_only, checker, checker_port]
                 if checker
                 else (2 if editor_profile == "standard" else [2, editor_profile]),
                 metadata,
@@ -287,6 +288,7 @@ def run(
                 editor,
                 editor_port,
                 auto,
+                *([memory] if memory and any(memory.values()) else []),
             ]
         )
         if not work.exists():
@@ -330,9 +332,12 @@ def run(
                 if structured
                 else _complete,
                 prompt=qwen.ANALYST if structured else None,
+                memory=memory,
             )
             if auto:
                 _select_terms(doc, draft)
+                if memory:
+                    context.apply_memory(doc, draft, memory)
             _save(path, {**draft, "reviewed": auto, "automatic": auto})
         review = _read(path)
         if review.get("reviewed") is not True:

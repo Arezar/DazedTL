@@ -494,6 +494,68 @@ class QwenWarning(TypedDict):
     reason: str
 
 
+class TxtRolesRequest(ProjectRequest):
+    roles: list[TxtRole]
+
+
+class TxtTermRequest(ProjectRequest):
+    source: str
+    translation: str
+    category: str
+    remove: bool
+
+
+class TxtTerm(TypedDict):
+    source: str
+    translation: str
+    category: str
+    note: str
+    alternative: str
+
+
+class TxtRun(TypedDict):
+    id: str
+    revision: int
+    folder: str
+    root: str
+    count: int
+
+
+class TxtProfile(TypedDict):
+    roles: list[TxtRole]
+    language: str
+    scenes: int
+    terms: list[TxtTerm]
+    runs: list[TxtRun]
+
+
+class TxtPageRequest(ProjectRequest):
+    run_id: str
+    flagged: bool
+    query: str
+    offset: int
+
+
+class TxtLine(QwenWarning):
+    speaker: str
+    file: str
+    previous: str
+    following: str
+
+
+class TxtPage(TypedDict):
+    rows: list[TxtLine]
+    count: int
+    size: int
+    revision: int
+
+
+class TxtRebuildRequest(ProjectRequest):
+    run_id: str
+    revision: int
+    changes: dict[str, str]
+
+
 class QwenStatus(TypedDict):
     state: str
     stage: str
@@ -1393,6 +1455,11 @@ METHODS: dict[str, Method] = {
     "project_lines_cancel": Method(ProjectRequest, LinesCancelled),
     "lines_task": Method(LinesTaskRequest, dict[str, object]),
     "manual_analyze_txt": Method(AnalyzeTxtRequest, TxtReview, refresh=False),
+    "manual_txt_profile": Method(ProjectRequest, TxtProfile, refresh=False),
+    "manual_txt_save_roles": Method(TxtRolesRequest, TxtProfile, refresh=False),
+    "manual_txt_term": Method(TxtTermRequest, TxtProfile, refresh=False),
+    "manual_txt_page": Method(TxtPageRequest, TxtPage, refresh=False),
+    "manual_txt_rebuild": Method(TxtRebuildRequest, TxtProfile, refresh=False),
     "manual_txt_probe": Method(TxtProbeRequest, TxtProbeResult, refresh=False),
     "manual_qwen_start": Method(QwenStartRequest, QwenStatus, refresh=False),
     "manual_qwen_status": Method(ProjectRequest, QwenStatus, refresh=False),

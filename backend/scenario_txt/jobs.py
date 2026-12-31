@@ -9,6 +9,7 @@ import httpx
 from dazedtl.settings import language_pair
 from dazedtl.translation.files import outside_game
 
+from . import library
 from .pipeline import _content, run
 from .routes import resolve, resolve_one
 
@@ -31,6 +32,7 @@ def idle():
 class TxtJobs:
     def __init__(self, app):
         self.app = app
+        self.library = library.Library(app)
         self.lock = threading.Lock()
         self.owner = None
         self.cancel = threading.Event()
@@ -107,6 +109,7 @@ class TxtJobs:
         ).parent
         if parent.resolve().is_relative_to(root.resolve()):
             raise ValueError("Choose an output folder outside the source.")
+        path = self.library.path(project_id)
         folder = parent / ("DazedTL-TXT-" + uuid4().hex)
         if not self.app.txt_analysis.acquire(blocking=False):
             raise ValueError("Another TXT job is running.")
@@ -120,7 +123,7 @@ class TxtJobs:
                 self.worker = threading.Thread(
                     target=self._work,
                     daemon=True,
-                    args=(root, folder, pair["source"], routes, vndb),
+                    args=(root, folder, pair["source"], routes, vndb, path),
                 )
                 self.worker.start()
                 return dict(self.info)
@@ -129,7 +132,7 @@ class TxtJobs:
             self.app.txt_analysis.release()
             raise
 
-    def _work(self, root, folder, language, routes, vndb):
+    def _work(self, root, folder, language, routes, vndb, path):
         def progress(stage):
             with self.lock:
                 if self.cancel.is_set() or self.app.closing:
@@ -151,11 +154,13 @@ class TxtJobs:
                     folder,
                     client,
                     source=language,
+                    memory=library.memory(path, language, root),
                     routes=routes,
                     auto=True,
                     vndb_file=Path(vndb) if vndb else None,
                     progress=progress,
                 )
+            library.finish(path, language, root, folder)
             warnings = json.loads((folder / "warnings.json").read_text("utf8"))
             summary = json.loads((folder / "run.json").read_text("utf8"))["summary"]
             result = {

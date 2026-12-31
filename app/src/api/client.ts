@@ -3,6 +3,9 @@ import { imagesApi } from "./images";
 import type {
   QwenStartRequest,
   TxtRole,
+  TxtTermRequest,
+  TxtPageRequest,
+  TxtRebuildRequest,
   AssistantReleaseForm,
   AssistantTaskKind,
   CompareChoice,
@@ -152,6 +155,14 @@ export const api = {
       request("project_translation_import", { project_id, path, sha256 }),
     diagnostics: (project_id: string, run_id: string, path: string) =>
       request("project_run_diagnostics", { project_id, run_id, path }),
+    txtProfile: (project_id: string) =>
+      request("manual_txt_profile", { project_id }),
+    txtSaveRoles: (project_id: string, roles: TxtRole[]) =>
+      request("manual_txt_save_roles", { project_id, roles }),
+    txtTerm: (args: TxtTermRequest) => request("manual_txt_term", args),
+    txtPage: (args: TxtPageRequest) => request("manual_txt_page", args),
+    txtRebuild: (args: TxtRebuildRequest) =>
+      request("manual_txt_rebuild", args),
     txtProbe: (config: TxtRole, revision: number) =>
       request("manual_txt_probe", { config, revision }),
     qwenStart: (args: QwenStartRequest) => request("manual_qwen_start", args),

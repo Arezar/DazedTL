@@ -141,6 +141,60 @@ class TranslationFileTests(unittest.TestCase):
         self.assertEqual((src / "scene.txt").read_bytes(), SCRIPT)
         self.assertEqual(jobs.status("other")["state"], "idle")
 
+        from scenario_txt.library import Library
+
+        library = Library(app)
+        profile = library.profile(self.identity)
+        self.assertEqual(len(profile["runs"]), 1)
+        self.assertEqual(profile["roles"], [])
+        saved = library.save_roles(
+            self.identity, [dict(roles[0], role="default", secret="test-key"), roles[2]]
+        )
+        self.assertEqual(saved["roles"][0]["secret"], "")
+        self.assertEqual(Library(app).profile(self.identity)["roles"], saved["roles"])
+        self.assertNotIn("test-key", library.path(self.identity).read_text("utf8"))
+        self.assertEqual(
+            library.term(self.identity, "港", "Порт", "location", False)["terms"][0][
+                "translation"
+            ],
+            "Порт",
+        )
+        listing = profile["runs"][0]
+        page = library.page(self.identity, listing["id"], False, "", 0)
+        check_response("manual_txt_page", page)
+        self.assertGreater(page["count"], 0)
+        row = page["rows"][0]
+
+        def rebuild(text):
+            return library.rebuild(
+                self.identity, listing["id"], listing["revision"], {row["id"]: text}
+            )
+
+        with self.assertRaises(ValueError):
+            rebuild("")
+        updated = rebuild("Причал")
+        current = updated["runs"][0]
+        self.assertNotEqual(current["folder"], listing["folder"])
+        self.assertTrue((Path(current["folder"]) / "restored/scene.txt").exists())
+        self.assertIn(
+            "Причал", (Path(current["folder"]) / "restored/scene.txt").read_text("utf8")
+        )
+        self.assertNotIn(
+            "Причал", (Path(listing["folder"]) / "restored/scene.txt").read_text("utf8")
+        )
+        with self.assertRaises(ValueError):
+            rebuild("Порт")
+        self.assertEqual(
+            library.page(self.identity, listing["id"], False, "Причал", 0)["count"], 1
+        )
+        (src / "scene.txt").write_bytes(SCRIPT + b"\r\n")
+        with self.assertRaises(ValueError):
+            library.rebuild(
+                self.identity, listing["id"], current["revision"], {row["id"]: "Гавань"}
+            )
+        (src / "scene.txt").write_bytes(SCRIPT)
+        self.assertEqual(library.profile(self.identity)["runs"][0], current)
+
         def stop_during_request(request):
             with self.assertRaises(ValueError):
                 start(self.root)

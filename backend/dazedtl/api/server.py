@@ -1355,6 +1355,26 @@ def routes(app):
         app.manual_analyze_txt,
         lambda value, _params: value,
     )
+    methods["manual_txt_profile"] = (
+        app.txt_jobs.library.profile,
+        lambda value, _params: value,
+    )
+    methods["manual_txt_save_roles"] = (
+        app.txt_jobs.library.save_roles,
+        lambda value, _params: value,
+    )
+    methods["manual_txt_term"] = (
+        app.txt_jobs.library.term,
+        lambda value, _params: value,
+    )
+    methods["manual_txt_page"] = (
+        app.txt_jobs.library.page,
+        lambda value, _params: value,
+    )
+    methods["manual_txt_rebuild"] = (
+        app.txt_jobs.library.rebuild,
+        lambda value, _params: value,
+    )
     methods["manual_txt_probe"] = (app.txt_jobs.probe, lambda value, _params: value)
     methods["manual_qwen_start"] = (app.txt_jobs.start, lambda value, _params: value)
     methods["manual_qwen_status"] = (app.txt_jobs.status, lambda value, _params: value)

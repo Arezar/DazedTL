@@ -4209,6 +4209,68 @@ export type QwenWarning = {
   reason: string;
 };
 
+export type TxtRolesRequest = ProjectRequest & {
+  roles: TxtRole[];
+};
+
+export type TxtTermRequest = ProjectRequest & {
+  source: string;
+  translation: string;
+  category: string;
+  remove: boolean;
+};
+
+export type TxtTerm = {
+  source: string;
+  translation: string;
+  category: string;
+  note: string;
+  alternative: string;
+};
+
+export type TxtRun = {
+  id: string;
+  revision: number;
+  folder: string;
+  root: string;
+  count: number;
+};
+
+export type TxtProfile = {
+  roles: TxtRole[];
+  language: string;
+  scenes: number;
+  terms: TxtTerm[];
+  runs: TxtRun[];
+};
+
+export type TxtPageRequest = ProjectRequest & {
+  run_id: string;
+  flagged: boolean;
+  query: string;
+  offset: number;
+};
+
+export type TxtLine = QwenWarning & {
+  speaker: string;
+  file: string;
+  previous: string;
+  following: string;
+};
+
+export type TxtPage = {
+  rows: TxtLine[];
+  count: number;
+  size: number;
+  revision: number;
+};
+
+export type TxtRebuildRequest = ProjectRequest & {
+  run_id: string;
+  revision: number;
+  changes: Record<string, string>;
+};
+
 export type QwenStatus = {
   state: string;
   stage: string;
@@ -5137,6 +5199,11 @@ export type RpcContract = {
   project_lines_cancel: { request: ProjectRequest; response: LinesCancelled };
   lines_task: { request: LinesTaskRequest; response: Record<string, unknown> };
   manual_analyze_txt: { request: AnalyzeTxtRequest; response: TxtReview };
+  manual_txt_profile: { request: ProjectRequest; response: TxtProfile };
+  manual_txt_save_roles: { request: TxtRolesRequest; response: TxtProfile };
+  manual_txt_term: { request: TxtTermRequest; response: TxtProfile };
+  manual_txt_page: { request: TxtPageRequest; response: TxtPage };
+  manual_txt_rebuild: { request: TxtRebuildRequest; response: TxtProfile };
   manual_txt_probe: { request: TxtProbeRequest; response: TxtProbeResult };
   manual_qwen_start: { request: QwenStartRequest; response: QwenStatus };
   manual_qwen_status: { request: ProjectRequest; response: QwenStatus };
