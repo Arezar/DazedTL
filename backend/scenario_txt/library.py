@@ -162,8 +162,15 @@ class Library:
         return path, state(path), name
 
     def profile(self, project_id):
-        _, data, name = self.current(project_id)
-        return summary(data, name)
+        path, data, name = self.current(project_id)
+        view = summary(data, name)
+        pointer = path.with_name("last-vndb.json")
+        if pointer.is_file():
+            last = _read(pointer)
+            saved = Path(last["path"])
+            if saved.parent == path.parent and saved.is_file():
+                view["vndb"] = last
+        return view
 
     def save_roles(self, project_id, roles):
         path, data, name = self.current(project_id, write=True)
@@ -185,6 +192,8 @@ class Library:
                     "connection_id": r["connection_id"],
                     "model": r["model"].strip(),
                     "json_mode": r["json_mode"],
+                    "input_rate": r.get("input_rate", ""),
+                    "output_rate": r.get("output_rate", ""),
                     "endpoint": endpoint,
                     "secret": "",
                 }

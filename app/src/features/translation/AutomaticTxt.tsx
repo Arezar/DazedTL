@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { destination as address, local, roles, RoleFields } from "./TxtRoles";
+import { TxtPlanning, Comparison, Usage } from "./TxtPlanning";
 import { ReviewLibrary, ProjectGlossary } from "./TxtLibrary";
 import type {
+  TxtVndb,
   TxtProfile,
   Settings,
   TxtRole,
@@ -26,6 +28,8 @@ export function AutomaticTxt({
   const { report } = action;
   const [job, setJob] = useState<QwenStatus>();
   const [source, setSource] = useState("");
+  const [lastVndb, setLastVndb] = useState<TxtVndb>();
+  const [novel, setNovel] = useState("");
   const [vndb, setVndb] = useState("");
   const [settings, setSettings] = useState<Settings>();
   const [profile, setProfile] = useState<TxtProfile>();
@@ -45,6 +49,7 @@ export function AutomaticTxt({
       approve(false);
       const next = await api.translation.txtProfile(projectId);
       const connections = await api.settings();
+      setLastVndb(next.vndb);
       if (!settings && next.roles.length) {
         setBase(next.roles.find((r) => r.role === "default") ?? local);
         setOverrides(
@@ -107,7 +112,10 @@ export function AutomaticTxt({
             onClick={() =>
               void action.run(async () => {
                 const folder = await window.dazedtl.chooseFolder();
-                if (folder) setSource(folder);
+                if (folder) {
+                  approve(false);
+                  setSource(folder);
+                }
               })
             }
           >
@@ -115,23 +123,77 @@ export function AutomaticTxt({
           </Button>
         </ActionRow>
         <ActionRow
-          title="Character references"
-          description={vndb || "Optional local VNDB export"}
+          title="Персонажи из VNDB"
+          description="На api.vndb.org отправляется только ID новеллы. Список без спойлеров сохранится в проекте."
+        >
+          <input
+            aria-label="Ссылка или ID VNDB"
+            placeholder="https://vndb.org/v…/chars"
+            disabled={blocked}
+            value={novel}
+            onChange={(e) => setNovel(e.target.value)}
+          />
+          <Button
+            disabled={blocked || !novel.trim()}
+            onClick={() =>
+              void action.run(async () => {
+                const info = await api.translation.txtVndb(
+                  projectId,
+                  novel.trim(),
+                );
+                setVndb(info.path);
+                setNovel(info.novel);
+                setLastVndb(info);
+                approve(false);
+              }, "Список VNDB подключён. Нажми «Рассчитать», чтобы увидеть совпадения.")
+            }
+          >
+            Загрузить из VNDB
+          </Button>
+        </ActionRow>
+        <ActionRow
+          title="Справочник персонажей"
+          description={
+            vndb && lastVndb?.path === vndb
+              ? lastVndb.novel + " · карточек: " + lastVndb.count
+              : vndb || "Можно использовать локальный JSON"
+          }
         >
           <Button
             disabled={blocked}
             onClick={() =>
               void action.run(async () => {
                 const file = await window.dazedtl.chooseTranslationFile();
-                if (file) setVndb(file);
+                if (file) {
+                  approve(false);
+                  setVndb(file);
+                }
               })
             }
           >
-            Choose JSON…
+            Выбрать JSON…
           </Button>
+          {lastVndb && !vndb && (
+            <Button
+              disabled={blocked}
+              onClick={() => {
+                setVndb(lastVndb.path);
+                setNovel(lastVndb.novel);
+                approve(false);
+              }}
+            >
+              Подключить {lastVndb.novel}
+            </Button>
+          )}
           {vndb && (
-            <Button disabled={blocked} onClick={() => setVndb("")}>
-              Clear
+            <Button
+              disabled={blocked}
+              onClick={() => {
+                approve(false);
+                setVndb("");
+              }}
+            >
+              Отключить
             </Button>
           )}
         </ActionRow>
@@ -235,12 +297,24 @@ export function AutomaticTxt({
             </ActionRow>
           </ActionList>
           {action.notice && <p role="status">{action.notice}</p>}
+          <TxtPlanning
+            projectId={projectId}
+            settings={settings}
+            source={source}
+            selected={selected}
+            vndb={vndb}
+            blocked={blocked}
+            started={(next) => {
+              approve(false);
+              setJob(next);
+            }}
+          />
           {custom && (
             <Notice tone="warning">
               <p>
                 Extracted lines, project glossary, earlier scene summaries,
-                character references and drafts may be sent to these APIs. No
-                cost estimate is available.
+                character references and drafts may be sent to these APIs. Rates
+                can change.
               </p>
               {selected.map((v, i) => (
                 <div key={v.role}>
@@ -322,6 +396,10 @@ export function AutomaticTxt({
         <p>
           {job.stage} · {job.requests} requests · <code>{job.folder}</code>
         </p>
+      )}
+      {job?.usage && <Usage key={job.folder} items={job.usage} />}
+      {job?.comparison && (
+        <Comparison key={job.folder} report={job.comparison} />
       )}
       {profile && (
         <ReviewLibrary

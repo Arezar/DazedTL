@@ -2,16 +2,20 @@
 
 import json
 import threading
+from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
 import httpx
 from dazedtl.settings import language_pair
+from dazedtl.system import write_json
 from dazedtl.translation.files import outside_game
 
-from . import library
+from . import library, scenes
+from . import vndb as catalog
+from .expenses import Meter, prices
 from .pipeline import _content, run
-from .routes import resolve, resolve_one
+from .routes import ROLES, resolve, resolve_one
 
 
 class Stopped(Exception):
@@ -77,10 +81,104 @@ class TxtJobs:
             pass
         raise ValueError("Expected a complete JSON reply. Check model and JSON mode.")
 
-    def start(self, project_id, source, destination, roles, revision, vndb, confirmed):
+    def import_vndb(self, project_id, novel):
+        with self.app.backend.lock:
+            if not self.app.translation.settings.adapter.allow_providers:
+                raise ValueError("VNDB is unavailable in offline mode.")
+            path = self.library.path(project_id)
+        try:
+            with httpx.Client(
+                timeout=40, trust_env=False, follow_redirects=False
+            ) as client:
+                data = catalog.fetch(client, novel.strip())
+        except httpx.HTTPStatusError as exc:
+            raise ValueError(
+                f"VNDB returned HTTP {exc.response.status_code}."
+            ) from None
+        except httpx.HTTPError:
+            raise ValueError("Could not reach VNDB.") from None
+        if not data["characters"]:
+            raise ValueError("No spoiler-free character entries found for this VN.")
+        target = path.with_name(f"vndb-{data['vn']}-{uuid4().hex}.json")
+        write_json(target, data)
+        info = {
+            "path": str(target),
+            "novel": data["vn"],
+            "count": len(data["characters"]),
+        }
+        write_json(path.with_name("last-vndb.json"), info)
+        return info
+
+    @staticmethod
+    def _inputs(source, vndb):
+        root = Path(source)
+        if not root.is_absolute() or not root.is_dir():
+            raise ValueError("Choose the input folder.")
+        if vndb and (
+            not Path(vndb).is_absolute()
+            or Path(vndb).suffix.lower() != ".json"
+            or not Path(vndb).is_file()
+        ):
+            raise ValueError("Choose a local VNDB JSON file.")
+        return root
+
+    def estimate(self, project_id, source, roles, revision, vndb):
+        root = self._inputs(source, vndb)
+        with self.app.backend.lock:
+            path, _, language = self.library.current(project_id)
+            if language not in ("Japanese", "English") or [
+                r["role"] for r in roles
+            ] != list(ROLES):
+                raise ValueError(
+                    "Choose Japanese or English and configure the five roles."
+                )
+            meters = {
+                r["role"]: Meter(
+                    r["role"],
+                    r["model"],
+                    prices(self.app.translation.settings, r, revision),
+                )
+                for r in roles
+            }
+        return scenes.estimate(
+            root, language, path, Path(vndb) if vndb else None, meters
+        )
+
+    def start(
+        self,
+        project_id,
+        source,
+        destination,
+        roles,
+        revision,
+        vndb,
+        confirmed,
+        scene="",
+        signature="",
+    ):
         if confirmed is not True or self.app.closing:
             raise ValueError("Confirm translation first.")
-        routes = resolve(self.app.translation.settings, roles, revision)
+        settings = self.app.translation.settings
+        if scene:
+            if (
+                not 2 <= len(roles) <= 4
+                or not signature
+                or any(r["role"] != "translator" for r in roles)
+            ):
+                raise ValueError("Select one scene and two to four translation models.")
+            configs = dict(zip("ABCD"[: len(roles)], roles, strict=True))
+            routes = {k: resolve_one(settings, r, revision) for k, r in configs.items()}
+            if len({(r.url, r.model) for r in routes.values()}) != len(routes):
+                raise ValueError("Choose distinct models or API addresses.")
+        else:
+            routes = resolve(settings, roles, revision)
+            configs = {r["role"]: r for r in roles}
+        routes = {
+            k: replace(
+                r, meter=Meter(k, r.model, prices(settings, configs[k], revision))
+            )
+            for k, r in routes.items()
+        }
         project = self.app.manual._project(project_id)
         self.app.translation.idle(project_id)
         pair = language_pair.pair(self.app.translation.settings, project.root)
@@ -88,19 +186,9 @@ class TxtJobs:
             raise ValueError(
                 "Choose Japanese or English into Russian in Options first."
             )
-        root = Path(source)
-        if (
-            not root.is_absolute()
-            or not root.is_dir()
-            or not Path(destination).is_absolute()
-        ):
-            raise ValueError("Choose the input and output folders.")
-        if vndb and (
-            not Path(vndb).is_absolute()
-            or Path(vndb).suffix.lower() != ".json"
-            or not Path(vndb).is_file()
-        ):
-            raise ValueError("Choose a local VNDB JSON file.")
+        root = self._inputs(source, vndb)
+        if not Path(destination).is_absolute():
+            raise ValueError("Choose the output folder.")
         parent = outside_game(
             str(Path(destination) / "result.json"),
             project.root,
@@ -110,7 +198,9 @@ class TxtJobs:
         if parent.resolve().is_relative_to(root.resolve()):
             raise ValueError("Choose an output folder outside the source.")
         path = self.library.path(project_id)
-        folder = parent / ("DazedTL-TXT-" + uuid4().hex)
+        folder = parent / (
+            ("DazedTL-Compare-" if scene else "DazedTL-TXT-") + uuid4().hex
+        )
         if not self.app.txt_analysis.acquire(blocking=False):
             raise ValueError("Another TXT job is running.")
         try:
@@ -123,7 +213,16 @@ class TxtJobs:
                 self.worker = threading.Thread(
                     target=self._work,
                     daemon=True,
-                    args=(root, folder, pair["source"], routes, vndb, path),
+                    args=(
+                        root,
+                        folder,
+                        pair["source"],
+                        routes,
+                        vndb,
+                        path,
+                        scene,
+                        signature,
+                    ),
                 )
                 self.worker.start()
                 return dict(self.info)
@@ -132,11 +231,15 @@ class TxtJobs:
             self.app.txt_analysis.release()
             raise
 
-    def _work(self, root, folder, language, routes, vndb, path):
+    def _work(self, root, folder, language, routes, vndb, path, scene, signature):
+        def usage():
+            return [r.meter.summary() for r in routes.values() if r.meter]
+
         def progress(stage):
             with self.lock:
                 if self.cancel.is_set() or self.app.closing:
                     raise Stopped
+                self.info["usage"] = usage()
                 if isinstance(stage, str):
                     self.info["stage"] = stage
                 else:
@@ -149,26 +252,47 @@ class TxtJobs:
                 follow_redirects=False,
                 event_hooks={"request": [progress]},
             ) as client:
-                run(
-                    root,
-                    folder,
-                    client,
-                    source=language,
-                    memory=library.memory(path, language, root),
-                    routes=routes,
-                    auto=True,
-                    vndb_file=Path(vndb) if vndb else None,
-                    progress=progress,
-                )
-            library.finish(path, language, root, folder)
-            warnings = json.loads((folder / "warnings.json").read_text("utf8"))
-            summary = json.loads((folder / "run.json").read_text("utf8"))["summary"]
-            result = {
-                "state": "done",
-                "stage": f"Complete · {summary['lines']} lines · {summary['skipped']} skipped files",
-                "count": len(warnings),
-                "warnings": warnings[:30],
-            }
+                if scene:
+                    report = scenes.compare(
+                        root,
+                        language,
+                        path,
+                        Path(vndb) if vndb else None,
+                        folder,
+                        client,
+                        routes,
+                        scene,
+                        signature,
+                        progress,
+                    )
+                    successful = sum(not m["error"] for m in report["models"])
+                    result = {
+                        "state": "done" if successful else "failed",
+                        "stage": f"Comparison · {successful} of {len(routes)} succeeded",
+                        "comparison": report,
+                    }
+                else:
+                    run(
+                        root,
+                        folder,
+                        client,
+                        source=language,
+                        memory=library.memory(path, language, root),
+                        routes=routes,
+                        auto=True,
+                        vndb_file=Path(vndb) if vndb else None,
+                        progress=progress,
+                    )
+            if not scene:
+                library.finish(path, language, root, folder)
+                warnings = json.loads((folder / "warnings.json").read_text("utf8"))
+                summary = json.loads((folder / "run.json").read_text("utf8"))["summary"]
+                result = {
+                    "state": "done",
+                    "stage": f"Complete · {summary['lines']} lines · {summary['skipped']} skipped files",
+                    "count": len(warnings),
+                    "warnings": warnings[:30],
+                }
         except Stopped:
             result = {"state": "stopped", "stage": "Stopped"}
         except httpx.HTTPStatusError as exc:
@@ -186,6 +310,12 @@ class TxtJobs:
                 "state": "failed",
                 "stage": f"{type(exc).__name__}: {str(exc)[:300]}",
             }
+        result["usage"] = usage()
+        try:
+            if folder.is_dir():
+                write_json(folder / "usage.json", result["usage"])
+        except OSError:
+            result["stage"] += " · Could not save usage.json"
         with self.lock:
             if result["state"] == "failed":
                 result["stage"] = self.info["stage"] + " · " + result["stage"]

@@ -2,6 +2,7 @@ import { request } from "./transport";
 import { imagesApi } from "./images";
 import type {
   QwenStartRequest,
+  TxtEstimateRequest,
   TxtRole,
   TxtTermRequest,
   TxtPageRequest,
@@ -163,6 +164,10 @@ export const api = {
     txtPage: (args: TxtPageRequest) => request("manual_txt_page", args),
     txtRebuild: (args: TxtRebuildRequest) =>
       request("manual_txt_rebuild", args),
+    txtVndb: (project_id: string, novel: string) =>
+      request("manual_txt_vndb", { project_id, novel }),
+    txtEstimate: (args: TxtEstimateRequest) =>
+      request("manual_txt_estimate", args),
     txtProbe: (config: TxtRole, revision: number) =>
       request("manual_txt_probe", { config, revision }),
     qwenStart: (args: QwenStartRequest) => request("manual_qwen_start", args),

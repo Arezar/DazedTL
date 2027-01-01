@@ -459,6 +459,8 @@ class AnalyzeTxtRequest(TypedDict):
 
 
 class TxtRole(TypedDict):
+    input_rate: NotRequired[str]
+    output_rate: NotRequired[str]
     role: str
     connection_id: str
     endpoint: str
@@ -476,7 +478,80 @@ class TxtProbeResult(TypedDict):
     message: str
 
 
+class TxtVndbRequest(ProjectRequest):
+    novel: str
+
+
+class TxtVndb(TypedDict):
+    novel: str
+    path: str
+    count: int
+
+
+class TxtUsage(TypedDict):
+    role: str
+    model: str
+    incoming: int
+    outgoing: int
+    requests: int
+    estimated: int
+    input_rate: float | None
+    output_rate: float | None
+    cost: float | None
+
+
+class TxtScene(TypedDict):
+    file: str
+    signature: str
+    lines: int
+    incoming: int
+    outgoing: int
+
+
+class TxtSpeaker(TypedDict):
+    speaker: str
+    name: str
+    lines: int
+
+
+class TxtEstimate(TypedDict):
+    scenes: list[TxtScene]
+    speakers: list[TxtSpeaker]
+    skipped: int
+    usage: list[TxtUsage]
+
+
+class TxtEstimateRequest(ProjectRequest):
+    roles: list[TxtRole]
+    revision: int
+    source: str
+    vndb: str
+
+
+class TxtCandidate(TypedDict):
+    model: str
+    label: str
+    error: str
+    seconds: float
+    flagged: int
+
+
+class TxtComparisonRow(TypedDict):
+    speaker: str
+    source: str
+    translations: list[str]
+    flags: list[str]
+
+
+class TxtComparison(TypedDict):
+    file: str
+    models: list[TxtCandidate]
+    rows: list[TxtComparisonRow]
+
+
 class QwenStartRequest(TypedDict):
+    scene: NotRequired[str]
+    signature: NotRequired[str]
     project_id: str
     source: str
     destination: str
@@ -522,6 +597,7 @@ class TxtRun(TypedDict):
 
 
 class TxtProfile(TypedDict):
+    vndb: NotRequired[TxtVndb]
     roles: list[TxtRole]
     language: str
     scenes: int
@@ -557,6 +633,8 @@ class TxtRebuildRequest(ProjectRequest):
 
 
 class QwenStatus(TypedDict):
+    usage: NotRequired[list[TxtUsage]]
+    comparison: NotRequired[TxtComparison]
     state: str
     stage: str
     folder: str
@@ -1460,6 +1538,8 @@ METHODS: dict[str, Method] = {
     "manual_txt_term": Method(TxtTermRequest, TxtProfile, refresh=False),
     "manual_txt_page": Method(TxtPageRequest, TxtPage, refresh=False),
     "manual_txt_rebuild": Method(TxtRebuildRequest, TxtProfile, refresh=False),
+    "manual_txt_vndb": Method(TxtVndbRequest, TxtVndb, refresh=False),
+    "manual_txt_estimate": Method(TxtEstimateRequest, TxtEstimate, refresh=False),
     "manual_txt_probe": Method(TxtProbeRequest, TxtProbeResult, refresh=False),
     "manual_qwen_start": Method(QwenStartRequest, QwenStatus, refresh=False),
     "manual_qwen_status": Method(ProjectRequest, QwenStatus, refresh=False),

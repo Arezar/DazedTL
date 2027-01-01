@@ -215,7 +215,8 @@ def run(
         single = routes["translator"]
         address = httpx.URL(single.url)
         if (
-            all(route == single for route in routes.values())
+            single.meter is None
+            and all(route == single for route in routes.values())
             and single.json_mode
             and single.model == DEFAULT_MODEL
             and "Authorization" not in single.headers

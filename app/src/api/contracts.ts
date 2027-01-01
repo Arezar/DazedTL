@@ -4174,6 +4174,8 @@ export type AnalyzeTxtRequest = {
 };
 
 export type TxtRole = {
+  input_rate?: string;
+  output_rate?: string;
   role: string;
   connection_id: string;
   endpoint: string;
@@ -4191,7 +4193,80 @@ export type TxtProbeResult = {
   message: string;
 };
 
+export type TxtVndbRequest = ProjectRequest & {
+  novel: string;
+};
+
+export type TxtVndb = {
+  novel: string;
+  path: string;
+  count: number;
+};
+
+export type TxtUsage = {
+  role: string;
+  model: string;
+  incoming: number;
+  outgoing: number;
+  requests: number;
+  estimated: number;
+  input_rate: number | null;
+  output_rate: number | null;
+  cost: number | null;
+};
+
+export type TxtScene = {
+  file: string;
+  signature: string;
+  lines: number;
+  incoming: number;
+  outgoing: number;
+};
+
+export type TxtSpeaker = {
+  speaker: string;
+  name: string;
+  lines: number;
+};
+
+export type TxtEstimate = {
+  scenes: TxtScene[];
+  speakers: TxtSpeaker[];
+  skipped: number;
+  usage: TxtUsage[];
+};
+
+export type TxtEstimateRequest = ProjectRequest & {
+  roles: TxtRole[];
+  revision: number;
+  source: string;
+  vndb: string;
+};
+
+export type TxtCandidate = {
+  model: string;
+  label: string;
+  error: string;
+  seconds: number;
+  flagged: number;
+};
+
+export type TxtComparisonRow = {
+  speaker: string;
+  source: string;
+  translations: string[];
+  flags: string[];
+};
+
+export type TxtComparison = {
+  file: string;
+  models: TxtCandidate[];
+  rows: TxtComparisonRow[];
+};
+
 export type QwenStartRequest = {
+  scene?: string;
+  signature?: string;
   project_id: string;
   source: string;
   destination: string;
@@ -4237,6 +4312,7 @@ export type TxtRun = {
 };
 
 export type TxtProfile = {
+  vndb?: TxtVndb;
   roles: TxtRole[];
   language: string;
   scenes: number;
@@ -4272,6 +4348,8 @@ export type TxtRebuildRequest = ProjectRequest & {
 };
 
 export type QwenStatus = {
+  usage?: TxtUsage[];
+  comparison?: TxtComparison;
   state: string;
   stage: string;
   folder: string;
@@ -5204,6 +5282,8 @@ export type RpcContract = {
   manual_txt_term: { request: TxtTermRequest; response: TxtProfile };
   manual_txt_page: { request: TxtPageRequest; response: TxtPage };
   manual_txt_rebuild: { request: TxtRebuildRequest; response: TxtProfile };
+  manual_txt_vndb: { request: TxtVndbRequest; response: TxtVndb };
+  manual_txt_estimate: { request: TxtEstimateRequest; response: TxtEstimate };
   manual_txt_probe: { request: TxtProbeRequest; response: TxtProbeResult };
   manual_qwen_start: { request: QwenStartRequest; response: QwenStatus };
   manual_qwen_status: { request: ProjectRequest; response: QwenStatus };

@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 import httpx
 from dazedtl.settings import providers
 
+from .expenses import Meter
+
 DEFAULT_MODEL = "qwen4-35b-a3b-ud-iq4_xs"
 ROLES = ("analyst", "translator", "editor", "checker", "arbiter")
 
@@ -17,6 +19,7 @@ class Route:
     json_mode: bool
     headers: dict = field(repr=False)
     local: bool
+    meter: Meter | None = field(default=None, repr=False, compare=False)
 
     def request(self, client, body):
         payload = {**body, "model": self.model}
@@ -33,6 +36,8 @@ class Route:
         response = client.post(
             self.url, headers=self.headers, json=payload, follow_redirects=False
         )
+        if self.meter is not None:
+            self.meter.record(payload, response)
         response.raise_for_status()
         secret = self.headers.get("Authorization", "").removeprefix("Bearer ")
         if secret and secret in response.text:

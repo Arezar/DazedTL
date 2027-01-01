@@ -21,6 +21,8 @@ export const local: TxtRole = {
   secret: "",
   model: "qwen4-35b-a3b-ud-iq4_xs",
   json_mode: true,
+  input_rate: "",
+  output_rate: "",
 };
 
 export function destination(value: TxtRole, settings?: Settings) {
@@ -81,6 +83,8 @@ export function RoleFields({
                 secret: "",
                 endpoint: c ? "" : local.endpoint,
                 model: c?.model || local.model,
+                input_rate: "",
+                output_rate: "",
               });
             }}
           >
@@ -105,7 +109,12 @@ export function RoleFields({
                 disabled={blocked}
                 value={value.endpoint}
                 onChange={(e) =>
-                  update({ endpoint: e.target.value, secret: "" })
+                  update({
+                    endpoint: e.target.value,
+                    secret: "",
+                    input_rate: "",
+                    output_rate: "",
+                  })
                 }
               />
             </ActionRow>
@@ -132,13 +141,42 @@ export function RoleFields({
             disabled={blocked}
             value={value.model}
             list={"txt-models-" + value.role}
-            onChange={(e) => update({ model: e.target.value })}
+            onChange={(e) =>
+              update({ model: e.target.value, input_rate: "", output_rate: "" })
+            }
           />
           <datalist id={"txt-models-" + value.role}>
             {selected?.models.map((model) => (
               <option key={model} value={model} />
             ))}
           </datalist>
+        </ActionRow>
+        <ActionRow
+          title="Тарифы в USD за 1 млн токенов"
+          description="Вход / выход. Пусто — тариф из настроек, если доступен. Для бесплатной модели укажи 0 и 0."
+        >
+          <input
+            type="number"
+            step="any"
+            min={0}
+            aria-label={title + " · вход"}
+            placeholder="Вход"
+            className="txt-rate"
+            value={value.input_rate ?? ""}
+            disabled={blocked}
+            onChange={(e) => update({ input_rate: e.target.value })}
+          />
+          <input
+            type="number"
+            step="any"
+            min={0}
+            aria-label={title + " · выход"}
+            placeholder="Выход"
+            className="txt-rate"
+            value={value.output_rate ?? ""}
+            disabled={blocked}
+            onChange={(e) => update({ output_rate: e.target.value })}
+          />
         </ActionRow>
         <ActionRow
           label={

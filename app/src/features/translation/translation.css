@@ -332,6 +332,32 @@
 .scenario-text summary {
   cursor: pointer;
 }
+.txt-rate {
+  width: 7em;
+}
+.txt-scene-picker {
+  width: 100%;
+}
+.txt-scroll {
+  overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.txt-grid {
+  border-collapse: collapse;
+  width: 100%;
+}
+.txt-grid th,
+.txt-grid td {
+  padding: var(--space-2);
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 1px solid currentColor;
+}
+.txt-samples td {
+  min-width: 13em;
+  white-space: pre-wrap;
+}
 .txt-review-translation {
   box-sizing: border-box;
   width: 100%;

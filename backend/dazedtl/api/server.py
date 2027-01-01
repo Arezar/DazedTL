@@ -57,7 +57,15 @@ from dazedtl.api import views
 # other request, the project helper's included, runs one at a time behind the
 # lock that every snapshot needs, so work that takes seconds on a big game
 # starts an operation worker instead of running inside its request.
-CONCURRENT = frozenset({"images_preview", "manual_analyze_txt", "manual_txt_probe"})
+CONCURRENT = frozenset(
+    {
+        "images_preview",
+        "manual_analyze_txt",
+        "manual_txt_probe",
+        "manual_txt_vndb",
+        "manual_txt_estimate",
+    }
+)
 PREVIEW_WORKERS = 4
 # Every other request waits behind the one running, so one this slow already
 # leaves the interface without answers.
@@ -1373,6 +1381,14 @@ def routes(app):
     )
     methods["manual_txt_rebuild"] = (
         app.txt_jobs.library.rebuild,
+        lambda value, _params: value,
+    )
+    methods["manual_txt_vndb"] = (
+        app.txt_jobs.import_vndb,
+        lambda value, _params: value,
+    )
+    methods["manual_txt_estimate"] = (
+        app.txt_jobs.estimate,
         lambda value, _params: value,
     )
     methods["manual_txt_probe"] = (app.txt_jobs.probe, lambda value, _params: value)
