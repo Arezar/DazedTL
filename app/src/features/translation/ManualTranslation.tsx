@@ -217,18 +217,18 @@ function Workspace({
     : state.active
       ? t("Wait for the current work to finish.")
       : resumable
-        ? "Resume the run first, so its lines aren't sent twice."
+        ? t("Resume the run first, so its lines aren't sent twice.")
         : unsure
-          ? "Settle the run from its strip in Lines first."
+          ? t("Settle the run from its strip in Lines first.")
           : contextDraft;
   const estimate = (
     <ActionControl
-      label={run ? "Estimate again" : "Estimate cost"}
+      label={run ? t("Estimate again") : t("Estimate cost")}
       variant={estimateNext ? "primary" : "default"}
       disabled={disabled || !!estimateBlocked}
       disabledReason={estimateBlocked}
       pending={action.busy && action.key === "estimate"}
-      pendingText="Estimating…"
+      pendingText={t("Estimating…")}
       error={action.key === "estimate" ? action.error : ""}
       feedbackKey="estimate"
       job={preparing}
@@ -247,11 +247,11 @@ function Workspace({
   );
   const exportControl = (
     <ActionControl
-      label="Export translations…"
+      label={t("Export translations…")}
       variant={finished ? "primary" : "default"}
       disabled={action.busy || !loaded}
       pending={action.busy && action.key === "export"}
-      pendingText="Exporting…"
+      pendingText={t("Exporting…")}
       error={action.key === "export" ? action.error : ""}
       notice={action.key === "export" ? action.notice : ""}
       onClick={async () => {
@@ -267,14 +267,16 @@ function Workspace({
   // An example file for the user's own extractor to follow.
   const format = (
     <ActionRow
-      title="File format"
-      description="JSON or CSV, one line per message. The example shows every field your extractor can write."
+      title={t("File format")}
+      description={t(
+        "JSON or CSV, one line per message. The example shows every field your extractor can write.",
+      )}
     >
       <ActionControl
-        label="Save example…"
+        label={t("Save example…")}
         disabled={action.busy}
         pending={action.busy && action.key === "example"}
-        pendingText="Saving…"
+        pendingText={t("Saving…")}
         error={action.key === "example" ? action.error : ""}
         notice={action.key === "example" ? action.notice : ""}
         onClick={async () => {
@@ -439,14 +441,14 @@ function Workspace({
                   settings={settings}
                   agent={false}
                 />
-                <CheckGroup id="manual-scope" label="Translate" stacked>
+                <CheckGroup id="manual-scope" label={t("Translate")} stacked>
                   <BaseGlossaryField options={options} edit={edit} />
                 </CheckGroup>
                 {/* The game's own GameUpdate, which no assistant installs:
                     ticking it changes the game at once, outside the draft. */}
                 <CheckGroup
                   id="manual-tools"
-                  label="Install in the game"
+                  label={t("Install in the game")}
                   stacked
                 >
                   <GameUpdateField
@@ -479,7 +481,7 @@ function Workspace({
                     disabled={action.busy}
                     onClick={() => action.run(draft.discard)}
                   >
-                    Discard draft
+                    {t("Discard draft")}
                   </Button>
                   <Button
                     title={`Save project options (${shortcutLabel.save})`}
@@ -487,7 +489,7 @@ function Workspace({
                     disabled={action.busy}
                     onClick={saveOptions}
                   >
-                    Save project options
+                    {t("Save project options")}
                   </Button>
                 </>
               )}

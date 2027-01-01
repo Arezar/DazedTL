@@ -218,18 +218,28 @@ export function RoleFields({
               })
             }
           >
-            {t("Test API")}
+            {t("Check model")}
           </Button>
         </ActionRow>
       </ActionList>
       {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
+      {selected &&
+        (selected.check.status === "verified" ||
+          selected.check.status === "reachable") && (
+          <p className="muted">
+            {t("Last connection check")} ·{" "}
+            {selected.check.status === "verified"
+              ? t("Authentication verified")
+              : t("Server reachable")}
+          </p>
+        )}
       {!action.error && (
         <p className="muted" role="status">
           {action.busy
             ? t("Checking API…")
             : passed && passed.revision === settings.revision
-              ? t(passed.message)
-              : t("API not checked")}
+              ? t("Model returned valid JSON") + " · " + value.model
+              : t("Model not checked in this session")}
         </p>
       )}
     </>

@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { messageOf } from "../../api/errors";
@@ -38,8 +39,9 @@ function PriceCheck({
   if (!info.value || info.value.priced) return null;
   return (
     <CompareFlag status="warning">
-      No price for this model, so it can’t be estimated. Set its rates in
-      Settings first.
+      {t(
+        "No price for this model, so it can’t be estimated. Set its rates in Settings first.",
+      )}
     </CompareFlag>
   );
 }
@@ -127,7 +129,7 @@ export function AddModels({
         (full && rows.some((model) => !isSelected(model) && !added(model))
           ? " · uncheck one to choose another"
           : "");
-  const title = mode === "many" ? "Add models" : "Choose a model";
+  const title = mode === "many" ? t("Add models") : t("Choose a model");
   return (
     <Modal
       label={title}
@@ -139,20 +141,22 @@ export function AddModels({
       {!settings.value ? (
         <DialogBody>
           <p className="muted" role="status">
-            {settings.error ? messageOf(settings.error) : "Loading models…"}
+            {settings.error ? messageOf(settings.error) : t("Loading models…")}
           </p>
         </DialogBody>
       ) : !connection ? (
         <DialogBody>
           <p className="muted">
-            No connection is set up yet. Add one in Settings, API connections.
+            {t(
+              "No connection is set up yet. Add one in Settings, API connections.",
+            )}
           </p>
         </DialogBody>
       ) : (
         <>
           <div className="compare-models-search">
             <select
-              aria-label="Connection"
+              aria-label={t("Connection")}
               value={connection.id}
               onChange={(event) => setPicked(event.target.value)}
             >
@@ -164,11 +168,11 @@ export function AddModels({
             </select>
             <input
               type="search"
-              aria-label="Search models or enter a model ID"
+              aria-label={t("Search models or enter a model ID")}
               placeholder={
                 models.length
                   ? `Search ${models.length.toLocaleString()} ${models.length === 1 ? "model" : "models"} or enter a model ID…`
-                  : "Enter a model ID…"
+                  : t("Enter a model ID…")
               }
               value={query}
               data-autofocus
@@ -182,7 +186,10 @@ export function AddModels({
               </p>
             )}
             {models.length > 0 && !rows.length && (
-              <p className="muted">No model matches “{typed}”.</p>
+              <p className="muted">
+                {t("No model matches “")}
+                {typed}”.
+              </p>
             )}
             {rows.map((model) => {
               const done = added(model);
@@ -206,7 +213,7 @@ export function AddModels({
                   <label htmlFor={id}>
                     {model === custom ? typedChoice(custom) : model}
                   </label>
-                  {done && <small className="muted">Added</small>}
+                  {done && <small className="muted">{t("Added")}</small>}
                   {on && !done && (
                     <PriceCheck connection={connection.id} model={model} />
                   )}
@@ -223,7 +230,7 @@ export function AddModels({
           </div>
         }
       >
-        <Button onClick={close}>Cancel</Button>
+        <Button onClick={close}>{t("Cancel")}</Button>
         <Button
           variant="primary"
           disabled={!selected.length}
@@ -233,10 +240,10 @@ export function AddModels({
           }}
         >
           {mode === "one"
-            ? "Use model"
+            ? t("Use model")
             : selected.length
               ? `Add ${selected.length} ${selected.length === 1 ? "model" : "models"}`
-              : "Add models"}
+              : t("Add models")}
         </Button>
       </ActionBar>
     </Modal>

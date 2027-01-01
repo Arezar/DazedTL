@@ -409,7 +409,11 @@ function LineEditor({
                 <p>
                   <code>{row.id}</code>
                 </p>
-                {row.reason && <Notice tone="warning">{row.reason}</Notice>}
+                {row.reason && (
+                  <Notice tone="warning">
+                    {row.reason.split(", ").map(t).join(", ")}
+                  </Notice>
+                )}
                 {row.previous && (
                   <small>
                     {t("Before ·")} {row.previous}

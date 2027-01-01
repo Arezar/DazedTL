@@ -632,7 +632,25 @@ class TxtRebuildRequest(ProjectRequest):
     changes: dict[str, str]
 
 
+class TxtPathsRequest(ProjectRequest):
+    source: str
+    destination: str
+    vndb: str
+
+
+class TxtProgress(TypedDict):
+    file: str
+    files: NotRequired[int]
+    files_done: NotRequired[int]
+    skipped: NotRequired[int]
+    scenes: NotRequired[int]
+    scenes_done: NotRequired[int]
+    lines: NotRequired[int]
+    lines_done: NotRequired[int]
+
+
 class QwenStatus(TypedDict):
+    progress: NotRequired[TxtProgress]
     usage: NotRequired[list[TxtUsage]]
     comparison: NotRequired[TxtComparison]
     state: str
@@ -1533,6 +1551,7 @@ METHODS: dict[str, Method] = {
     "project_lines_cancel": Method(ProjectRequest, LinesCancelled),
     "lines_task": Method(LinesTaskRequest, dict[str, object]),
     "manual_analyze_txt": Method(AnalyzeTxtRequest, TxtReview, refresh=False),
+    "manual_txt_paths": Method(TxtPathsRequest, dict[str, str], refresh=False),
     "manual_txt_profile": Method(ProjectRequest, TxtProfile, refresh=False),
     "manual_txt_save_roles": Method(TxtRolesRequest, TxtProfile, refresh=False),
     "manual_txt_term": Method(TxtTermRequest, TxtProfile, refresh=False),

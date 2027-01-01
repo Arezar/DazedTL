@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useMemo, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import type { CompareRow, Comparison } from "../../api/contracts";
@@ -214,7 +215,7 @@ export function CompareGrid({
                         {best && (
                           <span className="compare-best">
                             <Check size={13} aria-hidden="true" />
-                            Best
+                            {t("Best")}
                           </span>
                         )}
                       </span>
@@ -245,7 +246,7 @@ export function CompareGrid({
                           type="button"
                           className="compare-pick"
                           aria-pressed={best}
-                          title={best ? "Picked as best" : "Pick as best"}
+                          title={best ? t("Picked as best") : t("Pick as best")}
                           onClick={() => pick(row, best ? null : model)}
                         >
                           {content}

@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useRef, useState } from "react";
 import type { GuidedState, TranslationState } from "../../api/contracts";
 import { useApplication } from "../../app/ApplicationProvider";
@@ -42,7 +43,7 @@ export default function GuidedWorkflow(props: GuidedProps) {
   )
     return props.opening && !snapshot?.translationError ? (
       <p className="muted" role="status">
-        Opening translation workspace…
+        {t("Opening translation workspace…")}
       </p>
     ) : (
       <PageMessages>
@@ -149,7 +150,7 @@ function Workspace(
   // preparation already shows its progress and pending button in the task.
   const status =
     position.step !== "context" && draft.dirty
-      ? "Option changes take effect on the next run"
+      ? t("Option changes take effect on the next run")
       : "";
   // Plugin files and Images bring their own action bar for the shared footer.
   const hostedFooter = taskId === "plugins" || taskId === "images";
@@ -166,9 +167,9 @@ function Workspace(
       variant="editor"
       wide={taskId === "images"}
       className="guided-workspace"
-      aria-label="Translation workspace"
+      aria-label={t("Translation workspace")}
     >
-      <h1 className="sr-only">Translation</h1>
+      <h1 className="sr-only">{t("Translation")}</h1>
       <div className="guided-layout">
         <WorkflowNavigation
           stages={stages}
@@ -183,11 +184,11 @@ function Workspace(
           {showTaskTabs && (
             <nav
               className="guided-task-nav frame-row"
-              aria-label={`${stage.title} tasks`}
+              aria-label={t(stage.title) + " · " + t("Tasks")}
             >
               <Tabs
                 id={taskTabsId}
-                label={`${stage.title} tasks`}
+                label={t(stage.title) + " · " + t("Tasks")}
                 value={taskId}
                 disabled={disabled}
                 onChange={stepTask}
@@ -198,8 +199,8 @@ function Workspace(
                     !completed.has(item.id) &&
                     !needsReview.has(item.id) ? (
                       <>
-                        {item.title}
-                        <span className="ui-tab-hint">optional</span>
+                        {t(item.title)}
+                        <span className="ui-tab-hint">{t("optional")}</span>
                       </>
                     ) : (
                       item.title
@@ -213,7 +214,11 @@ function Workspace(
                     />
                   ) : (
                     completed.has(item.id) && (
-                      <StatusIcon status="done" label="Complete" size={14} />
+                      <StatusIcon
+                        status="done"
+                        label={t("Complete")}
+                        size={14}
+                      />
                     )
                   ),
                 }))}
@@ -252,7 +257,7 @@ function Workspace(
                   disabled={action.busy}
                   onClick={() => stopOperation(activeOperation)}
                 >
-                  Stop operation
+                  {t("Stop operation")}
                 </Button>
               </div>
             )}
@@ -274,7 +279,9 @@ function Workspace(
             {viewTabs && (
               <Tabs
                 id={`${taskId}-views`}
-                label={`${selectedTask?.title || stage.title} views`}
+                label={
+                  t(selectedTask?.title || stage.title) + " · " + t("Views")
+                }
                 variant="secondary"
                 value={taskView}
                 disabled={disabled}
@@ -300,7 +307,7 @@ function Workspace(
                       disabled={disabled}
                       onClick={() => setPanel("tools")}
                     >
-                      Playtest tools
+                      {t("Playtest tools")}
                     </Button>
                   )}
                   {/* Apply packs an Ace game's data; ace_json edited
@@ -348,7 +355,7 @@ function Workspace(
                       disabled={action.busy}
                       onClick={() => move("setup", "setup")}
                     >
-                      Open Set up
+                      {t("Open Set up")}
                     </Button>
                   </span>
                 </Notice>
@@ -376,7 +383,10 @@ function Workspace(
                 {setupNotice}
               </p>
             )}
-            <ErrorBoundary resetKey={`${taskId}:${taskView}`} label="This task">
+            <ErrorBoundary
+              resetKey={`${taskId}:${taskView}`}
+              label={t("This task")}
+            >
               {content}
             </ErrorBoundary>
           </PageBody>
@@ -448,13 +458,16 @@ function InterruptedApplies({ w }: { w: GuidedWorkspace }) {
       {open.map((row) => (
         <Notice key={row.id} tone="warning">
           <span>
-            {row.kind === "runtime_restore" ? "A restore of " : "An apply to "}
+            {row.kind === "runtime_restore"
+              ? t("A restore of")
+              : t("An apply to")}
             {selectionNames(row.files)}
             {row.state === "publishing"
               ? " was interrupted and may be partly in the game."
               : " failed, and undoing it could not finish."}{" "}
-            Restore puts back what was there before, unless the files changed
-            since.
+            {t(
+              "Restore puts back what was there before, unless the files changed since.",
+            )}
             {row.recovery_errors.length > 0 &&
               ` Last error: ${row.recovery_errors.at(-1)}`}
           </span>
@@ -477,12 +490,12 @@ function InterruptedApplies({ w }: { w: GuidedWorkspace }) {
       ))}
       {restored.map(([id, row]) => (
         <p className="guided-success" role="status" key={id}>
-          Restored {selectionNames(row.files)}.{" "}
+          {t("Restored")} {selectionNames(row.files)}.{" "}
           <Button
             variant="link"
             onClick={() => setDismissed((previous) => [...previous, id])}
           >
-            Dismiss
+            {t("Dismiss")}
           </Button>
         </p>
       ))}

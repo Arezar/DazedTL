@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { messageOf } from "../../api/errors";
@@ -55,13 +56,13 @@ export function CompareRequest({
   } satisfies Job;
   return (
     <Modal
-      label="Show request"
+      label={t("Show request")}
       size="lg"
       className="guided-sheet prepared-request-preview compare-request"
       onDismiss={close}
     >
       <DialogHeader
-        title="Show request"
+        title={t("Show request")}
         description={[`${model.model} on ${model.connection}`, note]
           .filter(Boolean)
           .join(". ")}
@@ -71,7 +72,7 @@ export function CompareRequest({
         <div className="request-toolbar">
           <Tabs
             id={tabId}
-            label="Request content"
+            label={t("Request content")}
             items={tabs}
             value={tab}
             onChange={setTab}
@@ -88,11 +89,11 @@ export function CompareRequest({
             {error ? (
               <>
                 <Message message={error} />
-                <Button onClick={request.retry}>Try again</Button>
+                <Button onClick={request.retry}>{t("Try again")}</Button>
               </>
             ) : !payload ? (
               <p className="muted" role="status">
-                Reading the request…
+                {t("Reading the request…")}
               </p>
             ) : tab === "source" ? (
               <RequestSource payload={payload} />
@@ -102,7 +103,7 @@ export function CompareRequest({
                 {payload.response != null ? (
                   <pre>{responseText(payload.response)}</pre>
                 ) : (
-                  <p className="muted">No response was kept.</p>
+                  <p className="muted">{t("No response was kept.")}</p>
                 )}
               </>
             ) : (

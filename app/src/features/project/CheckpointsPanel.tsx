@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FolderOpen, MoreHorizontal } from "lucide-react";
 import { api } from "../../api/client";
@@ -107,9 +108,9 @@ export function CheckpointsPanel({
   const busy =
     action.busy || state.active || !!application.snapshot?.application.running;
   const blocked = updating
-    ? "Finish or cancel the game update first."
+    ? t("Finish or cancel the game update first.")
     : busy
-      ? "Wait for the current work to finish."
+      ? t("Wait for the current work to finish.")
       : "";
   // Only the newest go back, undo or copy reports, beside its checkpoint,
   // until the user starts another.
@@ -150,7 +151,7 @@ export function CheckpointsPanel({
     <div className="checkpoints-panel">
       {configured && (
         <div className="checkpoints-head">
-          <span className="checkpoints-label">Game version</span>
+          <span className="checkpoints-label">{t("Game version")}</span>
           <strong className="checkpoints-number">
             {timeline?.version || state.git?.original_version || "Not recorded"}
           </strong>
@@ -168,20 +169,23 @@ export function CheckpointsPanel({
                   <StatusIcon status="warning" size={14} />
                   {plural(timeline.outside.length, "file")} edited outside
                   DazedTL
-                  <HelpPopover label="Edits made outside DazedTL">
-                    They become their own checkpoint before DazedTL’s next
-                    change, including a go back or undo, so they can be undone
-                    too.
+                  <HelpPopover label={t("Edits made outside DazedTL")}>
+                    {t(
+                      "They become their own checkpoint before DazedTL’s next change, including a go back or undo, so they can be undone too.",
+                    )}
                   </HelpPopover>
                 </>
               ) : (
                 <>
                   <StatusIcon status="done" size={14} />
-                  All changes saved
-                  <HelpPopover label="Checkpoints" guide="checkpoints-and-undo">
-                    Every change DazedTL makes to the game is saved here as a
-                    checkpoint in the game folder’s Git. Edits made outside
-                    DazedTL are saved too, before its next change.
+                  {t("All changes saved")}
+                  <HelpPopover
+                    label={t("Checkpoints")}
+                    guide="checkpoints-and-undo"
+                  >
+                    {t(
+                      "Every change DazedTL makes to the game is saved here as a checkpoint in the game folder’s Git. Edits made outside DazedTL are saved too, before its next change.",
+                    )}
                   </HelpPopover>
                 </>
               )}
@@ -197,7 +201,7 @@ export function CheckpointsPanel({
         </div>
       )}
       <SegmentedControl
-        label="Checkpoints view"
+        label={t("Checkpoints view")}
         className="checkpoints-view"
         value={view}
         options={[
@@ -213,7 +217,7 @@ export function CheckpointsPanel({
           <Message
             message={`Checkpoints could not be read: ${messageOf(read.error)}`}
           />
-          <Button onClick={read.retry}>Try again</Button>
+          <Button onClick={read.retry}>{t("Try again")}</Button>
         </>
       ) : null}
       {view === "changes" &&
@@ -222,17 +226,19 @@ export function CheckpointsPanel({
             key={version.version || "untracked"}
             className="checkpoints-version"
             aria-label={
-              version.version ? `Version ${version.version}` : "Earlier changes"
+              version.version
+                ? `Version ${version.version}`
+                : t("Earlier changes")
             }
           >
             <div className="checkpoints-version-title">
               <h3>
                 {version.version
                   ? `Version ${version.version}`
-                  : "Earlier changes"}
+                  : t("Earlier changes")}
               </h3>
               {!version.current && (
-                <small>Earlier version: view or save a copy</small>
+                <small>{t("Earlier version: view or save a copy")}</small>
               )}
             </div>
             <ActionList>
@@ -273,12 +279,13 @@ export function CheckpointsPanel({
         ))}
       {view === "changes" && timeline?.backups && (
         <p className="checkpoints-backups">
-          Backups from before checkpoints are kept; the user guide explains how
-          to restore one.{" "}
+          {t(
+            "Backups from before checkpoints are kept; the user guide explains how to restore one.",
+          )}{" "}
           <ActionControl
             inline
             variant="link"
-            label="Open folder"
+            label={t("Open folder")}
             icon={<FolderOpen size={14} aria-hidden="true" />}
             disabled={folder.busy}
             error={folder.error}
@@ -335,7 +342,7 @@ function CheckpointRow({
   ) : running ? (
     <Feedback
       loading
-      loadingText={pendingText[job.action as Operation] || "Working…"}
+      loadingText={pendingText[job.action as Operation] || t("Working…")}
     />
   ) : job?.status === "complete" ? (
     job.action === "checkpoint_copy" ? (
@@ -351,7 +358,7 @@ function CheckpointRow({
         <ActionControl
           inline
           variant="link"
-          label="Open folder"
+          label={t("Open folder")}
           icon={<FolderOpen size={14} aria-hidden="true" />}
           disabled={action.busy}
           error={action.error}
@@ -369,8 +376,8 @@ function CheckpointRow({
         notice={
           !result?.files
             ? job.action === "checkpoint_back"
-              ? "The game already matched this checkpoint."
-              : "Nothing to undo; its files were already as before it."
+              ? t("The game already matched this checkpoint.")
+              : t("Nothing to undo; its files were already as before it.")
             : job.action === "checkpoint_back"
               ? `Went back; ${plural(result.files, "file")} changed. Undo this checkpoint to put it back.`
               : `Undone; ${plural(result.files, "file")} changed. Undo this checkpoint to put it back.`
@@ -395,9 +402,11 @@ function CheckpointRow({
       label={
         <>
           <strong>{row.title}</strong>
-          {row.current && <span className="checkpoints-current">Current</span>}
+          {row.current && (
+            <span className="checkpoints-current">{t("Current")}</span>
+          )}
           {row.taken_out_by && (
-            <span className="checkpoints-taken-out">Taken out</span>
+            <span className="checkpoints-taken-out">{t("Taken out")}</span>
           )}
           <small>
             {when(row.time)} · {changedFiles(row)}
@@ -406,7 +415,7 @@ function CheckpointRow({
       }
     >
       <Button disabled={!!pending || running} onClick={view}>
-        View changes
+        {t("View changes")}
       </Button>
       <Menu
         variant="quiet"
@@ -416,10 +425,10 @@ function CheckpointRow({
         title={
           blocked ||
           (!row.restorable
-            ? "Save a copy"
+            ? t("Save a copy")
             : row.kind === "change"
-              ? "Go back, undo or save a copy"
-              : "Go back or save a copy")
+              ? t("Go back, undo or save a copy")
+              : t("Go back or save a copy"))
         }
         disabled={disabled}
         trigger={<MoreHorizontal size={16} aria-hidden="true" />}
@@ -430,12 +439,12 @@ function CheckpointRow({
               disabled={row.current}
               description={
                 row.current
-                  ? "The game is at this checkpoint now."
-                  : "Files return to how they were after this change."
+                  ? t("The game is at this checkpoint now.")
+                  : t("Files return to how they were after this change.")
               }
               onSelect={() => start("checkpoint_back")}
             >
-              Go back to here
+              {t("Go back to here")}
             </MenuItem>
             {row.kind === "change" && (
               <MenuItem
@@ -443,29 +452,31 @@ function CheckpointRow({
                 description={
                   row.blocker
                     ? blockedBy(row)
-                    : "Takes out only this change; later ones stay."
+                    : t("Takes out only this change; later ones stay.")
                 }
                 onSelect={() => start("checkpoint_undo")}
               >
-                Undo this change
+                {t("Undo this change")}
               </MenuItem>
             )}
           </>
         ) : (
           <MenuItem
             disabled
-            description="This is an earlier game version. Save a copy to use it."
+            description={t(
+              "This is an earlier game version. Save a copy to use it.",
+            )}
             onSelect={() => undefined}
           >
-            Go back to here
+            {t("Go back to here")}
           </MenuItem>
         )}
         <MenuSeparator />
         <MenuItem
-          description="The whole game as of here, in a new folder."
+          description={t("The whole game as of here, in a new folder.")}
           onSelect={() => start("checkpoint_copy")}
         >
-          Save a copy…
+          {t("Save a copy…")}
         </MenuItem>
       </Menu>
       {feedback && (
@@ -511,7 +522,7 @@ function CheckpointChanges({
         ) : changes.error ? (
           <>
             <Message message={messageOf(changes.error)} />
-            <Button onClick={changes.retry}>Try again</Button>
+            <Button onClick={changes.retry}>{t("Try again")}</Button>
           </>
         ) : (
           <Feedback loading loadingText="Reading the changes…" />

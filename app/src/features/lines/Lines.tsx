@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import {
   useCallback,
   useEffect,
@@ -323,10 +324,10 @@ export default function Lines({
   );
 
   return (
-    <PageLayout variant="editor" className="lines-page" aria-label="Lines">
+    <PageLayout variant="editor" className="lines-page" aria-label={t("Lines")}>
       <PageHeader
-        title="Lines"
-        description="Every line of this game’s text and its translation."
+        title={t("Lines")}
+        description={t("Every line of this game’s text and its translation.")}
         status={
           strip && (
             <RunStrip
@@ -346,12 +347,14 @@ export default function Lines({
         <PageBody>
           {failure ? (
             <Notice tone="warning">
-              <span>Lines couldn’t be read. {failure}</span>
-              <Button onClick={filesRead.retry}>Try again</Button>
+              <span>
+                {t("Lines couldn’t be read.")} {failure}
+              </span>
+              <Button onClick={filesRead.retry}>{t("Try again")}</Button>
             </Notice>
           ) : (
             <p className="muted" role="status">
-              Reading this game’s lines…
+              {t("Reading this game’s lines…")}
             </p>
           )}
         </PageBody>
@@ -361,15 +364,21 @@ export default function Lines({
           <Notice>
             <span>
               {listing.lacks === "file"
-                ? "This game has no text file loaded yet. Its lines show here once you load one."
+                ? t(
+                    "This game has no text file loaded yet. Its lines show here once you load one.",
+                  )
                 : listing.lacks === "organize"
                   ? project.method
-                    ? "Your assistant hasn’t organized this game’s text yet. Its lines show here once it has."
-                    : "This game has no lines yet. Choose how to translate it, and its lines show here once its text is read."
-                  : "This game has no text to translate."}
+                    ? t(
+                        "Your assistant hasn’t organized this game’s text yet. Its lines show here once it has.",
+                      )
+                    : t(
+                        "This game has no lines yet. Choose how to translate it, and its lines show here once its text is read.",
+                      )
+                  : t("This game has no text to translate.")}
             </span>
             {listing.lacks && (
-              <Button onClick={openTranslation}>Open Translation</Button>
+              <Button onClick={openTranslation}>{t("Open Translation")}</Button>
             )}
           </Notice>
         </PageBody>
@@ -385,7 +394,7 @@ export default function Lines({
             )}
             <aside
               className="lines-files"
-              aria-label="Files"
+              aria-label={t("Files")}
               data-open={pickerOpen}
               onKeyDown={(event) => {
                 if (event.key === "Escape") setPickerOpen(false);
@@ -394,24 +403,26 @@ export default function Lines({
               <input
                 type="search"
                 ref={search}
-                aria-label="Find a file"
-                placeholder="Find a file…"
+                aria-label={t("Find a file")}
+                placeholder={t("Find a file…")}
                 value={fileQuery}
                 onChange={(event) => setFileQuery(event.target.value)}
               />
               {listing.more && (
                 <p className="muted lines-counting" role="status">
-                  Counting translated lines…
+                  {t("Counting translated lines…")}
                 </p>
               )}
               <VirtualList
                 items={listed}
                 itemKey={fileKey}
-                label="Files"
+                label={t("Files")}
                 focusKey={reveal.file}
                 onFocusReady={fileRevealed}
                 empty={
-                  <p className="muted lines-empty">No file has that name.</p>
+                  <p className="muted lines-empty">
+                    {t("No file has that name.")}
+                  </p>
                 }
               >
                 {(item) =>
@@ -428,10 +439,10 @@ export default function Lines({
                 }
               </VirtualList>
             </aside>
-            <section className="lines-view" aria-label="Lines">
+            <section className="lines-view" aria-label={t("Lines")}>
               <div className="lines-head">
                 {across ? (
-                  <h2>All files</h2>
+                  <h2>{t("All files")}</h2>
                 ) : (
                   <>
                     <h2 className="lines-title">
@@ -444,7 +455,7 @@ export default function Lines({
                       className="lines-picker"
                       aria-haspopup="true"
                       aria-expanded={pickerOpen}
-                      title="Choose a file"
+                      title={t("Choose a file")}
                       onClick={() => {
                         setPickerOpen(!pickerOpen);
                         requestAnimationFrame(() => search.current?.focus());
@@ -464,8 +475,24 @@ export default function Lines({
                       {!rows
                         ? ""
                         : rows.more
-                          ? `First ${found.toLocaleString()} lines found. Narrow the search to see the rest.`
-                          : `${found.toLocaleString()} ${found === 1 ? "line" : "lines"} found${rows.next === null ? "" : ` so far. Searched ${((files?.length ?? 0) - rows.left).toLocaleString()} of ${(files?.length ?? 0).toLocaleString()} files…`}`}
+                          ? t("First matches") +
+                            " · " +
+                            found.toLocaleString() +
+                            ". " +
+                            t("Narrow the search to see the rest.")
+                          : t("Lines found") +
+                            " · " +
+                            found.toLocaleString() +
+                            (rows.next === null
+                              ? ""
+                              : " · " +
+                                t("Files searched") +
+                                " " +
+                                (
+                                  (files?.length ?? 0) - rows.left
+                                ).toLocaleString() +
+                                "/" +
+                                (files?.length ?? 0).toLocaleString())}
                     </span>
                     {handOver}
                   </>
@@ -485,9 +512,18 @@ export default function Lines({
                             : undefined
                         }
                       >
-                        {status.summary}
+                        {open.lines !== null && open.translated !== null
+                          ? open.lines
+                            ? t("Translated") + " · " + status.count
+                            : t("Nothing to translate")
+                          : t(status.summary)}
                         {rows?.code &&
-                          ` · ${rows.code.translated.toLocaleString()} of ${rows.code.lines.toLocaleString()} code lines`}
+                          " · " +
+                            t("Code lines") +
+                            " " +
+                            rows.code.translated.toLocaleString() +
+                            "/" +
+                            rows.code.lines.toLocaleString()}
                       </span>
                       {handOver}
                     </>
@@ -500,8 +536,8 @@ export default function Lines({
               <div className="lines-toolbar">
                 <input
                   type="search"
-                  aria-label="Search lines"
-                  placeholder="Search lines…"
+                  aria-label={t("Search lines")}
+                  placeholder={t("Search lines…")}
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value);
@@ -516,22 +552,27 @@ export default function Lines({
                   />
                 )}
                 <SegmentedControl
-                  label="Search in"
+                  label={t("Search in")}
                   value={scope}
                   options={[
-                    { value: "file", label: "This file" },
-                    { value: "all", label: "All files" },
+                    { value: "file", label: t("This file") },
+                    { value: "all", label: t("All files") },
                   ]}
                   onChange={setScope}
                 />
                 <SegmentedControl
-                  label="Lines shown"
+                  label={t("Lines shown")}
                   value={filter}
                   options={[
-                    { value: "all", label: "All" },
-                    { value: "untranslated", label: "Not translated" },
+                    { value: "all", label: t("All") },
+                    { value: "untranslated", label: t("Not translated") },
                     ...(listing.editable
-                      ? [{ value: "edited" as const, label: "Edited by you" }]
+                      ? [
+                          {
+                            value: "edited" as const,
+                            label: t("Edited by you"),
+                          },
+                        ]
                       : []),
                   ]}
                   onChange={setFilter}
@@ -539,8 +580,10 @@ export default function Lines({
               </div>
               {rowsFailure && (
                 <Notice tone="warning">
-                  <span>These lines couldn’t be read. {rowsFailure}</span>
-                  <Button onClick={rowsRead.retry}>Try again</Button>
+                  <span>
+                    {t("These lines couldn’t be read.")} {rowsFailure}
+                  </span>
+                  <Button onClick={rowsRead.retry}>{t("Try again")}</Button>
                 </Notice>
               )}
               <div className="lines-columns" aria-hidden="true">
@@ -554,19 +597,21 @@ export default function Lines({
                 key={request}
                 items={lines}
                 itemKey={lineKey}
-                label={across ? "Lines found" : `Lines of ${open.name}`}
+                label={
+                  across ? t("Lines found") : t("Lines") + " · " + open.name
+                }
                 focusKey={reveal.line}
                 onFocusReady={lineRevealed}
                 empty={
                   <p className="muted lines-empty" role="status">
                     {!wanted
-                      ? "Type a word to search every file."
+                      ? t("Type a word to search every file.")
                       : !rows || rows.next !== null
                         ? rowsFailure
                           ? ""
                           : across
-                            ? "Searching…"
-                            : "Reading lines…"
+                            ? t("Searching…")
+                            : t("Reading lines…")
                         : noLines({
                             across,
                             asked,
@@ -590,7 +635,7 @@ export default function Lines({
                     <button
                       type="button"
                       className="lines-line"
-                      title="Open this line in its file"
+                      title={t("Open this line in its file")}
                       onClick={() => openFile(item.row.file, item.row.id)}
                     >
                       <LineCells item={item} sourceTag={languages.sourceTag} />
@@ -601,7 +646,7 @@ export default function Lines({
                       data-marked={item.row.id === marked || undefined}
                       title={
                         item.row.family
-                          ? "Other event text translates this line."
+                          ? t("Other event text translates this line.")
                           : undefined
                       }
                     >
@@ -648,14 +693,14 @@ function TypeMenu({
     : null;
   return (
     <Menu
-      label="Type of line"
+      label={t("Type of line")}
       align="start"
       className="lines-type"
       data-chosen={chosen !== null || undefined}
-      title="Show one type of line"
+      title={t("Show one type of line")}
       trigger={
         <>
-          <span>{chosen ?? "All types"}</span>
+          <span>{chosen ?? t("All types")}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </>
       }
@@ -667,7 +712,7 @@ function TypeMenu({
           current={item.type === chosen}
           onSelect={() => onChoose(item.type)}
         >
-          <span>{item.type ?? "All types"}</span>{" "}
+          <span>{item.type ?? t("All types")}</span>{" "}
           {item.lines !== null && (
             <span className="muted">{item.lines.toLocaleString()}</span>
           )}
@@ -694,7 +739,7 @@ function HandLines({
       inline
       label={`Copy task for ${count.toLocaleString()} ${count === 1 ? "line" : "lines"}`}
       pending={action.busy}
-      pendingText="Copying…"
+      pendingText={t("Copying…")}
       error={action.error}
       notice={action.notice}
       onClick={() =>
@@ -744,19 +789,21 @@ function HandedLines({
   return (
     <StatusPanel
       className="assistant-task lines-handed"
-      title="Lines for your assistant"
+      title={t("Lines for your assistant")}
       state="waiting"
       progress={`${handed.saved.toLocaleString()} of ${handed.lines.toLocaleString()} saved`}
       description={`Paste the copied task into your coding assistant. It translates ${one ? "this line" : "these lines"} with the game’s glossary, Style & quirks, Game context and skills, each line’s speaker and the lines before it, and ${savedAs[method ?? "guided"]}.`}
     >
       <ActionRow
         title={`${count}, in ${fileList(handed.files)}`}
-        description="Your assistant’s own plan does the work; no API key is used."
+        description={t(
+          "Your assistant’s own plan does the work; no API key is used.",
+        )}
       >
         <ActionControl
-          label="Copy task"
+          label={t("Copy task")}
           disabled={action.busy}
-          pendingText="Copying…"
+          pendingText={t("Copying…")}
           {...feedback("copy")}
           onClick={() =>
             void action.run(
@@ -770,9 +817,9 @@ function HandedLines({
           }
         />
         <ActionControl
-          label="Cancel"
+          label={t("Cancel")}
           disabled={action.busy}
-          pendingText="Cancelling…"
+          pendingText={t("Cancelling…")}
           {...feedback("cancel")}
           onClick={() =>
             void action.run(() => api.lines.cancel(projectId), "", "cancel")
@@ -803,7 +850,7 @@ function WaitingEdits({
   return (
     <StatusPanel
       className="assistant-task lines-waiting"
-      title="Edits for your assistant"
+      title={t("Edits for your assistant")}
       state="waiting"
       progress={count}
       description={`Saved, not in the game yet: DazedTL can’t write ${one ? "this line" : "these lines"} into the game’s files itself. Copy the prompt to resume, and your assistant writes ${one ? "it" : "them"} in.`}
@@ -814,10 +861,10 @@ function WaitingEdits({
       >
         <ActionControl
           variant="primary"
-          label="Copy prompt to resume"
+          label={t("Copy prompt to resume")}
           disabled={busy || action.busy}
           pending={action.busy}
-          pendingText="Copying…"
+          pendingText={t("Copying…")}
           error={action.error}
           notice={action.notice}
           onClick={() =>
@@ -856,7 +903,10 @@ function FileRow({
         <FileName name={file.name} />
         {file.title && <small>{file.title}</small>}
       </span>
-      <span className="lines-file-count" title={shown.countTitle || undefined}>
+      <span
+        className="lines-file-count"
+        title={shown.countTitle ? t(shown.countTitle) : undefined}
+      >
         {shown.count}
       </span>
       <span
@@ -895,7 +945,7 @@ function FoundFile({
     <button
       type="button"
       className="lines-found-file"
-      title="Open this file"
+      title={t("Open this file")}
       onClick={onOpen}
     >
       <FileName name={name} />
@@ -936,7 +986,7 @@ function LineCells({
         // Why the line is not translated, in place of a translation.
         <span className="lines-text lines-reason">
           <LineName text={row.name?.translation} />
-          {row.reason ?? "Not translated"}
+          {row.reason ?? t("Not translated")}
           {note && <span className="lines-note">{note}</span>}
         </span>
       ) : (

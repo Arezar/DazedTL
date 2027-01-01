@@ -1,3 +1,4 @@
+import { t, locale } from "../../ui/locale";
 /**
  * The usage note both methods show before Text QA's review starts: about
  * how much of the game the chosen focus reads, and that the assistant's
@@ -79,5 +80,25 @@ export function useQaUsageNote(
       clearTimeout(timer);
     };
   }, [projectId, shown]);
-  return qaUsageText(focus, read?.projectId === projectId ? read.size : null);
+  const size = read?.projectId === projectId ? read.size : null;
+  const count = size?.focuses?.[focus];
+  if (
+    locale() === "ru" &&
+    focus !== qaChecksOnly[0] &&
+    !size?.counting &&
+    count?.lines
+  )
+    return [
+      t("Estimated review size"),
+      t("Lines") + " " + count.lines.toLocaleString("ru"),
+      ...(count.scenes
+        ? [t("Scenes") + " " + count.scenes.toLocaleString("ru")]
+        : []),
+      count.lines < SMALL_REVIEW
+        ? t("The review uses your assistant’s plan.")
+        : t(
+            "A large review can use a significant share of your assistant’s plan.",
+          ),
+    ].join(" · ");
+  return t(qaUsageText(focus, size));
 }

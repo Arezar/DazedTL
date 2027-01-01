@@ -9,6 +9,7 @@ import httpx
 from dazedtl.system import write_json
 
 from . import context
+from .progress import tracked
 
 ANALYST = """Ты — терминолог русской локализации визуальной новеллы. Подготовь словарь и контекст сцены.
 Предыдущие сцены previous_scenes дают контекст, но не являются доказательством для новой записи. Учитывай написания из previous.
@@ -122,10 +123,10 @@ def _request(send, client, port, body):
     )
 
 
-def packets(doc, review):
+def packets(doc, review, *, tracker=None):
     for scene, rows in groupby(doc["lines"], key=lambda r: r["scene"]):
         group = list(rows)
-        for n, batch in enumerate(batched(group, 16)):
+        for n, batch in enumerate(tracked(batched(group, 16), scene, tracker)):
             offset = n * 16
             stop = offset + len(batch)
             neighbors = group[max(0, offset - 3) : offset] + group[stop : stop + 3]
@@ -241,9 +242,9 @@ def _translations(cache, send, model, data):
     return result
 
 
-def translate(doc, review, cache, send, model):
+def translate(doc, review, cache, send, model, *, tracker=None):
     rows = []
-    for batch, data in packets(doc, review):
+    for batch, data in packets(doc, review, tracker=tracker):
         values = _translations(cache, send, model, data)
         rows.extend({**r, "translation": t} for r, t in zip(batch, values, strict=True))
     return {**doc, "lines": rows}
@@ -308,9 +309,9 @@ def risks(source, target):
     return flags
 
 
-def check(doc, review, cache, send, model):
+def check(doc, review, cache, send, model, *, tracker=None):
     issues = []
-    for batch, data in packets(doc, review):
+    for batch, data in packets(doc, review, tracker=tracker):
         for row in data["rows"]:
             if mixed(row["translation"]):
                 row["warning"] = "Проверь смешение кириллицы и латиницы внутри слова."
@@ -334,10 +335,10 @@ def check(doc, review, cache, send, model):
     return issues
 
 
-def arbitrate(doc, review, cache, send, model, eligible):
+def arbitrate(doc, review, cache, send, model, eligible, *, tracker=None):
     pending = {item["id"]: item for item in eligible}
     accepted = []
-    for batch, data in packets(doc, review):
+    for batch, data in packets(doc, review, tracker=tracker):
         comparisons = []
         keys = {}
         for i, row in enumerate(batch):

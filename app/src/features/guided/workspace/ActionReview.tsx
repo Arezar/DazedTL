@@ -1,3 +1,4 @@
+import { t } from "../../../ui/locale";
 import type { Phase } from "../../../api/contracts";
 import { ActionBar } from "../../../ui/ActionBar";
 import { Button } from "../../../ui/Button";
@@ -53,13 +54,13 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
       label={
         preview.action === "release_patch"
           ? inspectRelease
-            ? "Archive contents"
-            : "Review patch ZIP"
+            ? t("Archive contents")
+            : t("Review patch ZIP")
           : preview.action === "release"
             ? inspectRelease
-              ? "Archive contents"
-              : "Replace game ZIP"
-            : "Review translation action"
+              ? t("Archive contents")
+              : t("Replace game ZIP")
+            : t("Review translation action")
       }
       size="md"
       className={`guided-sheet${paid ? " translation-review" : ""}${["release", "release_patch"].includes(preview.action) ? " guided-release-review" : ""}`}
@@ -70,10 +71,10 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
         title={
           ["release", "release_patch"].includes(preview.action)
             ? inspectRelease
-              ? "Archive contents"
+              ? t("Archive contents")
               : preview.action === "release_patch"
-                ? "Review patch ZIP"
-                : "Replace game ZIP"
+                ? t("Review patch ZIP")
+                : t("Replace game ZIP")
             : preview.label
         }
         onClose={inspectRelease ? cancelPreview : undefined}
@@ -102,15 +103,17 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
           )}
         {preview.action === "start" && (
           <>
-            <p>Phase: {phaseLabels[preview.options.phase as Phase]}</p>
+            <p>
+              {t("Phase:")} {phaseLabels[preview.options.phase as Phase]}
+            </p>
             {paid &&
               preview.paths.some((name) =>
                 translatedOutputs.includes(name),
               ) && (
                 <p>
-                  Existing working outputs for this scope will be replaced as
-                  results are saved. Earlier run copies stay in the Runs list;
-                  game files change only after Apply.
+                  {t(
+                    "Existing working outputs for this scope will be replaced as results are saved. Earlier run copies stay in the Runs list; game files change only after Apply.",
+                  )}
                 </p>
               )}
           </>
@@ -126,7 +129,7 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
               {preview.paths.length <= 8 ? (
                 <ul
                   className="guided-preview-paths"
-                  aria-label="Files in this action"
+                  aria-label={t("Files in this action")}
                 >
                   {preview.paths.map((name) => (
                     <li key={name} className="guided-preview-path">
@@ -139,7 +142,7 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
                   <VirtualList
                     items={preview.paths}
                     itemKey={pathKey}
-                    label="Files in this action"
+                    label={t("Files in this action")}
                     empty={null}
                   >
                     {(name) => (
@@ -160,21 +163,23 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
         )}
         {preview.action === "refresh_sources" && (
           <p>
-            Replace the selected working files with their current game-folder
-            versions? Their translation progress will be replaced. Previous
-            copies and runs are kept. Your game files won’t change.
+            {t(
+              "Replace the selected working files with their current game-folder versions? Their translation progress will be replaced. Previous copies and runs are kept. Your game files won’t change.",
+            )}
           </p>
         )}
         {paid && preview.estimate && (
           <section
             aria-label={
-              reviewEstimateCurrent ? "Matching estimate" : "Previous estimate"
+              reviewEstimateCurrent
+                ? t("Matching estimate")
+                : t("Previous estimate")
             }
           >
             <h3>
               {reviewEstimateCurrent
-                ? "Matching estimate"
-                : "Previous estimate"}
+                ? t("Matching estimate")
+                : t("Previous estimate")}
             </h3>
             <TranslationCost
               value={preview.estimate.value}
@@ -182,14 +187,18 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
             />
             <p className="muted">
               {reviewEstimateCurrent
-                ? "Selection, source, pricing, guidance, and layout match this estimate."
-                : "This quote was calculated before the reviewed inputs changed."}
+                ? t(
+                    "Selection, source, pricing, guidance, and layout match this estimate.",
+                  )
+                : t(
+                    "This quote was calculated before the reviewed inputs changed.",
+                  )}
             </p>
           </section>
         )}
         {paid && !reviewEstimateCurrent && (
           <div role="alert">
-            <p>Estimate needs refreshing. Reviewed inputs changed.</p>
+            <p>{t("Estimate needs refreshing. Reviewed inputs changed.")}</p>
             <Button
               disabled={disabled}
               onClick={() => {
@@ -197,7 +206,7 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
                 translateSelected();
               }}
             >
-              Refresh estimate
+              {t("Refresh estimate")}
             </Button>
           </div>
         )}
@@ -206,33 +215,39 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
             {preview.run?.connection || state.provider.connection} ·{" "}
             {preview.run?.model || state.provider.model} ·{" "}
             {preview.options.mode === "batch"
-              ? "Prepare this scope for a separate Batch cost approval. Speaker translation can request its own approval."
-              : "API requests may incur charges using this run’s frozen settings."}
+              ? t(
+                  "Prepare this scope for a separate Batch cost approval. Speaker translation can request its own approval.",
+                )
+              : t(
+                  "API requests may incur charges using this run’s frozen settings.",
+                )}
           </p>
         )}
         {paid && preview.options.phase === "advanced" && (
           <>
-            <p>Selected sources: {enabledCodes.join(", ")}</p>
+            <p>
+              {t("Selected sources:")} {enabledCodes.join(", ")}
+            </p>
             {values.engine_options.CODE122 === true && (
               <p>
-                Variable IDs:{" "}
+                {t("Variable IDs:")}{" "}
                 {displayText(values.engine_options.CODE122_VAR_RANGES)}
               </p>
             )}
             {values.engine_options.CODE357 === true && (
               <p>
-                Plugin handlers:{" "}
+                {t("Plugin handlers:")}{" "}
                 {[
                   ...selection(values.engine_options, "ENABLED_PLUGINS_357"),
                   ...customNames(values.engine_options, "CODE357").map(
                     (name) => name + " (this game's own)",
                   ),
-                ].join(", ") || "None"}
+                ].join(", ") || t("None")}
               </p>
             )}
             {values.engine_options.CODE355655 === true && (
               <p>
-                Script patterns:{" "}
+                {t("Script patterns:")}{" "}
                 {[
                   ...selection(
                     values.engine_options,
@@ -241,23 +256,23 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
                   ...customNames(values.engine_options, "CODE355655").map(
                     (name) => name + " (this game's own)",
                   ),
-                ].join(", ") || "None"}
+                ].join(", ") || t("None")}
               </p>
             )}
           </>
         )}
         {paid && preview.options.phase === "variables" && (
           <p>
-            Reviewed literal-based updates apply to all matching quoted literals
-            in the selected code-111 expressions. Unmatched literals remain
-            unchanged.
+            {t(
+              "Reviewed literal-based updates apply to all matching quoted literals in the selected code-111 expressions. Unmatched literals remain unchanged.",
+            )}
           </p>
         )}
       </DialogBody>
       <ActionBar feedback={<Message message={action.error} />}>
         {!inspectRelease && (
           <Button disabled={action.busy} onClick={cancelPreview}>
-            Cancel
+            {t("Cancel")}
           </Button>
         )}
         {!inspectRelease && (
@@ -278,19 +293,19 @@ export function ActionReview({ w }: { w: GuidedWorkspace }) {
             }
           >
             {previewUsed && (!action.busy || action.key === "review:refresh")
-              ? "Refresh preview"
+              ? t("Refresh preview")
               : preview.publication
                 ? preview.action === "runtime_restore"
-                  ? "Restore reviewed files"
-                  : "Apply reviewed files"
+                  ? t("Restore reviewed files")
+                  : t("Apply reviewed files")
                 : paid && preview.options.mode === "translate"
-                  ? "Approve and start Live API"
+                  ? t("Approve and start Live API")
                   : paid && preview.options.mode === "batch"
-                    ? "Prepare Batch for cost review"
+                    ? t("Prepare Batch for cost review")
                     : preview.action === "refresh_sources"
-                      ? "Reload files"
+                      ? t("Reload files")
                       : ["release", "release_patch"].includes(preview.action)
-                        ? `${preview.overwrite ? "Replace & build" : "Build"} ${preview.action === "release_patch" ? "patch" : "game"} ZIP`
+                        ? `${preview.overwrite ? t("Replace & build") : t("Build")} ${preview.action === "release_patch" ? "patch" : "game"} ZIP`
                         : preview.label || "Run this action"}
           </Button>
         )}

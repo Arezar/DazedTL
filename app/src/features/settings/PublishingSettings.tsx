@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../../api/client";
 import { useApplication } from "../../app/ApplicationProvider";
@@ -76,11 +77,13 @@ export default function PublishingSettings({
         <fieldset disabled={busy}>
           <FieldRow
             id="publishing-translator"
-            label="Translator"
-            help="Shown in each translated game's window title. Leave it empty to keep games' own titles."
+            label={t("Translator")}
+            help={t(
+              "Shown in each translated game's window title. Leave it empty to keep games' own titles.",
+            )}
             note={
               !values.translator.trim()
-                ? "Window title: each game keeps its own."
+                ? t("Window title: each game keeps its own.")
                 : title
                   ? `Window title: ${title}`
                   : undefined
@@ -115,8 +118,8 @@ export default function PublishingSettings({
           </FieldRow>
           <FieldRow
             id="gameupdate-host"
-            label="Host"
-            help="The site's address without https://, such as gitgud.io."
+            label={t("Host")}
+            help={t("The site's address without https://, such as gitgud.io.")}
           >
             {(control) => (
               <input
@@ -131,9 +134,11 @@ export default function PublishingSettings({
           </FieldRow>
           <FieldRow
             id="gameupdate-owner"
-            label="Owner"
+            label={t("Owner")}
             guide="publishing-with-gameupdate"
-            help="The user or group your patch repositories belong to. Leave it empty if you don't publish with GameUpdate."
+            help={t(
+              "The user or group your patch repositories belong to. Leave it empty if you don't publish with GameUpdate.",
+            )}
           >
             {(control) => (
               <input
@@ -148,8 +153,8 @@ export default function PublishingSettings({
           </FieldRow>
           <FieldRow
             id="gameupdate-branch"
-            label="Branch"
-            help="The branch players download."
+            label={t("Branch")}
+            help={t("The branch players download.")}
           >
             {(control) => (
               <input
@@ -176,7 +181,7 @@ export default function PublishingSettings({
         }
       >
         <Button disabled={!dirty || busy} onClick={revert}>
-          Revert
+          {t("Revert")}
         </Button>
         <Button
           type="submit"
@@ -185,7 +190,7 @@ export default function PublishingSettings({
           aria-keyshortcuts={shortcutKeys.save}
           disabled={!dirty || busy}
         >
-          Save publishing settings
+          {t("Save publishing settings")}
         </Button>
       </ActionBar>
     </form>

@@ -4347,7 +4347,25 @@ export type TxtRebuildRequest = ProjectRequest & {
   changes: Record<string, string>;
 };
 
+export type TxtPathsRequest = ProjectRequest & {
+  source: string;
+  destination: string;
+  vndb: string;
+};
+
+export type TxtProgress = {
+  file: string;
+  files?: number;
+  files_done?: number;
+  skipped?: number;
+  scenes?: number;
+  scenes_done?: number;
+  lines?: number;
+  lines_done?: number;
+};
+
 export type QwenStatus = {
+  progress?: TxtProgress;
   usage?: TxtUsage[];
   comparison?: TxtComparison;
   state: string;
@@ -5277,6 +5295,10 @@ export type RpcContract = {
   project_lines_cancel: { request: ProjectRequest; response: LinesCancelled };
   lines_task: { request: LinesTaskRequest; response: Record<string, unknown> };
   manual_analyze_txt: { request: AnalyzeTxtRequest; response: TxtReview };
+  manual_txt_paths: {
+    request: TxtPathsRequest;
+    response: Record<string, string>;
+  };
   manual_txt_profile: { request: ProjectRequest; response: TxtProfile };
   manual_txt_save_roles: { request: TxtRolesRequest; response: TxtProfile };
   manual_txt_term: { request: TxtTermRequest; response: TxtProfile };

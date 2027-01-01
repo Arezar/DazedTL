@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import type {
   Project,
   TranslationOptions,
@@ -33,8 +34,10 @@ export function BaseGlossaryField({
   return (
     <CheckField
       id="translation-glossary"
-      label="DazedTL's base glossary"
-      description="Common Japanese honorifics and interface words, added below the game's own glossary. Japanese games only."
+      label={t("DazedTL's base glossary")}
+      description={t(
+        "Common Japanese honorifics and interface words, added below the game's own glossary. Japanese games only.",
+      )}
       checked={options.include_glossary_base}
       onChange={(checked) => edit("include_glossary_base", checked)}
     />
@@ -69,10 +72,12 @@ export function GameUpdateField({
       description={
         checked && state.gameUpdateNeedsOwner ? (
           <>
-            {purpose} DazedTL sets it up once the owner of your patch
-            repositories is set in Settings.{" "}
+            {purpose}{" "}
+            {t(
+              "DazedTL sets it up once the owner of your patch repositories is set in Settings.",
+            )}{" "}
             <Button variant="link" onClick={() => settings("publishing")}>
-              Open Publishing settings
+              {t("Open Publishing settings")}
             </Button>
           </>
         ) : (
@@ -147,29 +152,36 @@ export function TranslationModeField({
   const cards: OptionCard<Mode>[] = [
     {
       value: "batch",
-      title: modeLabels.batch,
-      badge: recommended === "batch" ? "Recommended" : undefined,
+      title: t(modeLabels.batch),
+      badge: recommended === "batch" ? t("Recommended") : undefined,
       disabled: !!unavailable,
       description:
         unavailable ||
         state.batchUnread ||
-        "Your API key translates in one provider job, usually at half the Live price where the provider offers it. The job finishes on the provider's schedule, sometimes within minutes and at most within a day.",
+        t(
+          "Your API key translates in one provider job, usually at half the Live price where the provider offers it. The job finishes on the provider's schedule, sometimes within minutes and at most within a day.",
+        ),
     },
     {
       value: "live",
-      title: modeLabels.live,
-      badge: recommended === "live" ? "Recommended" : undefined,
+      title: t(modeLabels.live),
+      badge: recommended === "live" ? t("Recommended") : undefined,
       description: state.connection?.free
-        ? "Your server translates one request at a time, at no cost. Translations save as each reply arrives, and you can pause between requests."
-        : "Your API key sends one request at a time at the full price. Translations save as each reply arrives, and you can pause between requests.",
+        ? t(
+            "Your server translates one request at a time, at no cost. Translations save as each reply arrives, and you can pause between requests.",
+          )
+        : t(
+            "Your API key sends one request at a time at the full price. Translations save as each reply arrives, and you can pause between requests.",
+          ),
     },
     ...(agent
       ? [
           {
             value: "agent" as const,
-            title: modeLabels.agent,
-            description:
+            title: t(modeLabels.agent),
+            description: t(
               "No API key. Your assistant translates every line itself, which uses far more of its plan; a full game can run past a $20 plan's limits.",
+            ),
           },
         ]
       : []),
@@ -181,24 +193,24 @@ export function TranslationModeField({
       aria-labelledby="translation-mode-label"
     >
       <span className="field-label" id="translation-mode-label">
-        Translation mode
+        {t("Translation mode")}
       </span>
       <div className="field-control field-control--wide">
         <OptionCards
-          label="Translation mode"
+          label={t("Translation mode")}
           value={options.mode}
           options={cards}
           onChange={(mode) => edit("mode", mode)}
         />
         {options.mode !== "agent" &&
           (state.connection ? (
-            <dl className="translation-facts" aria-label="API connection">
+            <dl className="translation-facts" aria-label={t("API connection")}>
               <div>
-                <dt>Connection</dt>
+                <dt>{t("Connection")}</dt>
                 <dd>{state.connection.name}</dd>
               </div>
               <div>
-                <dt>Model</dt>
+                <dt>{t("Model")}</dt>
                 <dd>
                   <ModelMenu
                     model={state.connection.model}
@@ -213,11 +225,15 @@ export function TranslationModeField({
             <Notice>
               <span>
                 {agent
-                  ? "No API connection yet. Your assistant prepares the game without one and asks for it before translating."
-                  : "No API connection yet. Add one before you estimate the cost."}
+                  ? t(
+                      "No API connection yet. Your assistant prepares the game without one and asks for it before translating.",
+                    )
+                  : t(
+                      "No API connection yet. Add one before you estimate the cost.",
+                    )}
               </span>
               <Button variant="link" onClick={() => settings("api")}>
-                Add a connection
+                {t("Add a connection")}
               </Button>
             </Notice>
           ))}
@@ -251,10 +267,12 @@ export function OptionsPanel({
   return (
     <fieldset className="lens-options" disabled={disabled}>
       <p className="muted lens-options-note">
-        Your assistant sets up, extracts and checks the game in one long session
-        paid from its plan. On a limited plan, pick a smaller model or lower
-        reasoning effort; if it stops at a limit, the same prompt picks up the
-        saved work.
+        {t(
+          "Your assistant prepares the game, extracts text and checks the result using its own plan in every mode. Choose who translates the lines below.",
+        )}{" "}
+        {t(
+          "A local model can translate the lines through Live API. You still need to copy the starting prompt to your assistant.",
+        )}
       </p>
       <GameLanguagesRow projectId={project.id} disabled={disabled} />
       <GameVersionRow project={project} state={state} disabled={disabled} />
@@ -268,7 +286,7 @@ export function OptionsPanel({
       />
       <FieldRow
         id="translation-instructions"
-        label="Instructions for your assistant"
+        label={t("Instructions for your assistant")}
         wide
       >
         {(props) => (
@@ -276,23 +294,34 @@ export function OptionsPanel({
             {...props}
             rows={3}
             value={options.instructions}
-            placeholder="Game-specific requirements, reference games, or a narrower task…"
+            placeholder={t(
+              "Game-specific requirements, reference games, or a narrower task…",
+            )}
             onChange={(event) => edit("instructions", event.target.value)}
           />
         )}
       </FieldRow>
-      <CheckGroup id="translation-scope" label="Translate" stacked>
+      <CheckGroup id="translation-scope" label={t("Translate")} stacked>
         <CheckField
           id="translation-images"
-          label="Text in images"
-          description="Your assistant also translates words drawn into the game's pictures, such as title screens and menu graphics."
+          label={t("Text in images")}
+          description={t(
+            "Your assistant also translates words drawn into the game's pictures, such as title screens and menu graphics.",
+          )}
           checked={options.include_images}
           onChange={(checked) => edit("include_images", checked)}
         />
         <CheckField
           id="translation-movies"
-          label="Movie subtitles"
-          description={`Your assistant also subtitles the game's movies, from the words on screen and a speech model on your computer that hears them.${state.movieDownload ? ` The first use downloads ${state.movieDownload}.` : ""}`}
+          label={t("Movie subtitles")}
+          description={
+            t(
+              "The assistant creates subtitles using on-screen text and local speech recognition.",
+            ) +
+            (state.movieDownload
+              ? " " + t("First download") + " · " + state.movieDownload
+              : "")
+          }
           checked={options.include_movies}
           onChange={(checked) => edit("include_movies", checked)}
         />
@@ -301,7 +330,11 @@ export function OptionsPanel({
       {/* Your assistant installs or takes out each tool when it prepares
           the game. */}
       {(state.gameUpdateOffered || project.engine === "MVMZ") && (
-        <CheckGroup id="translation-tools" label="Install in the game" stacked>
+        <CheckGroup
+          id="translation-tools"
+          label={t("Install in the game")}
+          stacked
+        >
           {state.gameUpdateOffered && (
             <GameUpdateField
               state={state}
@@ -315,14 +348,18 @@ export function OptionsPanel({
               <CheckField
                 id="translation-forge"
                 label="Forge"
-                description="An in-game cheat and editor menu for playtesting: switches, variables, items, gold and teleport. It ships with the translation."
+                description={t(
+                  "An in-game cheat and editor menu for playtesting: switches, variables, items, gold and teleport. It ships with the translation.",
+                )}
                 checked={options.install_forge}
                 onChange={(checked) => edit("install_forge", checked)}
               />
               <CheckField
                 id="translation-inspector"
                 label="TL Inspector"
-                description="Press its hotkey in the game to see which file and line the text on screen comes from. Stays on your computer."
+                description={t(
+                  "Press its hotkey in the game to see which file and line the text on screen comes from. Stays on your computer.",
+                )}
                 checked={options.install_tl_inspector}
                 onChange={(checked) => edit("install_tl_inspector", checked)}
               />
@@ -330,11 +367,17 @@ export function OptionsPanel({
           )}
         </CheckGroup>
       )}
-      <CheckGroup id="translation-investigation" label="Investigation" stacked>
+      <CheckGroup
+        id="translation-investigation"
+        label={t("Investigation")}
+        stacked
+      >
         <CheckField
           id="translation-thorough"
-          label="Thorough investigation"
-          description="Three passes instead of one look for names, running jokes and speech habits. Finds more, and that step uses about three times as much of your assistant's plan."
+          label={t("Thorough investigation")}
+          description={t(
+            "Three passes instead of one look for names, running jokes and speech habits. Finds more, and that step uses about three times as much of your assistant's plan.",
+          )}
           checked={options.thorough_investigation}
           onChange={(checked) => edit("thorough_investigation", checked)}
         />
@@ -369,11 +412,11 @@ function TextQaField({
   return (
     <FieldRow
       id="translation-text-qa"
-      label="Text QA"
+      label={t("Text QA")}
       help={
         value === qaChecksOnly[0]
           ? usage
-          : `${usage} Checks only skips the review and runs the quick mechanical checks.`
+          : usage + " " + t("Technical checks skip the assistant’s review.")
       }
     >
       {(props) => (
@@ -386,7 +429,7 @@ function TextQaField({
         >
           {[...qaFocusesFor(byUnits), qaChecksOnly].map(([key, label]) => (
             <option key={key} value={key}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </select>

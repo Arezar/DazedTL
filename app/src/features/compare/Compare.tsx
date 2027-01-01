@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { messageOf } from "../../api/errors";
@@ -151,11 +152,13 @@ export default function Compare({
     <PageLayout
       variant="editor"
       className="compare-page"
-      aria-label="Compare models"
+      aria-label={t("Compare models")}
     >
       <PageHeader
-        title="Compare models"
-        description="Try models and settings on a few of this game's lines."
+        title={t("Compare models")}
+        description={t(
+          "Try models and settings on a few of this game's lines.",
+        )}
       />
       {missing ? (
         // As the other pages say it; Find game folder is on the Project page.
@@ -182,7 +185,7 @@ export default function Compare({
           {!context ? (
             <PageBody>
               <p className="muted" role="status">
-                {error ? "" : "Reading this game’s lines…"}
+                {error ? "" : t("Reading this game’s lines…")}
               </p>
             </PageBody>
           ) : (

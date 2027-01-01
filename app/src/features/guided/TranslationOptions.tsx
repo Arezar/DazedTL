@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import type { ReactNode } from "react";
 import type { GuidedOptions, GuidedState, Phase } from "../../api/contracts";
 import { Section } from "../../ui/Section";
@@ -36,7 +37,7 @@ export function TranslationOptions({
         ];
   return (
     <>
-      <Section title="Translation behavior">
+      <Section title={t("Translation behavior")}>
         <EngineOptions
           inlineBooleans
           state={state}
@@ -48,7 +49,7 @@ export function TranslationOptions({
           }
         />
       </Section>
-      <Section title="Saved translations">
+      <Section title={t("Saved translations")}>
         <ActionList compact>{fileActions}</ActionList>
       </Section>
     </>

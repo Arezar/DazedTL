@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import type { Comparison, Job } from "../../api/contracts";
@@ -139,21 +140,23 @@ export function useCompareRun(
               title={blocked || undefined}
               onClick={() => void estimate()}
             >
-              Estimate again
+              {t("Estimate again")}
             </Button>
           )}
           <ActionControl
             variant="primary"
             label={
               step.sent
-                ? `Translate · about ${formatCost(step.cost)}`
+                ? t("Translate · about") + " " + formatCost(step.cost)
                 : // Every model is reused: nothing is sent or paid.
-                  "Show the earlier lines"
+                  t("Show the earlier lines")
             }
             inline
             pending={translating.pending || estimating.pending}
             pendingText={
-              estimating.pending ? "Estimating…" : "Starting the translation…"
+              estimating.pending
+                ? t("Estimating…")
+                : t("Starting the translation…")
             }
             error={translating.error || estimating.error}
             disabled={!!blocked}
@@ -167,10 +170,10 @@ export function useCompareRun(
       return (
         <ActionControl
           variant="primary"
-          label={`Translate · about ${formatCost(step.cost)}`}
+          label={t("Translate · about") + " " + formatCost(step.cost)}
           inline
           pending
-          pendingText="Translating…"
+          pendingText={t("Translating…")}
         />
       );
     if (done && !next.again && !estimating.pending && !estimating.error)
@@ -180,22 +183,24 @@ export function useCompareRun(
         <ActionControl
           // The one primary is Use when there is a model to use.
           variant={done && next.use ? undefined : "primary"}
-          label={step.again ? "Estimate again" : "Estimate cost"}
+          label={step.again ? t("Estimate again") : t("Estimate cost")}
           inline
           pending={estimating.pending}
-          pendingText="Estimating…"
+          pendingText={t("Estimating…")}
           error={estimating.error}
           disabled={!!blocked}
           disabledReason={blocked}
           note={
             step.reason ||
-            (step.again ? "" : "Estimating is free and sends nothing.")
+            (step.again ? "" : t("Estimating is free and sends nothing."))
           }
           job={
             reportsRun(latest)
               ? runStatus(
                   latest,
-                  latest.stage === "translation" ? "Translation" : "Estimate",
+                  latest.stage === "translation"
+                    ? t("Translation")
+                    : t("Estimate"),
                   namesHidden(latest),
                 )
               : undefined
@@ -211,9 +216,9 @@ export function useCompareRun(
    * `idle`. */
   const empty = (idle: string) =>
     running && !own
-      ? "Estimate these lines once the running comparison ends."
+      ? t("Estimate these lines once the running comparison ends.")
       : latest && working(latest.status)
-        ? "These lines show here once they are read."
+        ? t("These lines show here once they are read.")
         : idle;
   return { latest, shown, footer, action, empty, running: !!running };
 }

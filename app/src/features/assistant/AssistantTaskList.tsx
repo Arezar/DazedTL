@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { api } from "../../api/client";
 import { useApplication } from "../../app/ApplicationProvider";
 import { useAction } from "../../state/useAction";
@@ -45,7 +46,7 @@ export function AssistantTaskList({
   return (
     <Section
       id={assistantTasksHeading}
-      title="Assistant tasks"
+      title={t("Assistant tasks")}
       hint="The app only sees what your assistant saves."
       className="assistant-tasks"
     >
@@ -72,11 +73,11 @@ export function AssistantTaskList({
               }
             >
               <ActionControl
-                label="Dismiss"
+                label={t("Dismiss")}
                 variant="quiet"
                 disabled={busy || action.busy}
                 pending={action.busy && action.key === key}
-                pendingText="Dismissing…"
+                pendingText={t("Dismissing…")}
                 error={action.key === key ? action.error : ""}
                 onClick={() =>
                   void action.run(
@@ -87,7 +88,7 @@ export function AssistantTaskList({
                 }
               />
               <Button disabled={busy} onClick={() => open(task)}>
-                {task.state === "needs_review" ? "Review" : "Open"}
+                {task.state === "needs_review" ? t("Review") : "Open"}
               </Button>
             </ActionRow>
           );

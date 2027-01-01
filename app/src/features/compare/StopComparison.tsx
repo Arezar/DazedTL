@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { api } from "../../api/client";
 import type { CompareOperation } from "../../api/contracts";
 import { useApplication } from "../../app/ApplicationProvider";
@@ -20,7 +21,7 @@ function useStop(projectId: string, operation: CompareOperation) {
     stopping,
     control: !stopping && (
       <ActionControl
-        label="Stop"
+        label={t("Stop")}
         inline
         error={stop.error}
         onClick={() =>
@@ -47,7 +48,7 @@ export function RunningStatus({
     <>
       <div className="compare-run-status" role="status">
         <StatusIcon status="active" size={15} />
-        <span>{stopping ? "Stopping the comparison…" : text}</span>
+        <span>{stopping ? t("Stopping the comparison…") : text}</span>
       </div>
       {control}
     </>
@@ -73,7 +74,7 @@ export function RunningNotice({
         <StatusIcon status="active" size={14} />
         <span>
           {stopping
-            ? "Stopping the comparison…"
+            ? t("Stopping the comparison…")
             : `${running.text}. ${running.waits}`}
         </span>
       </span>

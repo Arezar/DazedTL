@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import type { Project, ToolFeedback } from "../../api/contracts";
@@ -83,11 +84,12 @@ export function ToolFeedbackRow({
         name="Tool feedback"
         label={
           <>
-            <strong>Tool feedback</strong>
+            <strong>{t("Tool feedback")}</strong>
             <span className="tool-feedback-detail">
               <small data-covered={row.note ? true : undefined}>
-                What your assistant thinks DazedTL could do better, to share on
-                DazedTL&apos;s Discord · Saved{" "}
+                {t(
+                  "What your assistant thinks DazedTL could do better, to share on DazedTL's Discord · Saved",
+                )}{" "}
                 {new Date(feedback.savedAt).toLocaleString()}
               </small>
               {row.note}
@@ -112,14 +114,16 @@ export function ToolFeedbackRow({
       </ActionRow>
       {shown !== null && (
         <Modal
-          label="Tool feedback"
+          label={t("Tool feedback")}
           size="lg"
           dismissible={!action.busy}
           onDismiss={() => setShown(null)}
         >
           <DialogHeader
-            title="Tool feedback"
-            description="What your assistant thinks DazedTL could do better, with your DazedTL version, system and game, ready to post on DazedTL's Discord."
+            title={t("Tool feedback")}
+            description={t(
+              "What your assistant thinks DazedTL could do better, with your DazedTL version, system and game, ready to post on DazedTL's Discord.",
+            )}
             onClose={() => setShown(null)}
             closeDisabled={action.busy}
           />
@@ -134,7 +138,7 @@ export function ToolFeedbackRow({
               pending={action.busy && action.key === "feedback-dialog-copy"}
               onClick={() => copy("feedback-dialog-copy")}
             >
-              Copy for Discord
+              {t("Copy for Discord")}
             </Button>
           </ActionBar>
         </Modal>

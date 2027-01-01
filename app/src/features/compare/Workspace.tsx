@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useRef, useState } from "react";
 import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
 import { api } from "../../api/client";
@@ -95,11 +96,11 @@ export function Workspace({ context }: { context: CompareContext }) {
     },
     {
       blocked: !scene.file
-        ? "This game has no lines to compare yet."
+        ? t("This game has no lines to compare yet.")
         : !chosen.length
-          ? "Choose a model first."
+          ? t("Choose a model first.")
           : new Set(keys).size < keys.length
-            ? "Two columns send the same model and settings. Change one."
+            ? t("Two columns send the same model and settings. Change one.")
             : "",
       namesHidden: (comparison) =>
         namesHidden(
@@ -185,14 +186,14 @@ export function Workspace({ context }: { context: CompareContext }) {
           className="compare-column-menu"
           label={`Column ${position + 1}, ${column.model}`}
           aria-label={`More for column ${position + 1}, ${column.model}`}
-          title="More"
+          title={t("More")}
           disabled={busy}
           trigger={<MoreHorizontal size={16} aria-hidden="true" />}
         >
           <MenuItem
             onSelect={() => setOpen({ kind: "settings", column: position })}
           >
-            Change settings
+            {t("Change settings")}
           </MenuItem>
           {chosen.length < versusModels && (
             <MenuItem
@@ -206,7 +207,7 @@ export function Workspace({ context }: { context: CompareContext }) {
                 setOpen({ kind: "settings", column: position + 1 });
               }}
             >
-              Duplicate
+              {t("Duplicate")}
             </MenuItem>
           )}
           {translationId && !!model?.keptRequests && (
@@ -215,22 +216,26 @@ export function Workspace({ context }: { context: CompareContext }) {
                 setOpen({ kind: "request", translationId, model })
               }
             >
-              Show requests
+              {t("Show requests")}
             </MenuItem>
           )}
           {model?.finished && !run.running && (
-            <MenuItem onSelect={() => use(model)}>Use this model</MenuItem>
+            <MenuItem onSelect={() => use(model)}>
+              {t("Use this model")}
+            </MenuItem>
           )}
           {several && (
             <>
               <MenuSeparator />
-              <MenuItem onSelect={() => edit(position, null)}>Remove</MenuItem>
+              <MenuItem onSelect={() => edit(position, null)}>
+                {t("Remove")}
+              </MenuItem>
             </>
           )}
         </Menu>
       ),
       badge: winner === model && model && (
-        <span className="compare-most">Most picked</span>
+        <span className="compare-most">{t("Most picked")}</span>
       ),
       subtitle: (
         <>
@@ -298,7 +303,7 @@ export function Workspace({ context }: { context: CompareContext }) {
                 <span className="compare-setup-option">
                   <CheckField
                     id="compare-blind"
-                    label="Hide names until every line is picked"
+                    label={t("Hide names until every line is picked")}
                     checked={recorded ? recorded.blind : blind}
                     onChange={(checked) => {
                       setBlind(checked);
@@ -320,14 +325,14 @@ export function Workspace({ context }: { context: CompareContext }) {
                         })
                       }
                     >
-                      Reveal now
+                      {t("Reveal now")}
                     </Button>
                   )}
                 </span>
                 {!!score?.total && (
                   <CheckField
                     id="compare-differences"
-                    label="Mark differences"
+                    label={t("Mark differences")}
                     checked={marking}
                     onChange={setMarking}
                   />
@@ -337,7 +342,7 @@ export function Workspace({ context }: { context: CompareContext }) {
           </div>
         </div>
         <CompareGrid
-          label="Translations by model"
+          label={t("Translations by model")}
           comparison={shown}
           columns={columnsShown}
           hidden={hidden}
@@ -350,10 +355,10 @@ export function Workspace({ context }: { context: CompareContext }) {
                   onClick={() => setOpen({ kind: "add" })}
                 >
                   <Plus size={14} aria-hidden="true" />
-                  Add model
+                  {t("Add model")}
                 </Button>
                 <span className="compare-grid-detail">
-                  Up to {versusModels}
+                  {t("Up to")} {versusModels}
                 </span>
               </span>
             )
@@ -363,8 +368,10 @@ export function Workspace({ context }: { context: CompareContext }) {
           differences={several && translated && marking}
           empty={run.empty(
             several
-              ? "Estimate the cost to see these lines side by side."
-              : `Estimate the cost to see these lines in ${languages.target}.`,
+              ? t("Estimate the cost to see these lines side by side.")
+              : t("Estimate the cost to see a translation.") +
+                  " · " +
+                  t(languages.target),
           )}
         />
       </PageBody>
@@ -389,10 +396,12 @@ export function Workspace({ context }: { context: CompareContext }) {
           use: useModel && next?.use && (
             <ActionControl
               variant="primary"
-              label={next.use.label}
-              title="Make it the connection, model and settings this game translates with."
+              label={t(next.use.label)}
+              title={t(
+                "Make it the connection, model and settings this game translates with.",
+              )}
               pending={adopt.busy}
-              pendingText="Switching model…"
+              pendingText={t("Switching model…")}
               onClick={() => use(next.use!.model)}
             />
           ),

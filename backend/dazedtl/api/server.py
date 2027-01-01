@@ -62,6 +62,7 @@ CONCURRENT = frozenset(
         "images_preview",
         "manual_analyze_txt",
         "manual_txt_probe",
+        "manual_txt_paths",
         "manual_txt_vndb",
         "manual_txt_estimate",
     }
@@ -1363,6 +1364,7 @@ def routes(app):
         app.manual_analyze_txt,
         lambda value, _params: value,
     )
+    methods["manual_txt_paths"] = (app.txt_jobs.paths, lambda value, _params: value)
     methods["manual_txt_profile"] = (
         app.txt_jobs.library.profile,
         lambda value, _params: value,

@@ -273,7 +273,7 @@ function ProjectStatus({
         : progress.next
           ? t("Continue")
           : t("Resume")}
-      : {target.title}
+      : {t(target.title)}
       <ArrowRight size={15} aria-hidden="true" />
     </Button>
   ) : (
@@ -311,10 +311,10 @@ function ProjectStatus({
                   progress.next ? (
                     <>
                       <span className="project-next-stage">
-                        Next step · {progress.next.stage}
+                        {t("Next step")} · {t(progress.next.stage)}
                       </span>
-                      <strong>{progress.next.title}</strong>
-                      <small>{progress.next.description}</small>
+                      <strong>{t(progress.next.title)}</strong>
+                      <small>{t(progress.next.description)}</small>
                       {progress.last && (
                         <Button
                           variant="link"
@@ -324,7 +324,7 @@ function ProjectStatus({
                             openTask(progress.last!.step, progress.last!.task)
                           }
                         >
-                          Last opened: {progress.last.title}
+                          {t("Last opened")} · {t(progress.last.title)}
                         </Button>
                       )}
                     </>
@@ -342,7 +342,7 @@ function ProjectStatus({
             </ActionList>
             {assistantList}
             {amounts && <ProjectAmounts amounts={amounts} />}
-            <Section title="Tasks" className="project-tasks-section">
+            <Section title={t("Tasks")} className="project-tasks-section">
               <ol className="project-stages">
                 {progress.stages.map((stage, index) => (
                   <li key={stage.id}>
@@ -364,7 +364,7 @@ function ProjectStatus({
                           index + 1
                         )}
                       </span>
-                      {stage.short}
+                      {t(stage.short)}
                       {/* With one required task, the mark already says it all. */}
                       {stage.total > 1 && (
                         <span className="project-stage-count">
@@ -400,7 +400,7 @@ function ProjectStatus({
                               }
                               onClick={() => openTask(stage.id, task.id)}
                             >
-                              {task.title}
+                              {t(task.title)}
                             </Button>
                             {(task.review || (task.optional && !task.done)) && (
                               <>
@@ -408,7 +408,7 @@ function ProjectStatus({
                                 <span className="project-task-optional">
                                   {task.review
                                     ? displayLabels.needs_review
-                                    : "Optional"}
+                                    : t("Optional")}
                                 </span>
                               </>
                             )}

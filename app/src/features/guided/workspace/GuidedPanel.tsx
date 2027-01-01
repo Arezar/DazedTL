@@ -1,3 +1,4 @@
+import { t } from "../../../ui/locale";
 import { useState } from "react";
 import { PathInput } from "../../../ui/PathInput";
 import { api } from "../../../api/client";
@@ -84,16 +85,16 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
   // Name translation is optional paid work; its review shows files and cost.
   const nameTranslationBlocked: string | boolean = !scan.names.length
     ? findingsReady
-      ? "No names to translate yet."
+      ? t("No names to translate yet.")
       : true
     : !baseline
-      ? "Set up the game first."
+      ? t("Set up the game first.")
       : !eventFiles.length
-        ? "Choose event files to translate first."
+        ? t("Choose event files to translate first.")
         : !state.provider.ready
-          ? "Choose a connection and model in Settings first."
+          ? t("Choose a connection and model in Settings first.")
           : !state.provider.enabled
-            ? "Provider execution is off for this launch."
+            ? t("Provider execution is off for this launch.")
             : "";
   // Panels that edit the options draft say whether it is saved.
   const draftPanel = ["speakers", "widths", "translation-context"].includes(
@@ -125,7 +126,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
     // Saving the asset list is this dialog's one decision, in its footer.
     panel === "release-assets" ? (
       <ActionControl
-        label="Save runtime assets"
+        label={t("Save runtime assets")}
         variant="primary"
         disabled={disabled}
         {...feedback("release-assets:save", "Saving…")}
@@ -148,7 +149,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
     ) : panel === "files" ? (
       <>
         <Button disabled={action.busy} onClick={closePanel}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <ActionControl
           label={`Use ${fileCount(pickerSelected.length)}`}
@@ -172,7 +173,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
         {panel === "speaker-names" && (
           <>
             <ActionControl
-              label="Translate names with API…"
+              label={t("Translate names with API…")}
               disabled={disabled || !!nameTranslationBlocked}
               disabledReason={
                 typeof nameTranslationBlocked === "string"
@@ -186,7 +187,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
               }}
             />
             <ActionControl
-              label={scan.available ? "Scan again" : "Run local scan"}
+              label={scan.available ? t("Scan again") : t("Run local scan")}
               disabled={disabled || running || !findingsReady}
               disabledReason={findingsReady ? "" : findings.message}
               {...feedback("speaker-scan", "Starting local scan…")}
@@ -230,7 +231,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
           <>
             {draft.dirty && (
               <ActionControl
-                label="Discard engine options"
+                label={t("Discard engine options")}
                 disabled={disabled}
                 {...feedback("discard-options", "Discarding…")}
                 onClick={() =>
@@ -259,7 +260,9 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
         title={title}
         description={
           panel === "files"
-            ? "Selections stay checked when you filter, switch phases or return later."
+            ? t(
+                "Selections stay checked when you filter, switch phases or return later.",
+              )
             : undefined
         }
         onClose={closePanel}
@@ -286,7 +289,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
               <div className="context-detection-tabs">
                 <Tabs
                   id="detection"
-                  label="Speaker detection views"
+                  label={t("Speaker detection views")}
                   value={speakerTab}
                   onChange={setSpeakerTab}
                   disabled={disabled}
@@ -321,7 +324,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                       <div className="context-detection-settings">
                         <CheckField
                           id="guided-comment-text"
-                          label="Comment text"
+                          label={t("Comment text")}
                           help={commentTextHelp}
                           disabled={disabled}
                           checked={values.phase1_comments}
@@ -345,7 +348,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                       </div>
                       {!!findings.overrides.length && (
                         <ActionControl
-                          label="Use recommended rules"
+                          label={t("Use recommended rules")}
                           disabled={
                             disabled ||
                             draft.dirty ||
@@ -353,7 +356,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                             !["ready", "applied"].includes(findings.status)
                           }
                           pending={speakerAction.busy}
-                          pendingText="Saving rules…"
+                          pendingText={t("Saving rules…")}
                           error={speakerAction.error}
                           notice={speakerAction.notice}
                           onClick={() =>
@@ -376,8 +379,9 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
               <SpeakerNames scan={scan} />
               {scan.available && (!scan.current || scanOptionsDirty) && (
                 <p className="muted">
-                  Showing the saved scan. Scan again to collect names with the
-                  current files and settings.
+                  {t(
+                    "Showing the saved scan. Scan again to collect names with the current files and settings.",
+                  )}
                 </p>
               )}
               {scan.job && ["ready", "running"].includes(scan.job.status) && (
@@ -393,8 +397,10 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
               {widths}
               <ActionList>
                 <ActionRow
-                  title="Measure from the game"
-                  description="Your assistant measures the message windows and saves verified limits here."
+                  title={t("Measure from the game")}
+                  description={t(
+                    "Your assistant measures the message windows and saves verified limits here.",
+                  )}
                 >
                   {copyTask("wrap", "Copy width-measurement task")}
                 </ActionRow>
@@ -418,7 +424,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                     )
                       ? item.title
                       : item.id === "gameupdate"
-                        ? "Recreate GameUpdate files"
+                        ? t("Recreate GameUpdate files")
                         : "Rerun " + item.title.toLowerCase(),
                   )}
                 </ActionRow>
@@ -464,7 +470,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                   >
                     {task(
                       `${key}_install` as const,
-                      state.tools?.[key].installed ? "Update" : "Install",
+                      state.tools?.[key].installed ? t("Update") : t("Install"),
                       {},
                       !baseline,
                     )}
@@ -474,8 +480,9 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                 ))}
               </ActionList>
               <p className="muted">
-                Settings are saved with this project; apply them to the
-                installed tools to use them in the game.
+                {t(
+                  "Settings are saved with this project; apply them to the installed tools to use them in the game.",
+                )}
               </p>
               <fieldset disabled={disabled}>
                 {(
@@ -502,8 +509,8 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                 ))}
                 <FieldRow
                   id="guided-tool-scale"
-                  label="TL Inspector scale"
-                  help="Forge sets its own scale in its Settings tab."
+                  label={t("TL Inspector scale")}
+                  help={t("Forge sets its own scale in its Settings tab.")}
                 >
                   {(props) => (
                     <select
@@ -528,7 +535,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                       ].map((value) => (
                         <option key={value} value={value}>
                           {value === "auto"
-                            ? "Automatic"
+                            ? t("Automatic")
                             : Number(value) * 100 + "%"}
                         </option>
                       ))}
@@ -537,8 +544,10 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                 </FieldRow>
                 <FieldRow
                   id="guided-tool-editor"
-                  label="Source editor"
-                  help="Use auto for detection, or choose the editor executable."
+                  label={t("Source editor")}
+                  help={t(
+                    "Use auto for detection, or choose the editor executable.",
+                  )}
                 >
                   {(props) => (
                     <div className="guided-folder-field">
@@ -568,7 +577,7 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                           )
                         }
                       >
-                        Choose editor
+                        {t("Choose editor")}
                       </Button>
                     </div>
                   )}
@@ -576,11 +585,11 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
               </fieldset>
               <ActionList>
                 <ActionRow
-                  title="Installed editors"
+                  title={t("Installed editors")}
                   description={
                     foundEditors
                       ? `${foundEditors.length} found on this computer.`
-                      : "Find code editors installed on this computer."
+                      : t("Find code editors installed on this computer.")
                   }
                 >
                   {task("editors", "Find installed editors")}
@@ -596,13 +605,17 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
                         })
                       }
                     >
-                      {release.tools.editorCmd === path ? "In use" : "Use"}
+                      {release.tools.editorCmd === path
+                        ? t("In use")
+                        : t("Use")}
                     </Button>
                   </ActionRow>
                 ))}
                 <ActionRow
-                  title="Installed plugins"
-                  description="Write these settings into the installed TL Inspector and Forge."
+                  title={t("Installed plugins")}
+                  description={t(
+                    "Write these settings into the installed TL Inspector and Forge.",
+                  )}
                 >
                   {task(
                     "playtest_apply",
@@ -619,14 +632,16 @@ export function GuidedPanel({ w }: { w: GuidedWorkspace }) {
           {panel === "release-assets" && (
             <>
               <p>
-                Applied images and tracked runtime assets are already included.
-                Add other player images or fonts by exact game-relative path,
-                one per line.
+                {t(
+                  "Applied images and tracked runtime assets are already included. Add other player images or fonts by exact game-relative path, one per line.",
+                )}
               </p>
               <FieldRow
                 id="release-assets"
-                label="Image and font paths"
-                help="Use img/, Graphics/ or fonts/, including www/ layouts. Private files, missing files and symbolic links are rejected. Build reviews the exact current bytes."
+                label={t("Image and font paths")}
+                help={t(
+                  "Use img/, Graphics/ or fonts/, including www/ layouts. Private files, missing files and symbolic links are rejected. Build reviews the exact current bytes.",
+                )}
                 wide
               >
                 {(props) => (

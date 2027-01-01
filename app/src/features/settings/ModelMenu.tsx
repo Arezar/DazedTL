@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { api } from "../../api/client";
@@ -76,33 +77,34 @@ export function ModelMenu({
     <>
       <Menu
         variant="link"
-        label="Translation model"
+        label={t("Translation model")}
         align="start"
         title={`${connection} · choose a model`}
         disabled={disabled || action.busy}
         onOpen={load}
         trigger={
           <>
-            {model || "Choose a model"}
+            {model || t("Choose a model")}
             <ChevronDown size={14} aria-hidden="true" />
           </>
         }
       >
         {!settings ? (
           <p className="menu-note" role="status">
-            {loadError || "Loading models…"}
+            {loadError || t("Loading models…")}
           </p>
         ) : pending ? (
           <p className="menu-note">
-            Settings has unsaved changes. Save or discard them to switch models
-            here.
+            {t(
+              "Settings has unsaved changes. Save or discard them to switch models here.",
+            )}
           </p>
         ) : (
           <>
             {/* The search doubles as entry for a model ID the list lacks. */}
             <MenuSearch
-              label="Search or enter a model ID"
-              placeholder="Search or enter a model ID…"
+              label={t("Search or enter a model ID")}
+              placeholder={t("Search or enter a model ID…")}
               value={query}
               onChange={setQuery}
               // Enter takes the one match, or the typed ID when nothing
@@ -139,7 +141,7 @@ export function ModelMenu({
         {manage && (
           <>
             <MenuSeparator />
-            <MenuItem onSelect={manage}>Manage connections…</MenuItem>
+            <MenuItem onSelect={manage}>{t("Manage connections…")}</MenuItem>
           </>
         )}
       </Menu>

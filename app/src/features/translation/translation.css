@@ -480,3 +480,26 @@
     position: static;
   }
 }
+
+.txt-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+.txt-progress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--color-accent);
+}
+.txt-progress-path {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.action-bar:has(.txt-progress) .action-bar-actions {
+  flex: 0 0 auto;
+}
+.txt-workspace .txt-result {
+  overflow-wrap: anywhere;
+}

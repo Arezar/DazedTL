@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import type { EffortLevel } from "../../api/contracts";
@@ -32,7 +33,7 @@ function Setting({
           <span
             className="compare-changed"
             role="img"
-            aria-label="Changed for this column"
+            aria-label={t("Changed for this column")}
           />
         )}
       </span>
@@ -84,21 +85,21 @@ export function ColumnSettings({
     setEffort(value === game.effort ? undefined : value);
   const shown = effort === undefined ? game.effort : effort;
   return (
-    <Modal label="Column settings" size="md" onDismiss={close}>
+    <Modal label={t("Column settings")} size="md" onDismiss={close}>
       <DialogHeader
-        title="Column settings"
+        title={t("Column settings")}
         description={`${column.model} on ${column.connection}. Only comparisons send these; Use saves them as the game’s.`}
         onClose={close}
       />
       <DialogBody>
         <Setting
           id="column-effort"
-          label="Thinking effort"
+          label={t("Thinking effort")}
           changed={changed.effort}
         >
           {!options ? (
             <span className="muted compare-setting-value">
-              {efforts.error ? "Unavailable" : "Loading…"}
+              {efforts.error ? t("Unavailable") : t("Loading…")}
             </span>
           ) : options.length < 2 ? (
             <span className="muted compare-setting-value">
@@ -121,7 +122,7 @@ export function ColumnSettings({
             </select>
           ) : (
             <SegmentedControl
-              label="Thinking effort"
+              label={t("Thinking effort")}
               value={shown ?? "default"}
               options={options.map((item) => ({
                 value: item.value ?? "default",
@@ -136,13 +137,15 @@ export function ColumnSettings({
         </Setting>
         <Setting
           id="column-instruction"
-          label="Instruction"
+          label={t("Instruction")}
           changed={changed.instruction}
         >
           <textarea
             aria-labelledby="column-instruction"
             rows={3}
-            placeholder="Guidance this column adds to the game’s, such as how a character speaks"
+            placeholder={t(
+              "Guidance this column adds to the game’s, such as how a character speaks",
+            )}
             value={instruction}
             data-autofocus
             onChange={(event) => setInstruction(event.target.value)}
@@ -150,7 +153,7 @@ export function ColumnSettings({
         </Setting>
         <Setting
           id="column-glossary"
-          label="Glossary"
+          label={t("Glossary")}
           changed={changed.glossary}
         >
           <textarea
@@ -179,11 +182,11 @@ export function ColumnSettings({
               setInstruction("");
             }}
           >
-            Reset to the game’s
+            {t("Reset to the game’s")}
           </Button>
         }
       >
-        <Button onClick={close}>Cancel</Button>
+        <Button onClick={close}>{t("Cancel")}</Button>
         <Button
           variant="primary"
           onClick={() => {
@@ -208,7 +211,7 @@ export function ColumnSettings({
             close();
           }}
         >
-          Save
+          {t("Save")}
         </Button>
       </ActionBar>
     </Modal>
@@ -232,31 +235,40 @@ export function GlossaryChoiceDialog({
   cancel: () => void;
 }) {
   return (
-    <Modal label="Glossary changed in Context" size="sm" onDismiss={cancel}>
-      <DialogHeader title="Keep the game’s glossary or this column’s?" />
+    <Modal
+      label={t("Glossary changed in Context")}
+      size="sm"
+      onDismiss={cancel}
+    >
+      <DialogHeader title={t("Keep the game’s glossary or this column’s?")} />
       <DialogBody>
-        <p>The game’s glossary changed in Context after this column’s edit.</p>
+        <p>
+          {t(
+            "The game’s glossary changed in Context after this column’s edit.",
+          )}
+        </p>
         <section>
           <p className="muted">
-            This column’s glossary (+) compared with the game’s (−):
+            {t("This column’s glossary (+) compared with the game’s (−):")}
           </p>
           <TextDiff
             diff={lineDiff(game, test)}
-            label="This column’s glossary compared with the game’s"
+            label={t("This column’s glossary compared with the game’s")}
           />
         </section>
         <p className="muted">
-          Keeping this column’s replaces the game’s glossary. Keeping the game’s
-          saves the model and instruction without this column’s glossary.
+          {t(
+            "Keeping this column’s replaces the game’s glossary. Keeping the game’s saves the model and instruction without this column’s glossary.",
+          )}
         </p>
       </DialogBody>
       <ActionBar feedback={null}>
         <Button data-autofocus onClick={cancel}>
-          Cancel
+          {t("Cancel")}
         </Button>
-        <Button onClick={() => choose("game")}>Keep the game’s</Button>
+        <Button onClick={() => choose("game")}>{t("Keep the game’s")}</Button>
         <Button variant="primary" onClick={() => choose("test")}>
-          Keep this column’s
+          {t("Keep this column’s")}
         </Button>
       </ActionBar>
     </Modal>

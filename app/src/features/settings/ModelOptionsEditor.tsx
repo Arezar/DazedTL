@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type {
@@ -57,21 +58,33 @@ function ThinkingEffortField({
   return (
     <FieldRow
       id="thinking-effort"
-      label="Thinking effort"
+      label={t("Thinking effort")}
       help={
         stale
           ? effort?.check
-            ? "No check on this connection has passed the saved effort, so new runs use the provider default."
-            : "The saved effort isn't one this model takes, so new runs use the provider default."
+            ? t(
+                "No check on this connection has passed the saved effort, so new runs use the provider default.",
+              )
+            : t(
+                "The saved effort isn't one this model takes, so new runs use the provider default.",
+              )
           : !options
             ? undefined
             : known
-              ? "Higher effort can help with hard lines but uses more output tokens, which cost more. Used by new runs."
+              ? t(
+                  "Higher effort can help with hard lines but uses more output tokens, which cost more. Used by new runs.",
+                )
               : effort?.check
-                ? "DazedTL doesn't know which efforts this server takes. Check one below; runs can send it once the server accepts it."
+                ? t(
+                    "DazedTL doesn't know which efforts this server takes. Check one below; runs can send it once the server accepts it.",
+                  )
                 : effort?.source
-                  ? "The provider's model list shows no effort to choose for this model, so runs leave it to the provider."
-                  : "DazedTL doesn't know which efforts this model takes, so runs leave it to the provider."
+                  ? t(
+                      "The provider's model list shows no effort to choose for this model, so runs leave it to the provider.",
+                    )
+                  : t(
+                      "DazedTL doesn't know which efforts this model takes, so runs leave it to the provider.",
+                    )
       }
       note={known ? effort?.source : undefined}
     >
@@ -123,7 +136,7 @@ function EffortCheckField({
   );
   const selected = check.levels.find((item) => item.value === level);
   return (
-    <FieldRow id="effort-check" label="Check an effort">
+    <FieldRow id="effort-check" label={t("Check an effort")}>
       {(control) => (
         <>
           <div className="effort-check">
@@ -145,11 +158,11 @@ function EffortCheckField({
             </select>
             <ActionControl
               inline
-              label="Check"
-              pendingText="Checking…"
+              label={t("Check")}
+              pendingText={t("Checking…")}
               disabled={!checksEnabled || action.busy}
               disabledReason={
-                checksEnabled ? "" : "Unavailable in offline mode."
+                checksEnabled ? "" : t("Unavailable in offline mode.")
               }
               pending={action.busy}
               error={action.error}
@@ -161,14 +174,19 @@ function EffortCheckField({
             />
           </div>
           <small id="effort-check-help">
-            Sends one short request with {selected?.sends}, its reply cut off at{" "}
-            {check.replyTokens} tokens.{" "}
+            {t("Sends one short request with")} {selected?.sends}, its reply cut
+            off at {check.replyTokens} tokens.{" "}
             {check.local
-              ? "Free on a local server."
-              : "A paid provider bills it as one short request, a fraction of a cent."}
+              ? t("Free on a local server.")
+              : t(
+                  "A paid provider bills it as one short request, a fraction of a cent.",
+                )}
           </small>
           {check.results.length > 0 && (
-            <ul className="effort-check-results" aria-label="Checked efforts">
+            <ul
+              className="effort-check-results"
+              aria-label={t("Checked efforts")}
+            >
               {check.results.map((result) => (
                 <li key={result.value}>
                   <StatusIcon
@@ -201,15 +219,16 @@ function TranslationCheck({
   return (
     <>
       <p className="settings-note">
-        One Live request with a fixed {sourceLanguage} sample to {endpoint}
+        {t("One Live request with a fixed")} {sourceLanguage} sample to{" "}
+        {endpoint}
       </p>
       <ActionControl
         inline
-        label="Test translation"
-        pendingText="Translating sample…"
+        label={t("Test translation")}
+        pendingText={t("Translating sample…")}
         disabled={!config.checksEnabled || action.busy}
         disabledReason={
-          config.checksEnabled ? "" : "Unavailable in offline mode."
+          config.checksEnabled ? "" : t("Unavailable in offline mode.")
         }
         pending={action.busy}
         error={action.error}
@@ -278,7 +297,7 @@ export default function ModelOptionsEditor({
   if (!model)
     return (
       <p className="settings-note">
-        Choose a model to see its request and pricing options.
+        {t("Choose a model to see its request and pricing options.")}
       </p>
     );
   const resolved = defaults.value;
@@ -291,10 +310,10 @@ export default function ModelOptionsEditor({
     : "";
   const source =
     resolved?.source === "catalog"
-      ? `${openrouter && connection?.openrouter_host ? "Selected host" : "Model catalog"}${resolved.stale ? " (outdated cache)" : ""}${catalogDate ? ` · ${catalogDate}` : ""}`
+      ? `${openrouter && connection?.openrouter_host ? t("Selected host") : t("Model catalog")}${resolved.stale ? " (outdated cache)" : ""}${catalogDate ? ` · ${catalogDate}` : ""}`
       : resolved?.source === "free"
-        ? "Free on this server"
-        : "Built-in engine rates";
+        ? t("Free on this server")
+        : t("Built-in engine rates");
   return (
     <>
       <p className="settings-note model-options-scope">
@@ -302,14 +321,16 @@ export default function ModelOptionsEditor({
           ? `Saved for ${model} on ${connection.name}.`
           : `Saved for the ${model} estimate model.`}
       </p>
-      <Section title="Requests">
+      <Section title={t("Requests")}>
         {connection?.protocol === "openai" && (
           <>
             <FieldRow
               id="translation-profile"
-              label="Translation profile"
+              label={t("Translation profile")}
               guide="api-keys-and-models"
-              help="Auto recognizes PLaMo 3 Translate and Hy-MT3 1.8B or 7B. These use Live only. Choose General for the usual LLM instructions."
+              help={t(
+                "Auto recognizes PLaMo 3 Translate and Hy-MT3 1.8B or 7B. These use Live only. Choose General for the usual LLM instructions.",
+              )}
             >
               {(control) => (
                 <select
@@ -322,8 +343,8 @@ export default function ModelOptionsEditor({
                     })
                   }
                 >
-                  <option value="auto">Auto</option>
-                  <option value="general">General</option>
+                  <option value="auto">{t("Auto")}</option>
+                  <option value="general">{t("General")}</option>
                   <option value="plamo3">PLaMo 3 Translate</option>
                   <option value="hy-mt3-dense">Hy-MT3 1.8B / 7B</option>
                 </select>
@@ -334,8 +355,9 @@ export default function ModelOptionsEditor({
                 value.translationProfile === "auto") &&
                 /hy-mt3/i.test(model))) && (
               <p className="settings-note">
-                New Hy-MT3 runs use a dedicated format for Japanese or English
-                into Russian. Saved runs keep their original format.
+                {t(
+                  "New Hy-MT3 runs use a dedicated format for Japanese or English into Russian. Saved runs keep their original format.",
+                )}
               </p>
             )}
             {connection.probeEndpoint ? (
@@ -353,12 +375,12 @@ export default function ModelOptionsEditor({
                         })
                       }
                     >
-                      Use zero rates for my server
+                      {t("Use zero rates for my server")}
                     </Button>
                   )}
                 {!saved ? (
                   <p className="settings-note">
-                    Save changes and finish active runs before testing.
+                    {t("Save changes and finish active runs before testing.")}
                   </p>
                 ) : config.values.language === "Russian" ? (
                   <TranslationCheck
@@ -372,22 +394,27 @@ export default function ModelOptionsEditor({
                   />
                 ) : (
                   <p className="settings-note">
-                    Choose Russian as the target to test a local translation.
+                    {t(
+                      "Choose Russian as the target to test a local translation.",
+                    )}
                   </p>
                 )}
               </>
             ) : (
               <p className="settings-note">
-                Use Compare to estimate and approve a translation on this
-                server.
+                {t(
+                  "Use Compare to estimate and approve a translation on this server.",
+                )}
               </p>
             )}
           </>
         )}
         <FieldRow
           id="request-size-mode"
-          label="Entries per request"
-          help="Use fewer entries for less capable models, or more if your model handles them reliably."
+          label={t("Entries per request")}
+          help={t(
+            "Use fewer entries for less capable models, or more if your model handles them reliably.",
+          )}
         >
           {(control) => (
             <select
@@ -403,14 +430,15 @@ export default function ModelOptionsEditor({
               }
             >
               <option value="default">
-                Default ({config.defaultEntriesPerRequest})
+                {t("Default (")}
+                {config.defaultEntriesPerRequest})
               </option>
-              <option value="custom">Custom</option>
+              <option value="custom">{t("Custom")}</option>
             </select>
           )}
         </FieldRow>
         {value.entriesPerRequest !== null && (
-          <FieldRow id="request-size-custom" label="Custom entry limit">
+          <FieldRow id="request-size-custom" label={t("Custom entry limit")}>
             {(control) => (
               <input
                 {...control}
@@ -435,8 +463,10 @@ export default function ModelOptionsEditor({
         )}
         <FieldRow
           id="output-token-allowance"
-          label="Output token allowance"
-          help="Maximum generated tokens per request, including reasoning. Lower model or host limits take precedence. Blank uses the default. Used by new runs."
+          label={t("Output token allowance")}
+          help={t(
+            "Maximum generated tokens per request, including reasoning. Lower model or host limits take precedence. Blank uses the default. Used by new runs.",
+          )}
         >
           {(control) => (
             <input
@@ -495,7 +525,7 @@ export default function ModelOptionsEditor({
         {connection?.provider === "openai" && (
           <FieldRow
             id="batch-input-tokens"
-            label="Batch token allowance"
+            label={t("Batch token allowance")}
             help="Total estimated input tokens across active Batches on this connection and model, Guided and Assistant-led. Available capacity is filled automatically. Leave headroom for other jobs sharing the account. Used by new runs."
           >
             {(control) => (
@@ -534,8 +564,8 @@ export default function ModelOptionsEditor({
           </FieldRow>
         )}
       </Section>
-      <Section title="Pricing" hint="USD per million tokens">
-        <FieldRow id="pricing-mode" label="Estimate rates">
+      <Section title={t("Pricing")} hint="USD per million tokens">
+        <FieldRow id="pricing-mode" label={t("Estimate rates")}>
           {(control) => (
             <select
               {...control}
@@ -548,8 +578,8 @@ export default function ModelOptionsEditor({
                 })
               }
             >
-              <option value="automatic">Automatic</option>
-              <option value="custom">Custom rates</option>
+              <option value="automatic">{t("Automatic")}</option>
+              <option value="custom">{t("Custom rates")}</option>
             </select>
           )}
         </FieldRow>
@@ -563,11 +593,11 @@ export default function ModelOptionsEditor({
                   label={
                     key === "inputRate"
                       ? openrouter
-                        ? "Live input"
-                        : "Input"
+                        ? t("Live input")
+                        : t("Input")
                       : openrouter
-                        ? "Live output"
-                        : "Output"
+                        ? t("Live output")
+                        : t("Output")
                   }
                 >
                   {(control) => (
@@ -594,8 +624,9 @@ export default function ModelOptionsEditor({
               ))}
             </div>
             <p className="settings-note">
-              Custom rates override catalog and engine rates. Use 0 for a free
-              model.
+              {t(
+                "Custom rates override catalog and engine rates. Use 0 for a free model.",
+              )}
             </p>
           </>
         ) : (
@@ -604,11 +635,11 @@ export default function ModelOptionsEditor({
               {resolved.inputRate !== null && resolved.outputRate !== null ? (
                 <>
                   <span>
-                    {openrouter ? "Live input" : "Input"}{" "}
+                    {openrouter ? t("Live input") : t("Input")}{" "}
                     <strong>${amount(resolved.inputRate)}</strong>
                   </span>
                   <span>
-                    {openrouter ? "Live output" : "Output"}{" "}
+                    {openrouter ? t("Live output") : t("Output")}{" "}
                     <strong>${amount(resolved.outputRate)}</strong>
                   </span>
                   <small>{source}</small>
@@ -616,8 +647,12 @@ export default function ModelOptionsEditor({
               ) : (
                 <p>
                   {openrouter
-                    ? "Check the connection to load OpenRouter prices, or enter custom Live rates."
-                    : "No rates are available for this model. Enter custom rates before estimating or translating."}
+                    ? t(
+                        "Check the connection to load OpenRouter prices, or enter custom Live rates.",
+                      )
+                    : t(
+                        "No rates are available for this model. Enter custom rates before estimating or translating.",
+                      )}
                 </p>
               )}
             </div>
@@ -625,17 +660,19 @@ export default function ModelOptionsEditor({
         )}
         <p className="settings-note">
           {openrouter
-            ? "Live rates are charged for names and labels translated before a Batch. Actual charges depend on the serving host and account settings."
+            ? t(
+                "Live rates are charged for names and labels translated before a Batch. Actual charges depend on the serving host and account settings.",
+              )
             : (resolved?.rateNote ??
               "Base rates before cache and batch adjustments. Custom servers may charge different rates.")}
         </p>
       </Section>
       {openrouter && (
-        <Section title="Batch pricing" hint="USD per million tokens">
+        <Section title={t("Batch pricing")} hint="USD per million tokens">
           {resolved && !resolved.batchSupported && (
             <p className="settings-note">{resolved.batchReason}</p>
           )}
-          <FieldRow id="batch-pricing-mode" label="Batch estimate rates">
+          <FieldRow id="batch-pricing-mode" label={t("Batch estimate rates")}>
             {(control) => (
               <select
                 {...control}
@@ -652,8 +689,8 @@ export default function ModelOptionsEditor({
                   })
                 }
               >
-                <option value="automatic">Automatic</option>
-                <option value="custom">Custom rates</option>
+                <option value="automatic">{t("Automatic")}</option>
+                <option value="custom">{t("Custom rates")}</option>
               </select>
             )}
           </FieldRow>
@@ -664,7 +701,9 @@ export default function ModelOptionsEditor({
                   key={key}
                   id={key}
                   label={
-                    key === "batchInputRate" ? "Batch input" : "Batch output"
+                    key === "batchInputRate"
+                      ? t("Batch input")
+                      : t("Batch output")
                   }
                 >
                   {(control) => (
@@ -697,38 +736,40 @@ export default function ModelOptionsEditor({
                 resolved.batchOutputRate != null ? (
                   <>
                     <span>
-                      Batch input{" "}
+                      {t("Batch input")}{" "}
                       <strong>${amount(resolved.batchInputRate)}</strong>
                     </span>
                     <span>
-                      Batch output{" "}
+                      {t("Batch output")}{" "}
                       <strong>${amount(resolved.batchOutputRate)}</strong>
                     </span>
                   </>
                 ) : (
                   <p>
-                    Batch prices are unavailable. Enter both custom Batch rates
-                    before submitting.
+                    {t(
+                      "Batch prices are unavailable. Enter both custom Batch rates before submitting.",
+                    )}
                   </p>
                 )}
               </div>
             )
           )}
           <p className="settings-note">
-            These are the Batch rates; no additional 50% discount is applied.
-            Custom prices do not enable an unsupported model or host.
+            {t(
+              "These are the Batch rates; no additional 50% discount is applied. Custom prices do not enable an unsupported model or host.",
+            )}
           </p>
         </Section>
       )}
       {defaults.loading && (
         <p className="settings-note" role="status">
-          Loading model defaults…
+          {t("Loading model defaults…")}
         </p>
       )}
       {defaults.error && (
         <div className="model-defaults-error" role="alert">
           <span>{defaults.error}</span>
-          <Button onClick={defaults.retry}>Try again</Button>
+          <Button onClick={defaults.retry}>{t("Try again")}</Button>
         </div>
       )}
     </>

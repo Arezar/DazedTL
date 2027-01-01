@@ -11,6 +11,8 @@ import type {
   TxtRole,
   QwenStatus,
 } from "../../api/contracts";
+import { registerLeaveGuard } from "../../state/leaveGuards";
+import { useRead } from "../../state/useRead";
 import { useAction } from "../../state/useAction";
 import { ActionList, ActionRow } from "../../ui/ActionList";
 import { Button } from "../../ui/Button";
@@ -49,6 +51,8 @@ function stageLabel(stage: string) {
   return stage
     .split(" · ")
     .map((value) => {
+      const comparing = /^Comparing ([A-D])$/.exec(value);
+      if (comparing) return t("Comparison") + " · " + comparing[1];
       const lines = /^(\d+) lines$/.exec(value);
       const skipped = /^(\d+) skipped files$/.exec(value);
       const comparison = /^(\d+) of (\d+) succeeded$/.exec(value);
@@ -61,6 +65,64 @@ function stageLabel(stage: string) {
       return t(value);
     })
     .join(" · ");
+}
+
+function Progress({ job }: { job: QwenStatus }) {
+  const progress = job.progress;
+  const total = progress?.lines ?? progress?.files;
+  const done = progress?.lines_done ?? progress?.files_done ?? 0;
+  const stage = stageLabel(job.stage);
+  return (
+    <div className="txt-progress">
+      <div>
+        <strong>{stage}</strong>
+        {progress?.files !== undefined && (
+          <>
+            {" "}
+            · {t("Files")} {done}/{progress.files} · {t("Skipped files")}{" "}
+            {progress.skipped ?? 0}
+          </>
+        )}
+        {progress?.scenes !== undefined && (
+          <>
+            {" "}
+            · {t("Scenes")} {progress.scenes_done}/{progress.scenes} ·{" "}
+            {t("Lines")} {done}/{progress.lines}
+          </>
+        )}
+      </div>
+      {!!total && <progress aria-label={stage} value={done} max={total} />}
+      {progress?.file && (
+        <div className="txt-progress-path" title={progress.file}>
+          {progress.file}
+        </div>
+      )}
+      <div className="muted">
+        {t("Requests")} {job.requests} ·{" "}
+        {job.usage?.length ? costLabel(job.usage) + " · " : ""}
+        {job.state === "stopping"
+          ? t("Stopping…")
+          : t("Stops between requests")}
+      </div>
+    </div>
+  );
+}
+
+// Compare only settings that can be saved. Temporary credentials never enter the snapshot.
+function roleKey(values: TxtRole[]) {
+  return JSON.stringify(
+    [...values]
+      .sort((a, b) => a.role.localeCompare(b.role))
+      .map((r) => [
+        r.role,
+        r.connection_id,
+        r.endpoint,
+        r.model,
+        r.json_mode,
+        r.input_rate ?? "",
+        r.output_rate ?? "",
+      ]),
+  );
 }
 
 export function AutomaticTxt({
@@ -112,6 +174,39 @@ export function AutomaticTxt({
   const [base, setBase] = useState(local);
   const [overrides, setOverrides] = useState<Record<string, TxtRole>>({});
   const [approved, approve] = useState(false);
+  const [baseline, setBaseline] = useState(() => roleKey([local]));
+  const [temporary, allowTemporary] = useState("");
+  const assignment = [base, ...(separate ? Object.values(overrides) : [])];
+  const current = roleKey(assignment);
+  const unsaved = current !== baseline && current !== temporary;
+  useEffect(() => {
+    if (unsaved)
+      return registerLeaveGuard(async () => {
+        throw new Error(
+          t(
+            "Save your model settings or select session only on the Models step.",
+          ),
+        );
+      });
+  }, [unsaved]);
+  const paths = useRead(
+    JSON.stringify([projectId, source, destination, vndb]),
+    () => api.translation.txtPaths(projectId, source, destination, vndb),
+  );
+  const problem = paths.error
+    ? t("Could not check the selected paths.")
+    : paths.value?.source
+      ? t("The source folder is unavailable. Select it again.")
+      : paths.value?.vndb
+        ? t("Choose a different VNDB file or disconnect it in Context.")
+        : paths.value?.destination
+          ? t(
+              "Choose an existing output folder outside the game and source folders.",
+            )
+          : "";
+  const checkReason = paths.pending ? t("Checking folders…") : problem;
+  const targetStep =
+    paths.value?.vndb && !paths.value.source ? "Context" : "Sources";
   const selected = roles.map(([role]) => ({
     ...((separate && overrides[role]) || base),
     role,
@@ -129,6 +224,7 @@ export function AutomaticTxt({
       setLastVndb(next.vndb);
       if (!settings && next.vndb?.path === vndb) setNovel(next.vndb.novel);
       if (!settings && next.roles.length) {
+        setBaseline(roleKey(next.roles));
         setBase(next.roles.find((r) => r.role === "default") ?? local);
         setSeparate(next.roles.some((r) => r.role !== "default"));
         setOverrides(
@@ -203,8 +299,8 @@ export function AutomaticTxt({
         ? t("Choose a TXT folder.")
         : !destination
           ? t("Choose a separate output folder.")
-          : source === destination
-            ? t("Choose an output folder outside the source.")
+          : checkReason
+            ? checkReason
             : !settings
               ? t("Refresh connections on the Models step.")
               : selected.some(
@@ -249,6 +345,41 @@ export function AutomaticTxt({
         ))}
       </nav>
       <PageBody ref={body} className="txt-workspace">
+        {problem && !running && (
+          <Notice tone="warning">
+            <span>{problem}</span>
+            {step !== targetStep && (
+              <Button variant="link" onClick={() => setStep(targetStep)}>
+                {t(targetStep)}
+              </Button>
+            )}
+            <Button variant="link" onClick={paths.retry}>
+              {t("Check again")}
+            </Button>
+          </Notice>
+        )}
+        {unsaved && (
+          <Notice>
+            <span>{t("Unsaved model settings")}</span>
+            {step !== "Models" && (
+              <Button variant="link" onClick={() => setStep("Models")}>
+                {t("Models")}
+              </Button>
+            )}
+            <Button
+              variant="link"
+              title={t(
+                "Your changes will be lost when you leave this workspace.",
+              )}
+              onClick={() => {
+                allowTemporary(current);
+                action.clear();
+              }}
+            >
+              {t("Use for this session only")}
+            </Button>
+          </Notice>
+        )}
         {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
         {action.notice && <p role="status">{t(action.notice)}</p>}
         <section hidden={step !== "Sources"}>
@@ -273,6 +404,7 @@ export function AutomaticTxt({
                     if (folder) {
                       approve(false);
                       setSource(folder);
+                      paths.retry();
                     }
                   })
                 }
@@ -290,6 +422,7 @@ export function AutomaticTxt({
                     if (folder) {
                       approve(false);
                       setDestination(folder);
+                      paths.retry();
                     }
                   })
                 }
@@ -362,6 +495,7 @@ export function AutomaticTxt({
                     if (file) {
                       approve(false);
                       setVndb(file);
+                      paths.retry();
                     }
                   })
                 }
@@ -509,15 +643,14 @@ export function AutomaticTxt({
                         setProfile(
                           await api.translation.txtSaveRoles(
                             projectId,
-                            [
-                              base,
-                              ...(separate ? Object.values(overrides) : []),
-                            ].map((r) => ({
+                            assignment.map((r) => ({
                               ...r,
                               secret: "",
                             })),
                           ),
                         );
+                        setBaseline(current);
+                        allowTemporary("");
                       }, t("Role settings saved for this project."))
                     }
                   >
@@ -540,7 +673,15 @@ export function AutomaticTxt({
               source={source}
               selected={selected}
               vndb={vndb}
-              blocked={blocked || dirty || !validPair}
+              blocked={
+                blocked ||
+                dirty ||
+                !validPair ||
+                paths.pending ||
+                !!paths.error ||
+                !!paths.value?.source ||
+                !!paths.value?.vndb
+              }
               started={(next) => {
                 approve(false);
                 setStep("Translation");
@@ -603,14 +744,23 @@ export function AutomaticTxt({
             </Notice>
           )}
 
-          {job && job.state !== "idle" && (
+          {job && !running && job.state !== "idle" && (
             <div className="txt-result">
               <strong>
-                {!running && t("Previous run") + " · "}
+                {t("Previous run") + " · "}
                 {stageLabel(job.stage)}
               </strong>
+              {job.state !== "done" && job.progress?.file && (
+                <p>{job.progress.file}</p>
+              )}
               {job.state === "done" && !job.comparison && (
                 <p>
+                  {job.progress?.files !== undefined && (
+                    <>
+                      {t("Files")} {job.progress.files} · {t("Scenes")}{" "}
+                      {job.progress.scenes} ·{" "}
+                    </>
+                  )}
                   {t("Flagged")} · {job.count}
                 </p>
               )}
@@ -647,7 +797,20 @@ export function AutomaticTxt({
               profile={profile}
               disabled={blocked}
               update={setProfile}
-              load={load}
+              load={(path) => {
+                if (unsaved) {
+                  setStep("Models");
+                  action.report(
+                    new Error(
+                      t(
+                        "Save your model settings or select session only on the Models step.",
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                load(path);
+              }}
             />
           )}
         </section>
@@ -656,11 +819,7 @@ export function AutomaticTxt({
         feedback={
           <div className="txt-status" role="status">
             {running ? (
-              <>
-                {stageLabel(job.stage)} · {t("Requests")} {job.requests} ·{" "}
-                {job.usage?.length ? costLabel(job.usage) + " · " : ""}
-                {t("Stops between requests")}
-              </>
+              <Progress job={job} />
             ) : dirty ? (
               t("Rebuild or discard your review changes first.")
             ) : step === "Review and rebuild" ? (
@@ -694,7 +853,9 @@ export function AutomaticTxt({
             )}
             {step === "Sources" && (
               <Button
-                disabled={!source || !destination || !validPair}
+                disabled={
+                  !source || !destination || !validPair || !!checkReason
+                }
                 onClick={() => setStep("Translation")}
               >
                 {t("Go to launch")}

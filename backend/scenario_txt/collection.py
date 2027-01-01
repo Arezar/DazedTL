@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 
 from .codec import extract, rebuild
+from .progress import files as track_files
 
 
 def _outside(root, folder):
@@ -72,7 +73,14 @@ def _preview(raw, layout, rows):
     yield "</table>"
 
 
-def prepare(root: Path, folder: Path, *, source="Japanese", inline_codes=False):
+def prepare(
+    root: Path,
+    folder: Path,
+    *,
+    source="Japanese",
+    inline_codes=False,
+    report=lambda _v: None,
+):
     _outside(root, folder)
     files = _files(root)
     entries = {}
@@ -80,7 +88,8 @@ def prepare(root: Path, folder: Path, *, source="Japanese", inline_codes=False):
     rows = []
     scenes = set()
     preview = []
-    for name, path in files.items():
+    skipped = 0
+    for name, path in track_files(files, report, lambda: skipped):
         raw = path.read_bytes()
         scene = _scene(name)
         if scene in scenes:
@@ -90,6 +99,7 @@ def prepare(root: Path, folder: Path, *, source="Japanese", inline_codes=False):
         try:
             doc, layout = extract(raw, scene, source=source, inline_codes=inline_codes)
         except ValueError as error:
+            skipped += 1
             reason = str(error).replace(scene, name, 1)
             entries[name] = {"error": reason, "sha256": hashlib.sha256(raw).hexdigest()}
             preview.append(f"<p>Пропущен · {escape(reason)}</p>")
@@ -107,7 +117,6 @@ def prepare(root: Path, folder: Path, *, source="Japanese", inline_codes=False):
             document = doc
         rows.extend(doc["lines"])
         preview.extend(_preview(raw, layout, doc["lines"]))
-    skipped = sum("error" in item for item in entries.values())
     summary = {
         "files": len(files),
         "scenes": len(files) - skipped,
@@ -137,7 +146,9 @@ th{background:#e9f3f3}th:first-child{width:18%}p{color:#983b14}hr{border:1px das
     return summary
 
 
-def restore(root: Path, layout, result, folder: Path, *, window=None):
+def restore(
+    root: Path, layout, result, folder: Path, *, window=None, report=lambda _v: None
+):
     _outside(root, folder)
     files = _files(root)
     if (
@@ -151,7 +162,10 @@ def restore(root: Path, layout, result, folder: Path, *, window=None):
         raise ValueError("Expected a Manual export")
     output = {}
     offset = 0
-    for name, path in files.items():
+    skipped = sum(
+        "error" in item for item in layout["files"].values() if isinstance(item, dict)
+    )
+    for name, path in track_files(files, report, lambda: skipped):
         entry = layout["files"][name]
         raw = path.read_bytes()
         if not isinstance(entry, dict):
@@ -174,7 +188,8 @@ def restore(root: Path, layout, result, folder: Path, *, window=None):
     if offset != len(result["lines"]):
         raise ValueError("Unexpected extra lines")
     folder.mkdir()
-    for name, data in output.items():
+    report("Writing TXT")
+    for name, data in track_files(output, report, lambda: skipped):
         dest = folder / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         with dest.open("xb") as stream:

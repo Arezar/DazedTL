@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import {
   chooseSound,
   notify,
@@ -27,27 +28,33 @@ export default function Notifications() {
       <PageBody>
         <CheckGroup
           id="notifications"
-          label="When work finishes"
-          help="After a translation or other step that takes a while, when work waits for your approval, and when your assistant hands back a task or needs you."
+          label={t("When work finishes")}
+          help={t(
+            "After a translation or other step that takes a while, when work waits for your approval, and when your assistant hands back a task or needs you.",
+          )}
           stacked
         >
           <CheckField
             id="notifications-sound"
-            label="Play a sound"
+            label={t("Play a sound")}
             checked={settings.sound}
             onChange={(sound) => change({ sound })}
           />
           <CheckField
             id="notifications-desktop"
-            label="Show a desktop notification"
-            help="Shown while DazedTL is in the background, and its taskbar entry lights up until you return."
+            label={t("Show a desktop notification")}
+            help={t(
+              "Shown while DazedTL is in the background, and its taskbar entry lights up until you return.",
+            )}
             checked={settings.desktop}
             onChange={(desktop) => change({ desktop })}
           />
           <CheckField
             id="notifications-phone"
-            label="Send to your phone"
-            help="Through the free ntfy app, even while DazedTL is in front, as long as it stays open."
+            label={t("Send to your phone")}
+            help={t(
+              "Through the free ntfy app, even while DazedTL is in front, as long as it stays open.",
+            )}
             checked={settings.phone}
             onChange={(phone) => change({ phone })}
           />
@@ -55,8 +62,8 @@ export default function Notifications() {
         {settings.sound && (
           <FieldRow
             id="notifications-file"
-            label="Sound"
-            help="Your own file plays for up to 10 seconds."
+            label={t("Sound")}
+            help={t("Your own file plays for up to 10 seconds.")}
             error={action.key === "sound" ? action.error : ""}
           >
             {(control) => (
@@ -66,7 +73,7 @@ export default function Notifications() {
                   readOnly
                   value={
                     settings.soundName === null
-                      ? "Loading…"
+                      ? t("Loading…")
                       : settings.soundName || "Chime"
                   }
                 />
@@ -74,7 +81,7 @@ export default function Notifications() {
                   disabled={action.busy}
                   onClick={() => void action.run(chooseSound, "", "sound")}
                 >
-                  Choose file…
+                  {t("Choose file…")}
                 </Button>
                 {settings.soundName && (
                   <Button
@@ -82,7 +89,7 @@ export default function Notifications() {
                     disabled={action.busy}
                     onClick={() => void action.run(resetSound, "", "sound")}
                   >
-                    Use the chime
+                    {t("Use the chime")}
                   </Button>
                 )}
               </div>
@@ -92,8 +99,10 @@ export default function Notifications() {
         {settings.phone && (
           <FieldRow
             id="notifications-topic"
-            label="Phone topic"
-            help="In the free ntfy app for Android or iPhone, tap + and type this topic. Anyone who knows it can read these notifications."
+            label={t("Phone topic")}
+            help={t(
+              "In the free ntfy app for Android or iPhone, tap + and type this topic. Anyone who knows it can read these notifications.",
+            )}
           >
             {(control) => (
               <input {...control} readOnly value={settings.topic} />
@@ -103,13 +112,13 @@ export default function Notifications() {
       </PageBody>
       <ActionBar feedback={<div className="feedback" role="status" />}>
         <ActionControl
-          label="Test notification"
+          label={t("Test notification")}
           disabled={action.busy || !chosen}
           disabledReason={
-            chosen ? "" : "Choose a sound or a notification to send first."
+            chosen ? "" : t("Choose a sound or a notification to send first.")
           }
           pending={action.busy && action.key === "test"}
-          pendingText="Sending…"
+          pendingText={t("Sending…")}
           error={action.key === "sound" ? "" : action.error}
           notice={action.key === "test" ? action.notice : ""}
           onClick={() =>
@@ -122,7 +131,7 @@ export default function Notifications() {
                   },
                   true,
                 ),
-              settings.desktop || settings.phone ? "Notification sent." : "",
+              settings.desktop || settings.phone ? t("Notification sent.") : "",
               "test",
             )
           }

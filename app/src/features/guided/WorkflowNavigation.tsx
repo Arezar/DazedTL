@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import type { GuidedStep } from "../../api/contracts";
 import { Check } from "lucide-react";
 import { Button } from "../../ui/Button";
@@ -22,7 +23,10 @@ export function WorkflowNavigation({
 }) {
   const finished = doneStages(stages, completed, opened);
   return (
-    <nav className="guided-phase-nav frame-row" aria-label="Translation stages">
+    <nav
+      className="guided-phase-nav frame-row"
+      aria-label={t("Translation stages")}
+    >
       {stages.map((stage, index) => {
         const done = finished.has(stage.id);
         const started =
@@ -46,10 +50,10 @@ export function WorkflowNavigation({
                 index + 1
               )}
             </span>
-            {stage.short}
+            {t(stage.short)}
             {(done || started) && (
               <span className="sr-only">
-                {done ? "Completed" : "In progress"}
+                {done ? t("Completed") : t("In progress")}
               </span>
             )}
           </Button>

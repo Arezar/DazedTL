@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useEffect, useRef, useState } from "react";
 import { FolderOpen } from "lucide-react";
 import { api } from "../../api/client";
@@ -81,7 +82,7 @@ export default function Translation({
   if (!state || state.projectId !== project.id)
     return (
       <PageLayout>
-        <PageHeader title="Assistant-led" />
+        <PageHeader title={t("Assistant-led")} />
         <Message
           message={
             application.snapshot?.translationError ||
@@ -257,7 +258,9 @@ function Workspace({
         const result = await api.translation.prepare(project.id);
         await window.dazedtl.copyText(result.handoff);
       },
-      "Starting prompt copied. Paste it into your coding assistant to begin or resume.",
+      t(
+        "Starting prompt copied. Paste it into your coding assistant to begin or resume.",
+      ),
       key,
     );
   // The same prompt starts and resumes; once the assistant has reported,
@@ -271,7 +274,7 @@ function Workspace({
   const versionNeeded =
     state.git?.configured || state.gameVersion
       ? ""
-      : "Set the game version on Options first.";
+      : t("Set the game version on Options first.");
   const run = latestApiRun(attemptJobs(state));
   // The page's main action ends every tab's footer. A second copy, such as
   // the API run's reminder, reports under its own key beside itself.
@@ -282,20 +285,25 @@ function Workspace({
     <ActionControl
       variant={variant}
       label={
-        (draft.dirty ? "Save and copy" : "Copy") +
-        (started ? " prompt to resume" : " starting prompt")
+        started
+          ? draft.dirty
+            ? t("Save and copy prompt to resume")
+            : t("Copy prompt to resume")
+          : draft.dirty
+            ? t("Save and copy starting prompt")
+            : t("Copy starting prompt")
       }
       disabled={copyDisabled || !!versionNeeded}
       disabledReason={versionNeeded}
       pending={action.busy && action.key === key}
-      pendingText="Copying…"
+      pendingText={t("Copying…")}
       error={action.key === key ? action.error : ""}
       notice={action.key === key ? action.notice : ""}
       onClick={() => void copy(key)}
     />
   );
   const saveOptions = () =>
-    void action.run(draft.save, "Project options saved.");
+    void action.run(draft.save, t("Project options saved."));
   const optionsBody = useRef<HTMLDivElement>(null);
   useShortcut(
     saveKey,
@@ -308,10 +316,10 @@ function Workspace({
       variant="editor"
       wide={view === "images"}
       className="lens-method"
-      aria-label="Assistant-led workspace"
+      aria-label={t("Assistant-led workspace")}
     >
       <PageHeader
-        title="Assistant-led"
+        title={t("Assistant-led")}
         actions={
           // The workspace folder exists once the assistant sets it up.
           state.initialized && (
@@ -325,7 +333,7 @@ function Workspace({
                 }
               >
                 <FolderOpen size={16} />
-                Open workspace folder
+                {t("Open workspace folder")}
               </Button>
             </div>
           )
@@ -334,7 +342,7 @@ function Workspace({
       <div className="frame-row">
         <Tabs
           id="translation"
-          label="Assistant-led sections"
+          label={t("Assistant-led sections")}
           items={tabs}
           value={view}
           disabled={action.busy}
@@ -425,15 +433,20 @@ function Workspace({
                     disabled={action.busy}
                     onClick={() => action.run(draft.discard)}
                   >
-                    Discard draft
+                    {t("Discard draft")}
                   </Button>
                   <Button
-                    title={`Save project options (${shortcutLabel.save})`}
+                    title={
+                      t("Save project options") +
+                      " (" +
+                      shortcutLabel.save +
+                      ")"
+                    }
                     aria-keyshortcuts={shortcutKeys.save}
                     disabled={action.busy}
                     onClick={saveOptions}
                   >
-                    Save project options
+                    {t("Save project options")}
                   </Button>
                 </>
               )}
@@ -488,7 +501,7 @@ function Workspace({
             <PageBody className="image-task-body">
               <Tabs
                 id="media-views"
-                label="Images views"
+                label={t("Images views")}
                 variant="secondary"
                 value={media}
                 onChange={setMedia}

@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { PreparedTxt, TxtReview, ManualFile } from "../../api/contracts";
@@ -20,13 +21,14 @@ export function ScenarioText({
   const blocked = disabled || action.busy;
   return (
     <details className="scenario-text">
-      <summary>Prepare TXT scenarios</summary>
+      <summary>{t("Prepare TXT scenarios")}</summary>
       <p>
-        Japanese or English to Russian. Choose a folder of scenario files and a
-        separate output folder. Preparation stays on this computer.
+        {t(
+          "Japanese or English to Russian. Choose a folder of scenario files and a separate output folder. Preparation stays on this computer.",
+        )}
       </p>
       <ActionList compact>
-        <ActionRow title="Source" description={source}>
+        <ActionRow title={t("Source")} description={source}>
           <Button
             disabled={blocked}
             onClick={() =>
@@ -39,7 +41,7 @@ export function ScenarioText({
               })
             }
           >
-            Choose TXT folder…
+            {t("Choose TXT folder…")}
           </Button>
         </ActionRow>
         <ActionRow
@@ -55,7 +57,7 @@ export function ScenarioText({
                   action.clear();
                 }}
               />{" "}
-              Protect supported inline codes
+              {t("Protect supported inline codes")}
             </label>
           }
         >
@@ -78,27 +80,29 @@ export function ScenarioText({
               })
             }
           >
-            {action.busy ? "Working…" : "Choose output and prepare…"}
+            {action.busy ? t("Working…") : t("Choose output and prepare…")}
           </Button>
         </ActionRow>
       </ActionList>
-      {action.error && <Notice tone="warning">{action.error}</Notice>}
+      {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
       {result && (
         <div role="status">
           <p>
-            {result.files} files · {result.scenes} scenes · {result.lines} lines
-            · {result.skipped} skipped
+            {t("Files")} {result.files} · {t("Scenes")} {result.scenes} ·{" "}
+            {t("Lines")} {result.lines} · {t("Skipped files")} {result.skipped}
           </p>
           {result.errors.length > 0 && (
             <Notice tone="warning">{result.errors.join("\n")}</Notice>
           )}
-          <p>Open preview.html in {result.folder}</p>
+          <p>
+            {t("Open preview.html in")} {result.folder}
+          </p>
           {result.sample.map((line, i) => (
             <div key={i}>{line}</div>
           ))}
           {result.path && (
             <Button disabled={blocked} onClick={() => load(result.path)}>
-              Load prepared text
+              {t("Load prepared text")}
             </Button>
           )}
         </div>
@@ -166,10 +170,18 @@ export function TxtReviewPanel({
       {!review ? (
         choice ? (
           <Notice>
-            Send {loaded.lines} prepared lines and speaker labels from{" "}
-            {loaded.name} to {choice.model} at {choice.endpoint}? Check that
-            your server does not forward requests. Stay here until the review
-            opens.
+            <p>
+              {t(
+                "Send the prepared lines and speaker labels to this model for analysis?",
+              )}
+            </p>
+            <p>
+              {loaded.name} · {t("Lines")} {loaded.lines} · {choice.model} ·{" "}
+              {choice.endpoint}
+            </p>
+            {t(
+              "Check that your server does not forward requests. Stay here until the review opens.",
+            )}
             <div>
               <Button
                 disabled={disabled || action.busy}
@@ -188,7 +200,7 @@ export function TxtReviewPanel({
                   })
                 }
               >
-                {action.busy ? "Analyzing…" : "Confirm local analysis"}
+                {action.busy ? t("Analyzing…") : t("Confirm local analysis")}
               </Button>{" "}
               <Button
                 disabled={action.busy}
@@ -197,7 +209,7 @@ export function TxtReviewPanel({
                   action.clear();
                 }}
               >
-                Cancel
+                {t("Cancel")}
               </Button>
             </div>
           </Notice>
@@ -220,7 +232,9 @@ export function TxtReviewPanel({
                     )
                   )
                     throw new Error(
-                      "Save a keyless General chat model in Settings at http://127.0.0.1:PORT/v1 first.",
+                      t(
+                        "Save a keyless General chat model in Settings at http://127.0.0.1:PORT/v1 first.",
+                      ),
                     );
                   setChoice({
                     id: connection.id,
@@ -231,7 +245,7 @@ export function TxtReviewPanel({
                 })
               }
             >
-              Analyze TXT locally…
+              {t("Analyze TXT locally…")}
             </Button>{" "}
             <Button
               disabled={disabled || action.busy}
@@ -245,7 +259,7 @@ export function TxtReviewPanel({
                 })
               }
             >
-              Review TXT draft…
+              {t("Review TXT draft…")}
             </Button>
           </div>
         )
@@ -253,14 +267,14 @@ export function TxtReviewPanel({
         <>
           <div>
             <Button disabled={!index} onClick={() => setIndex(index - 1)}>
-              Previous
+              {t("Previous")}
             </Button>{" "}
             {count ? index + 1 : 0} / {count}{" "}
             <Button
               disabled={index + 1 >= count}
               onClick={() => setIndex(index + 1)}
             >
-              Next
+              {t("Next")}
             </Button>{" "}
             {item && (
               <Button
@@ -269,40 +283,47 @@ export function TxtReviewPanel({
                   if (next !== undefined) edit(name, next);
                 }}
               >
-                Add to draft
+                {t("Add to draft")}
               </Button>
             )}{" "}
-            <Button onClick={() => setReview(undefined)}>Close review</Button>
+            <Button onClick={() => setReview(undefined)}>
+              {t("Close review")}
+            </Button>
           </div>
           {item ? (
             <div className="scenario-proposal">
               {item.conflict && (
                 <Notice tone="warning">
-                  Multiple proposals for this name. Compare them before saving.
+                  {t(
+                    "Multiple proposals for this name. Compare them before saving.",
+                  )}
                 </Notice>
               )}
               <strong>{item.text}</strong>
-              <div>Uncertainty — {item.uncertainty}</div>
+              <div>
+                {t("Uncertainty —")} {t(item.uncertainty)}
+              </div>
               <div>{item.evidence}</div>
               {!item.allowed ? (
                 <small>
-                  Unsupported glossary syntax. Edit this entry manually.
+                  {t("Unsupported glossary syntax. Edit this entry manually.")}
                 </small>
               ) : (
                 next === undefined && (
                   <small>
-                    Check the existing entry or document availability before
-                    editing manually.
+                    {t(
+                      "Check the existing entry or document availability before editing manually.",
+                    )}
                   </small>
                 )
               )}
             </div>
           ) : (
-            <p>No suggestions in this draft.</p>
+            <p>{t("No suggestions in this draft.")}</p>
           )}
         </>
       )}
-      {action.error && <Notice tone="warning">{action.error}</Notice>}
+      {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
     </div>
   );
 }

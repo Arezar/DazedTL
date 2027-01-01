@@ -15,6 +15,7 @@ from dazedtl.translation import translation_file
 from . import codec, collection, context, glossary, qwen, vndb
 from .common import checked_translation
 from .common import glossary as vocabulary
+from .progress import SceneProgress
 from .routes import DEFAULT_MODEL
 
 EDITOR = """Proofread Russian translations against the sources, speakers and approved glossary.
@@ -90,11 +91,20 @@ def _translate(doc, cache, client, port, model):
 
 
 def _propose(
-    doc, client, port, model, review, *, profile="standard", send=None, cache=None
+    doc,
+    client,
+    port,
+    model,
+    review,
+    *,
+    profile="standard",
+    send=None,
+    cache=None,
+    tracker=None,
 ):
     prompt = {"standard": EDITOR, "vn-ru": context.VN_EDITOR}[profile]
     changes = []
-    for batch, data in qwen.packets(doc, review):
+    for batch, data in qwen.packets(doc, review, tracker=tracker):
         rows = data["rows"]
         body = {
             "model": model,
@@ -207,6 +217,7 @@ def run(
     memory=None,
     routes=None,
     progress=lambda stage: None,
+    report=lambda _v: None,
 ):
     progress("Preparing TXT")
     structured = bool(routes or qwen_only)
@@ -260,7 +271,9 @@ def run(
         raise ValueError("Expected VNDB import and an analyst or editor")
     with staging_folder(work.parent, ".prepare-") as tmp:
         folder = Path(tmp) / "prepared"
-        summary = collection.prepare(root, folder, source=source, inline_codes=True)
+        summary = collection.prepare(
+            root, folder, source=source, inline_codes=True, report=report
+        )
         if not summary["lines"]:
             raise ValueError("No translatable lines")
         doc = _read(folder / "manual.json")
@@ -303,7 +316,18 @@ def run(
             raise ValueError("Source or settings changed. Choose a new workspace.")
     if (work / "restored").exists():
         raise FileExistsError("Output already exists")
-    progress("Glossary and context")
+    names = {
+        entry["layout"]["file_id"]: name
+        for name, entry in layout["files"].items()
+        if "layout" in entry
+    }
+    tracker = SceneProgress(doc, names, report)
+
+    def stage(name):
+        tracker.reset()
+        progress(name)
+
+    stage("Glossary and context")
     cast = (
         vndb.match(metadata["characters"], [r.get("speaker") for r in doc["lines"]])
         if metadata
@@ -334,6 +358,7 @@ def run(
                 else _complete,
                 prompt=qwen.ANALYST if structured else None,
                 memory=memory,
+                tracker=tracker,
             )
             if auto:
                 _select_terms(doc, draft)
@@ -351,17 +376,22 @@ def run(
         raise ValueError("Approved glossary changed. Choose a new workspace.")
     scene_review = review
 
-    progress("Translation")
+    stage("Translation")
     mt = (
         qwen.translate(
-            doc, scene_review, work / "cache", sender("translator"), translator
+            doc,
+            scene_review,
+            work / "cache",
+            sender("translator"),
+            translator,
+            tracker=tracker,
         )
         if structured
         else _translate(doc, work / "cache", client, translator_port, translator)
     )
     _save(work / "translated.json", mt)
     issues = _issues(mt, layout)
-    progress("Editing")
+    stage("Editing")
     result = mt
     path = work / "edits.json"
     if not path.exists():
@@ -375,6 +405,7 @@ def run(
                 profile=editor_profile,
                 send=sender("editor") if structured else None,
                 cache=work / "cache",
+                tracker=tracker,
             )
             if editor
             else []
@@ -411,7 +442,7 @@ def run(
         if review.get("reviewed") is not True:
             return "edits"
         result = _apply(mt, review)
-    progress("Checking meaning")
+    stage("Checking meaning")
     if checker:
         _save(work / "edited.json", result)
         path = work / "semantic.json"
@@ -422,6 +453,7 @@ def run(
                 work / "cache",
                 sender("checker"),
                 checker,
+                tracker=tracker,
             )
             if auto:
                 eligible = [
@@ -432,7 +464,7 @@ def run(
                     and f["name_supported"]
                     and not f["mixed_script"]
                 ]
-                progress("Comparing alternatives")
+                stage("Comparing alternatives")
                 accepted = qwen.arbitrate(
                     result,
                     scene_review,
@@ -440,6 +472,7 @@ def run(
                     sender("arbiter"),
                     routes["arbiter"].model if routes else checker,
                     eligible,
+                    tracker=tracker,
                 )
                 _select_edits(result, layout, accepted)
             _save(
@@ -482,7 +515,7 @@ def run(
         raise ValueError(problems)
     with staging_folder(work, ".assemble-") as tmp:
         output = Path(tmp) / "restored"
-        collection.restore(root, layout, result, output)
+        collection.restore(root, layout, result, output, report=report)
         _save(work / "final.json", result)
         rename(output, work / "restored")
     return "done"

@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { TxtReviewPanel } from "./ScenarioText";
 import { useRef, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
@@ -81,10 +82,11 @@ export function ContextPanel({
     <>
       <PageBody ref={body} className="lens-context-body">
         <p className="muted lens-context-note">
-          Names, voices and game context for every translation mode.{" "}
-          <HelpPopover label="Context">
-            These files and custom skills stay in the game&apos;s portable
-            workspace. Each run keeps the exact context it used.
+          {t("Names, voices and game context for every translation mode.")}{" "}
+          <HelpPopover label={t("Context")}>
+            {t(
+              "These files and custom skills stay in the game's portable workspace. Each run keeps the exact context it used.",
+            )}
           </HelpPopover>
         </p>
         {state.manual?.loaded && (
@@ -133,11 +135,11 @@ export function ContextPanel({
             disabled={disabled}
             onClick={() => void action.run(() => draft.discard(name))}
           >
-            Discard draft
+            {t("Discard draft")}
           </Button>
         )}
         <ActionControl
-          label="Save context"
+          label={t("Save context")}
           variant={dirty ? "primary" : "default"}
           title={`Save context (${shortcutLabel.save})`}
           aria-keyshortcuts={shortcutKeys.save}

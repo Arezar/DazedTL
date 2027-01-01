@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import type {
@@ -140,13 +141,13 @@ export function ProgressPanel({
     <>
       <p className="translation-mode-summary">
         <span>
-          {modeLabels[options.mode]}
+          {t(modeLabels[options.mode])}
           {options.mode !== "agent" &&
             state.connection?.model &&
             ` · ${state.connection.name} · ${state.connection.model}`}
         </span>
         <Button variant="link" onClick={showOptions}>
-          Change
+          {t("Change")}
         </Button>
       </p>
       <AssistantTask
@@ -160,52 +161,60 @@ export function ProgressPanel({
           (reported
             ? undefined
             : activity
-              ? "Your assistant has started preparing the game. Its first report will appear here."
-              : "Copy the starting prompt into your coding assistant. It prepares the game, extracts and translates the text and builds a patch on its own; its reports appear here.")
+              ? t(
+                  "Your assistant has started preparing the game. Its first report will appear here.",
+                )
+              : t(
+                  "Copy the starting prompt into your coding assistant. It prepares the game, extracts and translates the text and builds a patch on its own; its reports appear here.",
+                ))
         }
-        help="These are your assistant's saved reports and the last time it used DazedTL. Neither shows that its session is still running, and finished text doesn't mean the game has been checked."
+        help={t(
+          "These are your assistant's saved reports and the last time it used DazedTL. Neither shows that its session is still running, and finished text doesn't mean the game has been checked.",
+        )}
         guide="assistant-led"
       >
         {stop && (
           <Notice tone="warning">
             <span>
-              <strong>Needs you:</strong> switch the model in your coding
-              assistant if you like, then copy the prompt to resume. Saved work
-              is kept.
+              <strong>{t("Needs you:")}</strong>{" "}
+              {t(
+                "Switch the model if needed and copy the prompt to resume with the saved work.",
+              )}
             </span>
             <Button variant="link" onClick={() => openProject("checkpoints")}>
-              Go back to an earlier phase
+              {t("Go back to an earlier phase")}
             </Button>
           </Notice>
         )}
         {status === "blocked" && !stop && (
           <Notice tone="warning">
             <span>
-              <strong>Needs you:</strong>{" "}
+              <strong>{t("Needs you:")}</strong>{" "}
               {progress!.next_action ||
-                "answer your assistant, then paste the prompt to resume."}
+                t("Answer your assistant, then paste the prompt to resume.")}
             </span>
           </Notice>
         )}
         {quiet && (
           <Notice>
-            If your assistant has stopped, for example at a usage limit, paste
-            the prompt into a new session; it picks up the saved work.
+            {t(
+              "If your assistant has stopped, for example at a usage limit, paste the prompt into a new session; it picks up the saved work.",
+            )}
           </Notice>
         )}
         {!!qaQuestions && (
           <Notice tone="warning">
             <span>
-              <strong>Needs you:</strong> answer text QA's questions; it applies
-              its corrections once you have.
+              <strong>{t("Needs you:")}</strong>{" "}
+              {t("Answer the questions in Text QA to apply the corrections.")}
             </span>
             <Button variant="link" onClick={openQa}>
-              Answer in Text QA
+              {t("Answer in Text QA")}
             </Button>
           </Notice>
         )}
         <StepProgress
-          label="Assistant phases"
+          label={t("Assistant phases")}
           steps={phaseStates(
             progress,
             !!activity,
@@ -214,7 +223,12 @@ export function ProgressPanel({
             finalCheck,
             checksOnly,
             stop,
-          )}
+          ).map((item) => ({
+            ...item,
+            label: t(item.label),
+            detail:
+              typeof item.detail === "string" ? t(item.detail) : item.detail,
+          }))}
         />
         {!!(
           state.coverage ||
@@ -267,7 +281,7 @@ export function ProgressPanel({
           <ActionList>
             {patch && (
               <ReleaseArtifactRow
-                title="Patch ZIP"
+                title={t("Patch ZIP")}
                 artifact={patch}
                 // A patch that can't be compared keeps the row's own note.
                 outdatedNote={
@@ -312,14 +326,14 @@ export function ProgressPanel({
       <div className="lens-project-links">
         {state.statusText && (
           <Button variant="link" onClick={() => setReport(true)}>
-            Assistant&apos;s report
+            {t("Assistant's report")}
           </Button>
         )}
         <Button variant="link" onClick={() => openProject("runs")}>
-          Runs
+          {t("Runs")}
         </Button>
         <Button variant="link" onClick={() => openProject("checkpoints")}>
-          Checkpoints
+          {t("Checkpoints")}
         </Button>
         <StartOver
           state={state}
@@ -329,13 +343,15 @@ export function ProgressPanel({
       </div>
       {report && (
         <Modal
-          label="Assistant's report"
+          label={t("Assistant's report")}
           size="lg"
           onDismiss={() => setReport(false)}
         >
           <DialogHeader
-            title="Assistant's report"
-            description="The detailed notes your assistant keeps in status.md."
+            title={t("Assistant's report")}
+            description={t(
+              "The detailed notes your assistant keeps in status.md.",
+            )}
             onClose={() => setReport(false)}
           />
           <DialogBody>
@@ -367,8 +383,9 @@ function CoverageNote({ coverage }: { coverage: Coverage }) {
   if (coverage.stale)
     return (
       <span>
-        The text count is out of date; your assistant counts again when it
-        continues
+        {t(
+          "The text count is out of date; your assistant counts again when it continues",
+        )}
       </span>
     );
   const pieces = (count: number) =>
@@ -401,7 +418,7 @@ function CoverageNote({ coverage }: { coverage: Coverage }) {
       {coverage.set_aside > 0 && (
         <span>
           {pieces(coverage.set_aside)} set aside{" "}
-          <HelpPopover label="Text set aside">
+          <HelpPopover label={t("Text set aside")}>
             <SetAside rules={coverage.rules} pieces={pieces} />
           </HelpPopover>
         </span>
@@ -428,12 +445,13 @@ function SetAside({
   return (
     <>
       <p>
-        Text players never see, set aside by rules for a kind of field across
-        the game, some only in matching files or for listed words.
+        {t(
+          "Text players never see, set aside by rules for a kind of field across the game, some only in matching files or for listed words.",
+        )}
       </p>
       {builtIn.size > 0 && (
         <p>
-          DazedTL&apos;s rules:{" "}
+          {t("DazedTL's rules:")}{" "}
           {[...builtIn]
             .map(
               ([reason, runs]) =>
@@ -444,11 +462,12 @@ function SetAside({
       )}
       {assistant.length > 0 && (
         <>
-          <p>Your assistant&apos;s rules:</p>
+          <p>{t("Your assistant's rules:")}</p>
           <ul>
             {assistant.map((rule, index) => (
               <li key={index}>
-                {pieces(rule.runs)} of {reasons[rule.reason] || rule.reason}:{" "}
+                {pieces(rule.runs)} {t("of")}{" "}
+                {reasons[rule.reason] || rule.reason}:{" "}
                 <code>
                   {rule.kind} {rule.field}
                 </code>
@@ -512,7 +531,11 @@ export function ApiRun({
 }) {
   if (!run)
     return (
-      <StatusPanel title="API run" state="not_started" description={waiting} />
+      <StatusPanel
+        title={t("API run")}
+        state="not_started"
+        description={waiting}
+      />
     );
   const mode = run.mode === "live" ? "live" : "batch";
   const charged = run.usage.openrouter_cost;
@@ -530,7 +553,7 @@ export function ApiRun({
   const strip = assistantStrip(run, state, true);
   return (
     <StatusPanel
-      title="API run"
+      title={t("API run")}
       state={
         outdated
           ? "outdated"
@@ -540,7 +563,7 @@ export function ApiRun({
               ? "needs_review"
               : runStates[run.status] || "blocked"
       }
-      progress={modeLabels[mode]}
+      progress={t(modeLabels[mode])}
       strip={
         strip && (
           <RunStrip projectId={state.projectId} strip={strip} costInView />
@@ -550,9 +573,11 @@ export function ApiRun({
         outdated
           ? outdatedNote(run)
           : preparing
-            ? "Your assistant is still preparing the text, so this estimate may change."
+            ? t(
+                "Your assistant is still preparing the text, so this estimate may change.",
+              )
             : quote
-              ? "Nothing is sent until you approve this estimate."
+              ? t("Nothing is sent until you approve this estimate.")
               : run.message
       }
     >
@@ -560,24 +585,25 @@ export function ApiRun({
         {outdated && run.finishes ? (
           <Notice tone="warning">
             <span>
-              <strong>Needs you:</strong> estimate the declined lines again.
+              <strong>{t("Needs you:")}</strong>{" "}
+              {t("Estimate the declined lines again.")}
             </span>
           </Notice>
         ) : outdated ? (
           reestimate && (
             <ActionControl
               variant="primary"
-              label="Estimate again"
+              label={t("Estimate again")}
               disabled={action.busy || state.active || options.mode === "agent"}
               disabledReason={
                 options.mode === "agent"
-                  ? "Choose API Batch or Live API in Options first."
+                  ? t("Choose API Batch or Live API in Options first.")
                   : state.active && !redo
-                    ? "Wait for the current work to finish."
+                    ? t("Wait for the current work to finish.")
                     : ""
               }
               pending={action.busy && action.key === "reestimate"}
-              pendingText="Estimating…"
+              pendingText={t("Estimating…")}
               error={action.key === "reestimate" ? action.error : ""}
               feedbackKey="reestimate"
               job={redo}
@@ -599,12 +625,12 @@ export function ApiRun({
           <>
             <p className="translation-metrics">
               <span>
-                <strong>{run.accepted_units.toLocaleString()}</strong> of{" "}
+                <strong>{run.accepted_units.toLocaleString()}</strong> {t("of")}{" "}
                 {run.units.toLocaleString()} lines saved
               </span>
               {run.quote && (
                 <span>
-                  Estimate{" "}
+                  {t("Estimate")}{" "}
                   {priceRange(
                     money,
                     run.quote.cost,
@@ -615,10 +641,14 @@ export function ApiRun({
                 </span>
               )}
               {charged != null ? (
-                <span>Charged {money(charged)}</span>
+                <span>
+                  {t("Charged")} {money(charged)}
+                </span>
               ) : (
                 run.usage_cost != null && (
-                  <span>Spent {money(run.usage_cost)}</span>
+                  <span>
+                    {t("Spent")} {money(run.usage_cost)}
+                  </span>
                 )
               )}
             </p>
@@ -626,8 +656,10 @@ export function ApiRun({
               <>
                 <Notice tone="warning">
                   <span>
-                    <strong>Needs you:</strong> {reminder} If its session has
-                    ended, paste the prompt into a new one.
+                    <strong>{t("Needs you:")}</strong> {reminder}{" "}
+                    {t(
+                      "If its session has ended, paste the prompt into a new one.",
+                    )}
                   </span>
                 </Notice>
                 {resume}

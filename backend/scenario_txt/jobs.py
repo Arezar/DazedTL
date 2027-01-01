@@ -110,17 +110,52 @@ class TxtJobs:
         return info
 
     @staticmethod
+    def _valid_reference(vndb):
+        path = Path(vndb)
+        return path.is_absolute() and path.suffix.lower() == ".json" and path.is_file()
+
+    @staticmethod
     def _inputs(source, vndb):
         root = Path(source)
         if not root.is_absolute() or not root.is_dir():
             raise ValueError("Choose the input folder.")
-        if vndb and (
-            not Path(vndb).is_absolute()
-            or Path(vndb).suffix.lower() != ".json"
-            or not Path(vndb).is_file()
-        ):
+        if vndb and not TxtJobs._valid_reference(vndb):
             raise ValueError("Choose a local VNDB JSON file.")
         return root
+
+    @staticmethod
+    def _output(destination, game, root):
+        if not Path(destination).is_absolute():
+            raise ValueError("Choose the output folder.")
+        parent = outside_game(
+            str(Path(destination) / "result.json"),
+            game,
+            (".json",),
+            "TXT translation",
+        ).parent
+        if root is not None and parent.resolve().is_relative_to(root.resolve()):
+            raise ValueError("Choose an output folder outside the source.")
+        return parent
+
+    def paths(self, project_id, source, destination, vndb):
+        """Check saved selections without reading game text or contacting providers."""
+        with self.app.backend.lock:
+            game = self.app.manual._project(project_id).root
+        problems = {}
+        root = None
+        if source:
+            try:
+                root = self._inputs(source, "")
+            except OSError, ValueError:
+                problems["source"] = "source_missing"
+        if vndb and not self._valid_reference(vndb):
+            problems["vndb"] = "reference_missing"
+        if destination:
+            try:
+                self._output(destination, game, root)
+            except OSError, ValueError:
+                problems["destination"] = "output_invalid"
+        return problems
 
     def estimate(self, project_id, source, roles, revision, vndb):
         root = self._inputs(source, vndb)
@@ -187,16 +222,7 @@ class TxtJobs:
                 "Choose Japanese or English into Russian in Options first."
             )
         root = self._inputs(source, vndb)
-        if not Path(destination).is_absolute():
-            raise ValueError("Choose the output folder.")
-        parent = outside_game(
-            str(Path(destination) / "result.json"),
-            project.root,
-            (".json",),
-            "TXT translation",
-        ).parent
-        if parent.resolve().is_relative_to(root.resolve()):
-            raise ValueError("Choose an output folder outside the source.")
+        parent = self._output(destination, project.root, root)
         path = self.library.path(project_id)
         folder = parent / (
             ("DazedTL-Compare-" if scene else "DazedTL-TXT-") + uuid4().hex
@@ -242,6 +268,9 @@ class TxtJobs:
                 self.info["usage"] = usage()
                 if isinstance(stage, str):
                     self.info["stage"] = stage
+                    self.info.pop("progress", None)
+                elif isinstance(stage, dict):
+                    self.info["progress"] = stage
                 else:
                     self.info["requests"] += 1
 
@@ -264,6 +293,7 @@ class TxtJobs:
                         scene,
                         signature,
                         progress,
+                        report_progress=progress,
                     )
                     successful = sum(not m["error"] for m in report["models"])
                     result = {
@@ -282,6 +312,7 @@ class TxtJobs:
                         auto=True,
                         vndb_file=Path(vndb) if vndb else None,
                         progress=progress,
+                        report=progress,
                     )
             if not scene:
                 library.finish(path, language, root, folder)
@@ -290,6 +321,16 @@ class TxtJobs:
                 result = {
                     "state": "done",
                     "stage": f"Complete · {summary['lines']} lines · {summary['skipped']} skipped files",
+                    "progress": {
+                        "file": "",
+                        "files": summary["files"],
+                        "files_done": summary["files"],
+                        "skipped": summary["skipped"],
+                        "scenes": summary["scenes"],
+                        "scenes_done": summary["scenes"],
+                        "lines": summary["lines"],
+                        "lines_done": summary["lines"],
+                    },
                     "count": len(warnings),
                     "warnings": warnings[:30],
                 }

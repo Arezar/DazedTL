@@ -10,6 +10,7 @@ from dazedtl.system import write_json
 from . import codec, collection, context, glossary, library, qwen, vndb
 from .expenses import tokens
 from .pipeline import _content, _digest, _issues, _read
+from .progress import SceneProgress
 
 
 def documents(root, source):
@@ -137,7 +138,18 @@ def estimate(root, language, path, metadata, meters):
 
 
 def compare(
-    root, language, path, metadata, folder, client, routes, scene, signature, progress
+    root,
+    language,
+    path,
+    metadata,
+    folder,
+    client,
+    routes,
+    scene,
+    signature,
+    progress,
+    *,
+    report_progress=lambda _v: None,
 ):
     found = next((item for item in documents(root, language) if item[0] == scene), None)
     if not found or not found[1] or not signature or found[3] != signature:
@@ -159,7 +171,9 @@ def compare(
     ]
     report = {"file": scene, "models": [], "rows": rows}
     folder.mkdir()
+    tracker = SceneProgress(doc, {layout["file_id"]: scene}, report_progress)
     for label, route in routes.items():
+        tracker.reset()
         progress("Comparing " + label)
         cache = folder / label
         cache.mkdir()
@@ -171,7 +185,9 @@ def compare(
         error = ""
         results = []
         try:
-            result = qwen.translate(doc, review, cache, send, route.model)
+            result = qwen.translate(
+                doc, review, cache, send, route.model, tracker=tracker
+            )
             issues = _issues(result, {"files": {scene: {"layout": layout}}})
             for r in result["lines"]:
                 flags = qwen.risks(r["source"], r["translation"])

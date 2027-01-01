@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { CompareScene } from "../../api/contracts";
@@ -53,13 +54,13 @@ export function LinesMenu({
   const scene = scenes.find((item) => item.file === file);
   return (
     <span className="compare-setup-field">
-      <span className="compare-setup-label">Lines</span>
+      <span className="compare-setup-label">{t("Lines")}</span>
       {!scene ? (
-        <span className="muted">No file holds text to compare.</span>
+        <span className="muted">{t("No file holds text to compare.")}</span>
       ) : (
         <Menu
           variant="link"
-          label="Lines to compare"
+          label={t("Lines to compare")}
           align="start"
           className="compare-lines"
           disabled={disabled}

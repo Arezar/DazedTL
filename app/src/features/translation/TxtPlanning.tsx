@@ -374,7 +374,7 @@ export function Comparison({ report }: { report: TxtComparison }) {
       {report.models.map((m) => (
         <p key={m.label}>
           {m.label} · {m.model} · {m.seconds} {t("s ·")}{" "}
-          {m.error || t("Lines with warnings") + " · " + m.flagged}
+          {t(m.error) || t("Lines with warnings") + " · " + m.flagged}
         </p>
       ))}
       <div className="txt-scroll">
@@ -395,12 +395,14 @@ export function Comparison({ report }: { report: TxtComparison }) {
                 <td>
                   <strong>{r.speaker}</strong> {r.source}
                 </td>
-                {r.translations.map((t, i) => (
+                {r.translations.map((translation, i) => (
                   <td key={i}>
-                    {t || "—"}
+                    {translation || "—"}
                     {r.flags[i] && (
                       <p>
-                        <small>{r.flags[i]}</small>
+                        <small>
+                          {r.flags[i].split(", ").map(t).join(", ")}
+                        </small>
                       </p>
                     )}
                   </td>

@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import {
   useEffect,
   useEffectEvent,
@@ -110,7 +111,7 @@ export function EditableText({
         }}
       >
         <LineName text={row.name?.translation} />
-        {left ? (row.reason ?? "Not translated") : row.translation}
+        {left ? (row.reason ?? t("Not translated")) : row.translation}
       </span>
       {note && <span className="lines-note">{note}</span>}
       {entry && (
@@ -275,7 +276,7 @@ function Editor({
             }}
             part={part}
             text={texts[part.id]}
-            label={part.name ? "Name" : "Translation"}
+            label={part.name ? t("Name") : t("Translation")}
             invalid={refusal?.part === part.id}
             locked={saving !== null}
             onFocus={() => setActiveEntry(key)}
@@ -294,7 +295,7 @@ function Editor({
         );
         return part.name ? (
           <div className="lines-edit-name" key={part.id}>
-            <span>Name</span>
+            <span>{t("Name")}</span>
             {box}
           </div>
         ) : (
@@ -335,15 +336,15 @@ function Editor({
             pending={saving !== null}
             onClick={() => void send(false)}
           >
-            Save
+            {t("Save")}
           </Button>
         )}
         {!saving && (
-          <Button onClick={() => setLineEntry(key, null)}>Cancel</Button>
+          <Button onClick={() => setLineEntry(key, null)}>{t("Cancel")}</Button>
         )}
         {!saving && handable && (
           <Button pending={handing} onClick={() => void hand()}>
-            Copy translation task
+            {t("Copy translation task")}
           </Button>
         )}
         {editor.edited && (!saving || saving.remove) && (
@@ -353,7 +354,7 @@ function Editor({
             pending={saving !== null}
             onClick={() => void send(true)}
           >
-            Remove my edit
+            {t("Remove my edit")}
           </Button>
         )}
       </div>

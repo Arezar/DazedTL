@@ -1,3 +1,4 @@
+import { t } from "../../../ui/locale";
 import { ActionBar } from "../../../ui/ActionBar";
 import { Button } from "../../../ui/Button";
 import { DialogBody, DialogHeader } from "../../../ui/Dialog";
@@ -30,7 +31,7 @@ export function PendingReview({ pending }: { pending: PendingChanges }) {
           busy
             ? `Applying ${part.summary}`
             : part.failure
-              ? "Nothing was applied"
+              ? t("Nothing was applied")
               : `Apply ${part.summary}`
         }
         // Each part's own content says how it backs up what it replaces.
@@ -48,7 +49,7 @@ export function PendingReview({ pending }: { pending: PendingChanges }) {
         }
       >
         <Button disabled={pending.busy} onClick={pending.close}>
-          {part.failure ? "Close" : "Cancel"}
+          {part.failure ? t("Close") : t("Cancel")}
         </Button>
         {part.failure ? (
           <Button
@@ -56,7 +57,7 @@ export function PendingReview({ pending }: { pending: PendingChanges }) {
             pending={retrying}
             onClick={() => void pending.retry()}
           >
-            Review again
+            {t("Review again")}
           </Button>
         ) : (
           <Button
@@ -64,7 +65,7 @@ export function PendingReview({ pending }: { pending: PendingChanges }) {
             pending={busy}
             onClick={() => void pending.apply()}
           >
-            Apply {part.summary}
+            {t("Apply")} {part.summary}
           </Button>
         )}
       </ActionBar>

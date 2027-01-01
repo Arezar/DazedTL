@@ -156,6 +156,12 @@ export const api = {
       request("project_translation_import", { project_id, path, sha256 }),
     diagnostics: (project_id: string, run_id: string, path: string) =>
       request("project_run_diagnostics", { project_id, run_id, path }),
+    txtPaths: (
+      project_id: string,
+      source: string,
+      destination: string,
+      vndb: string,
+    ) => request("manual_txt_paths", { project_id, source, destination, vndb }),
     txtProfile: (project_id: string) =>
       request("manual_txt_profile", { project_id }),
     txtSaveRoles: (project_id: string, roles: TxtRole[]) =>

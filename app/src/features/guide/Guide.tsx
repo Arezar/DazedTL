@@ -1,3 +1,4 @@
+import { t, useLanguage } from "../../ui/locale";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import type { Token, Tokens } from "marked";
@@ -208,10 +209,45 @@ export default function Guide({
   request?: { section?: string };
 }) {
   const read = useRead("guide", () => window.dazedtl.guide.read());
-  const guide = useMemo(
-    () => (read.value === undefined ? null : parseGuide(read.value)),
-    [read.value],
-  );
+  const language = useLanguage();
+  const guide = useMemo(() => {
+    if (read.value === undefined) return null;
+    // Keep the installed manual's anchors intact for links from other screens.
+    const manual = parseGuide(read.value);
+    const quick = parseGuide(
+      [
+        "## " + t("Automatic TXT translation"),
+        t(
+          "Open a game, select Manual and open Translation → Automatic TXT. Select Japanese or English as the source, then use Russian as the target. Choose separate folders outside the game for your results.",
+        ),
+        "### " + t("Models and cost"),
+        t(
+          "Use Context to attach a VNDB reference and edit terms. Choose a common model or set individual roles under Models. Calculate the estimate under Cost. An unknown price does not mean the service is free.",
+        ),
+        "### " + t("Review and rebuild"),
+        t(
+          "Progress counts completed files or lines in the current stage. Each readable scenario is one scene. A new stage starts its own count. Skipped files are copied unchanged.",
+        ),
+        t(
+          "Filter flagged lines, move with Alt+← and Alt+→ and rebuild a new copy with Ctrl+S. The restored folder contains the assembled files.",
+        ),
+        "## " + t("Choosing an assistant mode"),
+        t(
+          "Live API sends the lines to your configured server, including local models. API Batch requires provider support. Assistant only uses the assistant’s own plan to translate every line. Automatic TXT has its own role and VNDB settings.",
+        ),
+        t(
+          "Paste the prompt into an assistant with access to DazedTL and the game folder. Keep DazedTL open and check Progress for estimates and questions.",
+        ),
+      ].join("\n\n"),
+    );
+    return {
+      ...manual,
+      intro: language === "ru" ? [] : manual.intro,
+      headings: [...quick.headings, ...manual.headings],
+      body: [...quick.body, ...manual.body],
+      anchors: new Map([...quick.anchors, ...manual.anchors]),
+    };
+  }, [read.value, language]);
   const sections = useMemo(
     () => guide?.headings.filter((heading) => heading.depth <= 3) ?? [],
     [guide],
@@ -300,9 +336,9 @@ export default function Guide({
       : [],
   );
   return (
-    <PageLayout variant="editor" className="guide-page" aria-label="Guide">
+    <PageLayout variant="editor" className="guide-page" aria-label={t("Guide")}>
       <PageHeader
-        title="Guide"
+        title={t("Guide")}
         description={intro?.length ? intro : undefined}
       />
       <PageMessages>
@@ -311,18 +347,20 @@ export default function Guide({
       <PageBody ref={body} className="guide-body" onScroll={follow}>
         {read.error ? (
           <div className="guide-problem">
-            <p>The guide could not be read. {messageOf(read.error)}</p>
-            <Button onClick={read.retry}>Try again</Button>
+            <p>
+              {t("The guide could not be read.")} {messageOf(read.error)}
+            </p>
+            <Button onClick={read.retry}>{t("Try again")}</Button>
           </div>
         ) : !guide ? (
-          <p className="muted">Opening the guide…</p>
+          <p className="muted">{t("Opening the guide…")}</p>
         ) : (
           <div className="guide-layout">
-            <nav className="guide-nav" aria-label="Guide sections">
+            <nav className="guide-nav" aria-label={t("Guide sections")}>
               <input
                 type="search"
-                aria-label="Search the guide"
-                placeholder="Search the guide…"
+                aria-label={t("Search the guide")}
+                placeholder={t("Search the guide…")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
@@ -351,7 +389,10 @@ export default function Guide({
                   ))}
                 </ul>
               ) : (
-                <p className="muted">No section mentions “{query.trim()}”.</p>
+                <p className="muted">
+                  {t("No section mentions “")}
+                  {query.trim()}”.
+                </p>
               )}
             </nav>
             <article className="guide-article">

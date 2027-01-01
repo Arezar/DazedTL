@@ -1,3 +1,4 @@
+import { t } from "../../../ui/locale";
 import type { ReactNode, Ref } from "react";
 
 /** The one heading every Guided task starts with: its name, purpose and own actions. */
@@ -19,9 +20,9 @@ export function TaskHeader({
     <header className="task-header">
       <div className="task-header-text">
         <h2 ref={headingRef} tabIndex={-1}>
-          {title}
+          {t(title)}
         </h2>
-        {status || (description && <p>{description}</p>)}
+        {status || (description && <p>{t(description)}</p>)}
       </div>
       {actions && <div className="actions">{actions}</div>}
     </header>

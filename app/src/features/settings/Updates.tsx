@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import type { UpdateState } from "../../api/transport";
 import { useUpdates } from "../../app/updates";
 import { useAction } from "../../state/useAction";
@@ -53,7 +54,7 @@ function describe(state: UpdateState): {
     };
   return {
     status: state.checkedAt ? "done" : "idle",
-    label: state.checkedAt ? "Up to date" : "Not checked yet",
+    label: state.checkedAt ? t("Up to date") : t("Not checked yet"),
     note: state.outcome ? `Updated from ${state.outcome.from}.` : "",
   };
 }
@@ -66,7 +67,7 @@ export default function Updates({ running }: { running: boolean }) {
     return (
       <PageBody>
         <p className="muted" role="status">
-          Loading update status…
+          {t("Loading update status…")}
         </p>
       </PageBody>
     );
@@ -80,8 +81,10 @@ export default function Updates({ running }: { running: boolean }) {
         {!state.git && (
           <FieldRow
             id="update-channel"
-            label="Channel"
-            help="Beta also offers test releases before they reach everyone."
+            label={t("Channel")}
+            help={t(
+              "Beta also offers test releases before they reach everyone.",
+            )}
           >
             {(control) => (
               <select
@@ -99,8 +102,8 @@ export default function Updates({ running }: { running: boolean }) {
                   )
                 }
               >
-                <option value="stable">Stable</option>
-                <option value="beta">Beta</option>
+                <option value="stable">{t("Stable")}</option>
+                <option value="beta">{t("Beta")}</option>
               </select>
             )}
           </FieldRow>
@@ -120,7 +123,7 @@ export default function Updates({ running }: { running: boolean }) {
           </header>
           {state.checkedAt && !state.git && (
             <dl className="connection-details">
-              <DetailRow label="Last checked">
+              <DetailRow label={t("Last checked")}>
                 {new Date(state.checkedAt).toLocaleString()}
               </DetailRow>
             </dl>
@@ -129,8 +132,10 @@ export default function Updates({ running }: { running: boolean }) {
         </section>
         <div className="actions">
           <ActionControl
-            label="Copy full diagnostics"
-            title="Copy every recent error record, for when a short report isn't enough"
+            label={t("Copy full diagnostics")}
+            title={t(
+              "Copy every recent error record, for when a short report isn't enough",
+            )}
             disabled={action.busy}
             pending={action.busy && action.key === "diagnostics"}
             error={action.key === "diagnostics" ? action.error : ""}
@@ -166,7 +171,7 @@ export default function Updates({ running }: { running: boolean }) {
               label={`Keep ${state.version}`}
               disabled={busy}
               pending={action.busy && action.key === "keep"}
-              pendingText="Keeping…"
+              pendingText={t("Keeping…")}
               error={action.key === "keep" ? action.error : ""}
               onClick={() =>
                 void action.run(() => window.dazedtl.updates.keep(), "", "keep")
@@ -179,7 +184,7 @@ export default function Updates({ running }: { running: boolean }) {
               label={`Go back to ${state.previous}`}
               disabled={busy}
               pending={action.busy && action.key === "revert"}
-              pendingText="Preparing…"
+              pendingText={t("Preparing…")}
               error={action.key === "revert" ? action.error : ""}
               onClick={() =>
                 void action.run(
@@ -193,11 +198,13 @@ export default function Updates({ running }: { running: boolean }) {
           {ready ? (
             <ActionControl
               variant="primary"
-              label={state.revert ? "Restart to go back" : "Restart to update"}
+              label={
+                state.revert ? t("Restart to go back") : t("Restart to update")
+              }
               disabled={busy || running}
-              disabledReason={running ? "Finish the current run first." : ""}
+              disabledReason={running ? t("Finish the current run first.") : ""}
               pending={action.busy && action.key === "restart"}
-              pendingText="Restarting…"
+              pendingText={t("Restarting…")}
               error={action.key === "restart" ? action.error : ""}
               onClick={() =>
                 void action.run(
@@ -210,18 +217,18 @@ export default function Updates({ running }: { running: boolean }) {
           ) : (
             <ActionControl
               variant="primary"
-              label="Check for updates"
+              label={t("Check for updates")}
               disabled={busy}
               pending={working}
               pendingText={
                 state.status === "downloading"
                   ? `Downloading ${state.latest}…${state.progress >= 0 ? ` ${state.progress}%` : ""}`
-                  : "Checking for updates…"
+                  : t("Checking for updates…")
               }
               error={
                 action.key === "check"
                   ? action.error ||
-                    (state.status === "error" ? "Could not check." : "")
+                    (state.status === "error" ? t("Could not check.") : "")
                   : ""
               }
               notice={
@@ -229,7 +236,7 @@ export default function Updates({ running }: { running: boolean }) {
                 !action.busy &&
                 state.status === "idle" &&
                 state.checkedAt
-                  ? "Up to date."
+                  ? t("Up to date.")
                   : ""
               }
               onClick={() =>

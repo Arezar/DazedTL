@@ -26,7 +26,9 @@ Summarize in one line of at most 220 characters. Identify actors, addressees and
 """
 
 
-def analyze(doc, client, port, model, cast, complete, *, prompt=None, memory=None):
+def analyze(
+    doc, client, port, model, cast, complete, *, prompt=None, memory=None, tracker=None
+):
     memory = memory or {}
     known = memory.get("terms", {})
     spellings = {k: v["translation"] for k, v in known.items()}
@@ -125,7 +127,7 @@ def analyze(doc, client, port, model, cast, complete, *, prompt=None, memory=Non
             history.append(scene["summary"])
         return {"terms": terms, "scene": scene}
 
-    review = glossary.draft(doc, ask)
+    review = glossary.draft(doc, ask, tracker=tracker)
     review["rejected"] = rejected
     review["discarded_references"] = discarded
     review["cast"] = cast

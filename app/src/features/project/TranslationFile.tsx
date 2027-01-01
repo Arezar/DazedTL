@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { Project, TranslationFileImport } from "../../api/contracts";
@@ -72,17 +73,18 @@ export function ExportImport({
   return (
     <>
       <PageBody className="project-exchange">
-        <Section title="Export">
+        <Section title={t("Export")}>
           <p>
-            Every line with its translation, and the game's glossary, as JSON or
-            CSV to edit in your own tools or share.
+            {t(
+              "Every line with its translation, and the game's glossary, as JSON or CSV to edit in your own tools or share.",
+            )}
           </p>
           <ActionControl
             inline
-            label="Export…"
+            label={t("Export…")}
             disabled={disabled || action.busy}
             pending={action.busy && action.key === "export"}
-            pendingText="Exporting…"
+            pendingText={t("Exporting…")}
             error={action.key === "export" ? action.error : ""}
             notice={action.key === "export" ? action.notice : ""}
             onClick={async () => {
@@ -95,17 +97,18 @@ export function ExportImport({
             }}
           />
         </Section>
-        <Section title="Import">
+        <Section title={t("Import")}>
           <p>
-            Take a JSON or CSV file's translations onto the same lines. You
-            review what changes before anything is saved.
+            {t(
+              "Take a JSON or CSV file's translations onto the same lines. You review what changes before anything is saved.",
+            )}
           </p>
           <ActionControl
             inline
-            label="Import…"
+            label={t("Import…")}
             disabled={disabled || action.busy}
             pending={action.busy && action.key === "import"}
-            pendingText="Checking…"
+            pendingText={t("Checking…")}
             error={action.key === "import" ? action.error : ""}
             notice={action.key === "import" ? action.notice : ""}
             onClick={() => void choose()}
@@ -196,7 +199,10 @@ export function ImportSummary({
         )}
       </ul>
       {value.skipped.length > 0 && (
-        <ul className="translation-import-skipped" aria-label="Skipped lines">
+        <ul
+          className="translation-import-skipped"
+          aria-label={t("Skipped lines")}
+        >
           {value.skipped.map((row) => (
             <li key={row.id}>
               <code>{row.id}</code>
@@ -207,8 +213,9 @@ export function ImportSummary({
       )}
       {project.method === "guided" && value.added + value.replaced > 0 && (
         <p className="muted">
-          The translations go into your working copies. Apply them to the game
-          in Translate.
+          {t(
+            "The translations go into your working copies. Apply them to the game in Translate.",
+          )}
         </p>
       )}
     </div>
@@ -234,13 +241,13 @@ function ImportReview({
   const terms = value.glossary.added;
   return (
     <Modal
-      label="Import translations"
+      label={t("Import translations")}
       size="md"
       dismissible={!action.busy}
       onDismiss={close}
     >
       <DialogHeader
-        title="Import translations?"
+        title={t("Import translations?")}
         description={<PathText path={path} />}
       />
       <DialogBody>
@@ -248,7 +255,7 @@ function ImportReview({
       </DialogBody>
       <ActionBar feedback={null}>
         <Button disabled={action.busy} onClick={close}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <ActionControl
           variant="primary"
@@ -257,11 +264,11 @@ function ImportReview({
               ? `Import ${plural(lines, "translation")}`
               : terms
                 ? `Import ${plural(terms, "glossary term")}`
-                : "Nothing to import"
+                : t("Nothing to import")
           }
           disabled={action.busy || !(lines || terms)}
           pending={action.busy}
-          pendingText="Importing…"
+          pendingText={t("Importing…")}
           error={action.error}
           onClick={() =>
             void action.run(async () => {
