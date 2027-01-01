@@ -1,3 +1,4 @@
+import { t } from "./locale";
 import {
   createContext,
   useContext,
@@ -86,7 +87,7 @@ export function Tabs<T extends string>({
             buttons.current.get(target)?.focus();
           }}
         >
-          {item.label}
+          {typeof item.label === "string" ? t(item.label) : item.label}
           {item.status && <span className="ui-tab-status">{item.status}</span>}
         </button>
       ))}

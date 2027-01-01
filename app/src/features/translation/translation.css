@@ -368,3 +368,115 @@
   overflow: auto;
   white-space: pre-wrap;
 }
+
+.txt-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-block: var(--space-2);
+}
+.txt-steps button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: var(--font-small);
+  color: var(--color-muted);
+}
+.txt-steps button:hover,
+.txt-steps [aria-current] {
+  background: var(--color-accent-subtle);
+  color: var(--color-text);
+}
+.txt-steps button span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-control-border);
+  border-radius: 50%;
+  min-width: 1.55em;
+  height: 1.55em;
+  font-variant-numeric: tabular-nums;
+}
+.txt-steps [aria-current] span {
+  color: var(--color-surface);
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+.txt-workspace > section {
+  flex: none;
+  overflow-wrap: anywhere;
+}
+.txt-workspace > section[hidden] {
+  display: none;
+}
+.txt-workspace .scenario-text,
+.txt-result {
+  border: 1px solid var(--color-border);
+  border-radius: var(--control-radius);
+  padding: var(--space-3);
+  margin-block: var(--space-3);
+}
+.txt-workspace summary {
+  font-weight: 600;
+}
+.txt-workspace details[open] > summary {
+  margin-bottom: var(--space-3);
+}
+.txt-workspace :is(input, select) {
+  max-width: 100%;
+  min-width: 0;
+}
+.txt-workspace .action-row-actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+.txt-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.txt-status {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: var(--font-small);
+  overflow-wrap: anywhere;
+}
+.txt-review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-4);
+  margin-block: var(--space-3);
+}
+.txt-review-grid > div {
+  min-width: 0;
+}
+.txt-review-grid p {
+  white-space: pre-wrap;
+  margin-block: var(--space-2);
+}
+.txt-review-grid strong {
+  font-size: var(--font-small);
+  color: var(--color-muted);
+}
+.txt-workspace section.scenario-text:focus-within {
+  border-color: var(--color-accent);
+}
+.txt-review-translation {
+  scroll-margin-block: 25vh;
+}
+.txt-rebuild {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-2);
+  z-index: 1;
+}
+@media (max-height: 650px) {
+  .txt-rebuild {
+    position: static;
+  }
+}

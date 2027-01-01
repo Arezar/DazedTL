@@ -1,3 +1,4 @@
+import { useLanguage, setLanguage, t } from "../ui/locale";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   BookOpen,
@@ -57,6 +58,7 @@ import { updateAttention, useUpdates } from "./updates";
 const workspaces: readonly Screen[] = ["guided", "manual", "translation"];
 
 export default function App() {
+  const language = useLanguage();
   const application = useApplication();
   const state = application.snapshot?.application;
   const action = useAction({ observer: application });
@@ -264,12 +266,12 @@ export default function App() {
   // The workspace never opening is not still starting.
   const unopened = !state && !!application.error;
   const connection = application.stopped
-    ? "App unavailable"
+    ? t("App unavailable")
     : state
-      ? "App ready"
+      ? t("App ready")
       : unopened
-        ? "Workspace unavailable"
-        : "Starting…";
+        ? t("Workspace unavailable")
+        : t("Starting…");
   const workspace = !!state && workspaces.includes(state.screen);
   const updates = useUpdates();
   return (
@@ -287,7 +289,7 @@ export default function App() {
               variant="quiet"
               className="current-project"
               title={project.name}
-              label="Switch project"
+              label={t("Switch project")}
               align="start"
               disabled={action.busy}
               trigger={
@@ -310,7 +312,7 @@ export default function App() {
                     <FolderOpen size={16} aria-hidden="true" />
                     <RecentProjectName project={item} />
                     {item.id === project.id && (
-                      <Check size={15} aria-label="Open now" />
+                      <Check size={15} aria-label={t("Open now")} />
                     )}
                   </MenuItem>
                   <MenuItem
@@ -325,7 +327,9 @@ export default function App() {
                 </div>
               ))}
               <MenuSeparator />
-              <MenuItem onSelect={() => void open()}>Open a game…</MenuItem>
+              <MenuItem onSelect={() => void open()}>
+                {t("Open a game…")}
+              </MenuItem>
             </Menu>
           )}
           {project?.available && assistantTasks.length > 0 && (
@@ -359,7 +363,7 @@ export default function App() {
         </header>
         <div className="app-body">
           <aside className="sidebar">
-            <nav aria-label="Main navigation">
+            <nav aria-label={t("Main navigation")}>
               {/* Pages open once the workspace is observed; until then the
                 top bar says it is starting. */}
               <Button
@@ -368,7 +372,7 @@ export default function App() {
                 onClick={() => navigate("project")}
               >
                 <Gamepad2 size={18} />
-                Project
+                {t("Project")}
               </Button>
               {project && (
                 <Button
@@ -383,7 +387,7 @@ export default function App() {
                   ) : (
                     <ListChecks size={18} />
                   )}
-                  Translation
+                  {t("Translation")}
                 </Button>
               )}
               {project && (
@@ -393,7 +397,7 @@ export default function App() {
                   onClick={() => navigate("lines")}
                 >
                   <TextAlignStart size={18} />
-                  Lines
+                  {t("Lines")}
                 </Button>
               )}
               {project && (
@@ -410,18 +414,30 @@ export default function App() {
                   onClick={() => navigate("compare")}
                 >
                   <Columns2 size={18} />
-                  Compare
+                  {t("Compare")}
                 </Button>
               )}
             </nav>
             <div className="sidebar-bottom">
+              <select
+                className="ui-language"
+                aria-label={t("Interface language")}
+                title={t("Interface language")}
+                value={language}
+                onChange={(event) =>
+                  setLanguage(event.target.value === "en" ? "en" : "ru")
+                }
+              >
+                <option value="ru">RU</option>
+                <option value="en">EN</option>
+              </select>
               <Button
                 aria-current={state?.screen === "guide" ? "page" : undefined}
                 disabled={!state}
                 onClick={() => openGuide()}
               >
                 <BookOpen size={18} />
-                Guide
+                {t("Guide")}
               </Button>
               <ShareActions project={project} opened={!!state} />
               <Button
@@ -430,12 +446,12 @@ export default function App() {
                 onClick={() => navigate("settings")}
               >
                 <Settings2 size={18} />
-                Settings
+                {t("Settings")}
                 {settingsDirty && state?.screen !== "settings" ? (
                   <span
                     className="unsaved-dot"
                     role="img"
-                    aria-label="Unsaved changes"
+                    aria-label={t("Unsaved changes")}
                   />
                 ) : (
                   updateAttention(updates) &&
@@ -445,8 +461,8 @@ export default function App() {
                       role="img"
                       aria-label={
                         updates?.status === "ready"
-                          ? "Update ready"
-                          : "Update failed"
+                          ? t("Update ready")
+                          : t("Update failed")
                       }
                     />
                   )
@@ -474,7 +490,7 @@ export default function App() {
                 hidden={state?.screen !== "settings"}
                 style={{ display: "contents" }}
               >
-                <ErrorBoundary label="Settings">
+                <ErrorBoundary label={t("Settings")}>
                   <Settings
                     onDirty={setSettingsDirty}
                     request={settingsRequest}
@@ -487,7 +503,7 @@ export default function App() {
                 hidden={state?.screen !== "guide"}
                 style={{ display: "contents" }}
               >
-                <ErrorBoundary label="Guide">
+                <ErrorBoundary label={t("Guide")}>
                   <Guide
                     visible={state?.screen === "guide"}
                     request={guideRequest}
@@ -513,10 +529,10 @@ export default function App() {
                       // updates stay reachable without it.
                       <PageLayout
                         variant="editor"
-                        aria-label="Workspace unavailable"
+                        aria-label={t("Workspace unavailable")}
                       >
                         <PageHeader
-                          title="Workspace unavailable"
+                          title={t("Workspace unavailable")}
                           description={error}
                         />
                         <Updates running={false} />
@@ -586,7 +602,7 @@ export default function App() {
                       hidden={state?.screen !== "lines"}
                       style={{ display: "contents" }}
                     >
-                      <ErrorBoundary label="Lines">
+                      <ErrorBoundary label={t("Lines")}>
                         <Lines
                           key={project.id}
                           project={project}
@@ -604,7 +620,7 @@ export default function App() {
                         hidden={state?.screen !== "compare"}
                         style={{ display: "contents" }}
                       >
-                        <ErrorBoundary label="Compare">
+                        <ErrorBoundary label={t("Compare")}>
                           <Compare
                             key={project.id}
                             project={project}

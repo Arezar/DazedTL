@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import type { Project, TranslationMethod } from "../../api/contracts";
 import { ActionBar } from "../../ui/ActionBar";
@@ -47,19 +48,19 @@ export function MethodDialog({
   // The current method is marked and can't be chosen again.
   const badge = (value: TranslationMethod) =>
     value === current
-      ? "Current"
+      ? t("Current")
       : value === recommended
-        ? "Recommended"
+        ? t("Recommended")
         : undefined;
   return (
     <Modal
-      label="Choose a translation method"
+      label={t("Choose a translation method")}
       size="md"
       dismissible={!busy}
       onDismiss={close}
     >
       <DialogHeader
-        title={`Translate ${project.name}`}
+        title={t("Translation") + " · " + project.name}
         description={
           <span className="path-line">
             <span>{engineLabel(project.engine_label || project.engine)} ·</span>
@@ -69,7 +70,7 @@ export function MethodDialog({
       />
       <DialogBody>
         <OptionCards
-          label="Translation method"
+          label={t("Translation method")}
           value={method}
           autoFocus
           disabled={busy}
@@ -77,28 +78,32 @@ export function MethodDialog({
           options={[
             {
               value: "guided",
-              title: methodLabels.guided,
+              title: t(methodLabels.guided),
               badge: badge("guided"),
               disabled: !guidedSupported || current === "guided",
               description: guidedSupported
-                ? "Prepare, translate, apply and release in stages, with an estimate before any paid work."
-                : "Available for RPG Maker MV, MZ and Ace games.",
+                ? t(
+                    "Prepare, translate, apply and release in stages, with an estimate before any paid work.",
+                  )
+                : t("Available for RPG Maker MV, MZ and Ace games."),
             },
             {
               value: "len",
-              title: methodLabels.len,
+              title: t(methodLabels.len),
               badge: badge("len"),
               disabled: current === "len",
-              description:
+              description: t(
                 "Your coding assistant translates through the app from one starting prompt, using Len's game-translation skills. Any engine.",
+              ),
             },
             {
               value: "manual",
-              title: methodLabels.manual,
+              title: t(methodLabels.manual),
               badge: badge("manual"),
               disabled: current === "manual",
-              description:
-                "Your own tools extract the text into a file and write it back; DazedTL translates the file with your API key. Any engine.",
+              description: t(
+                "Translate TXT scenarios automatically or import an extracted file. Use a local model or your API.",
+              ),
             },
           ]}
         />
@@ -107,18 +112,18 @@ export function MethodDialog({
         feedback={
           <span className="method-note">
             {current
-              ? `Your ${methodLabels[current]} work stays and returns if you switch back.`
-              : "You can change this later on the Project page."}
+              ? t("Switching methods preserves your previous work.")
+              : t("You can change this later on the Project page.")}
           </span>
         }
       >
         <Button disabled={busy} onClick={close}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button variant="primary" pending={busy} onClick={() => choose(method)}>
           {current
-            ? `Switch to ${methodLabels[method]}`
-            : `Start with ${methodLabels[method]}`}
+            ? t("Switch method")
+            : t("Start") + " · " + t(methodLabels[method])}
         </Button>
       </ActionBar>
     </Modal>

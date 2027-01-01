@@ -1,6 +1,7 @@
 /** A game's languages: the source and target fields Settings and Set up
  * share, and Set up's row that shows the game's pair and changes it until
  * the game has work (backend/dazedtl/projects/languages.py). */
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { messageOf } from "../../api/errors";
@@ -10,7 +11,7 @@ import {
   type SourceLanguage,
 } from "../../api/contracts";
 import { useApplication } from "../../app/ApplicationProvider";
-import { pairLabel } from "../../app/languages";
+
 import { useLanguages } from "../../app/LanguagesProvider";
 import { useAction } from "../../state/useAction";
 import { useRead } from "../../state/useRead";
@@ -41,7 +42,11 @@ export function LanguageFields({
 }) {
   return (
     <>
-      <FieldRow id={`${id}-source`} label="Source language" help={sourceHelp}>
+      <FieldRow
+        id={`${id}-source`}
+        label={t("Source language")}
+        help={sourceHelp}
+      >
         {(control) => (
           <select
             {...control}
@@ -51,20 +56,27 @@ export function LanguageFields({
           >
             {SOURCE_LANGUAGES.map((language) => (
               <option key={language} value={language}>
-                {language}
+                {t(language)}
               </option>
             ))}
           </select>
         )}
       </FieldRow>
-      <FieldRow id={`${id}-target`} label="Target language">
+      <FieldRow id={`${id}-target`} label={t("Target language")}>
         {(control) => (
-          <input
-            {...control}
-            required
-            value={target}
-            onChange={(event) => onTarget(event.target.value)}
-          />
+          <>
+            <input
+              {...control}
+              list={`${id}-targets`}
+              required
+              value={target}
+              onChange={(event) => onTarget(event.target.value)}
+            />
+            <datalist id={`${id}-targets`}>
+              <option value="Russian">{t("Russian")}</option>
+              <option value="English">{t("English")}</option>
+            </datalist>
+          </>
         )}
       </FieldRow>
     </>
@@ -92,9 +104,12 @@ export function GameLanguagesRow({
   return (
     <>
       <ActionList>
-        <ActionRow title="Languages" description={pairLabel(languages)}>
+        <ActionRow
+          title={t("Languages")}
+          description={t(languages.source) + " → " + t(languages.target)}
+        >
           <Button disabled={disabled} onClick={() => setChanging(true)}>
-            Change…
+            {t("Change…")}
           </Button>
         </ActionRow>
       </ActionList>
@@ -148,12 +163,12 @@ function LanguagesDialog({
     };
   return (
     <Modal
-      label="Change languages"
+      label={t("Change languages")}
       size="sm"
       dismissible={!action.busy}
       onDismiss={close}
     >
-      <DialogHeader title="Change this game's languages?" />
+      <DialogHeader title={t("Change this game's languages?")} />
       <DialogBody>
         {locked ? (
           <Notice tone="warning">
@@ -161,11 +176,17 @@ function LanguagesDialog({
           </Notice>
         ) : (
           <p>
-            Every run on this game translates these languages, so they can
-            change only until its first run.
+            {t(
+              "Every run on this game translates these languages, so they can change only until its first run.",
+            )}
           </p>
         )}
         <fieldset disabled={!!locked}>
+          {target !== "Russian" && (
+            <Button variant="link" onClick={() => edit(setTarget)("Russian")}>
+              {t("Use Russian")}
+            </Button>
+          )}
           <LanguageFields
             id="game-languages"
             source={source}
@@ -183,7 +204,7 @@ function LanguagesDialog({
         }
       >
         <Button data-autofocus disabled={action.busy} onClick={close}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button
           variant="primary"
@@ -196,7 +217,7 @@ function LanguagesDialog({
             })
           }
         >
-          Save languages
+          {t("Save languages")}
         </Button>
       </ActionBar>
     </Modal>

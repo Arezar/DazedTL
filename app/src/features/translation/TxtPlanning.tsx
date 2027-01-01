@@ -1,3 +1,4 @@
+import { t, locale } from "../../ui/locale";
 import { useState } from "react";
 import type {
   QwenStatus,
@@ -15,21 +16,21 @@ import { Button } from "../../ui/Button";
 import { destination, local, RoleFields } from "./TxtRoles";
 
 const names: Record<string, string> = {
-  analyst: "Глоссарий",
-  translator: "Перевод",
-  editor: "Редактура",
-  checker: "Проверка",
-  arbiter: "Арбитраж",
+  analyst: "Glossary",
+  translator: "Translation",
+  editor: "Editing",
+  checker: "Check",
+  arbiter: "Arbitration",
 };
 const money = (n: number | null) =>
   n === null
-    ? "Тариф неизвестен"
+    ? t("Rate unknown")
     : n === 0
       ? "$0"
       : n < 0.000001
         ? "< $0.000001"
         : "$" + n.toFixed(6);
-const number = (n: number) => n.toLocaleString("ru-RU");
+const number = (n: number) => n.toLocaleString(locale());
 
 export function Usage({
   items,
@@ -45,23 +46,23 @@ export function Usage({
   return (
     <details className="scenario-text" open={plan}>
       <summary>
-        {plan ? "Предварительная оценка" : "Расход за запуск"} ·{" "}
+        {plan ? t("Preliminary estimate") : t("Run usage")} ·{" "}
         {number(items.reduce((sum, i) => sum + i.incoming + i.outgoing, 0))}{" "}
-        токенов ·{" "}
+        {t("tokens ·")}{" "}
         {partial
           ? total
-            ? money(total) + " + неизвестные тарифы"
-            : "Стоимость неизвестна"
+            ? money(total) + " " + t("+ unknown rates")
+            : t("Cost unknown")
           : money(total)}
       </summary>
       <div className="txt-scroll">
         <table className="txt-grid">
           <thead>
             <tr>
-              <th>Этап и модель</th>
-              <th>Запросы</th>
-              <th>Вход</th>
-              <th>Выход</th>
+              <th>{t("Stage and model")}</th>
+              <th>{t("Requests")}</th>
+              <th>{t("Input")}</th>
+              <th>{t("Output")}</th>
               <th>USD</th>
             </tr>
           </thead>
@@ -69,7 +70,7 @@ export function Usage({
             {items.map((i) => (
               <tr key={i.role}>
                 <td>
-                  {names[i.role] ?? i.role}
+                  {t(names[i.role] ?? i.role)}
                   <br />
                   <small>{i.model}</small>
                 </td>
@@ -86,17 +87,27 @@ export function Usage({
       </div>
       <small>
         {plan
-          ? "Ориентир для всей папки, включая возможный арбитраж. Длина ответа и число правок могут отличаться."
+          ? t(
+              "Estimate for the whole folder, including possible arbitration. Response length and edit count may vary.",
+            )
           : missing
-            ? "Без usage оценено запросов: " + missing + "."
-            : "Токены по данным API."}{" "}
-        Расчёт по тарифам входа и выхода без скидок и доплат.
+            ? t("Requests estimated without usage data") + " · " + missing + "."
+            : t("Token counts reported by the API.")}{" "}
+        {t("Based on input and output rates before discounts and surcharges.")}
       </small>
     </details>
   );
 }
 
+export function costLabel(items: TxtUsage[]) {
+  if (!items.length || items.some((i) => i.cost === null && i.requests > 0))
+    return t("Cost unknown");
+  return money(items.reduce((sum, i) => sum + (i.cost ?? 0), 0));
+}
+
 type Props = {
+  onEstimate: (plan?: TxtEstimate) => void;
+  plan?: TxtEstimate;
   projectId: string;
   settings: Settings;
   source: string;
@@ -106,6 +117,8 @@ type Props = {
   started: (job: QwenStatus) => void;
 };
 export function TxtPlanning({
+  onEstimate,
+  plan,
   projectId,
   settings,
   source,
@@ -115,7 +128,7 @@ export function TxtPlanning({
   started,
 }: Props) {
   const action = useAction();
-  const [estimate, save] = useState<{ key: string; value: TxtEstimate }>();
+
   const [file, choose] = useState("");
   const [others, change] = useState<TxtRole[]>([
     { ...local, role: "candidate-B", model: "" },
@@ -123,7 +136,7 @@ export function TxtPlanning({
   const [consent, agree] = useState("");
   const configs = selected.map((r) => ({ ...r, secret: "" }));
   const key = JSON.stringify([source, settings.revision, vndb, configs]);
-  const plan = estimate?.key === key ? estimate.value : undefined;
+
   const scene = plan?.scenes.find((s) => s.file === file);
   const models = [
     selected.find((r) => r.role === "translator") ?? local,
@@ -154,15 +167,17 @@ export function TxtPlanning({
     <>
       <ActionList compact>
         <ActionRow
-          title="Смета и выбор сцены"
-          description="Локальный расчёт по выбранной папке. Текст и ключи не отправляются моделям."
+          title={t("Estimate and scene selection")}
+          description={t(
+            "Calculated locally for the selected folder. Text and keys are not sent to models.",
+          )}
         >
           <Button
             disabled={disabled || !source}
             onClick={() =>
               void action.run(async () => {
                 agree("");
-                save(undefined);
+                onEstimate(undefined);
                 const value = await api.translation.txtEstimate({
                   project_id: projectId,
                   source,
@@ -170,45 +185,46 @@ export function TxtPlanning({
                   revision: settings.revision,
                   vndb,
                 });
-                save({ key, value });
+                onEstimate(value);
                 choose(value.scenes[0]?.file ?? "");
               })
             }
           >
-            Рассчитать
+            {t("Estimate")}
           </Button>
         </ActionRow>
       </ActionList>
       {plan && (
         <>
           <p>
-            Сцен: {plan.scenes.length} · строк:{" "}
-            {number(plan.scenes.reduce((n, s) => n + s.lines, 0))} · пропущено
-            файлов: {plan.skipped}
+            {t("Scenes")} · {plan.scenes.length} · {t("Lines")} ·{" "}
+            {number(plan.scenes.reduce((n, s) => n + s.lines, 0))} ·{" "}
+            {t("Skipped files")} · {plan.skipped}
           </p>
           <Usage items={plan.usage} plan />
           {vndb && (
             <details className="scenario-text">
               <summary>
-                Совпадения VNDB · {plan.speakers.filter((s) => s.name).length}{" "}
-                из {plan.speakers.length} говорящих
+                {t("VNDB matches ·")}{" "}
+                {plan.speakers.filter((s) => s.name).length} {t("of")}{" "}
+                {plan.speakers.length} {t("speakers")}
               </summary>
               {plan.speakers.map((s) => (
                 <p key={s.speaker}>
-                  {s.speaker} → {s.name || "нет точного совпадения"} · {s.lines}
+                  {s.speaker} → {s.name || t("no exact match")} · {s.lines}
                 </p>
               ))}
             </details>
           )}
           <details className="scenario-text">
-            <summary>Сравнить перевод одной сцены</summary>
+            <summary>{t("Compare translations of one scene")}</summary>
             <p>
-              Модель A берётся из роли переводчика. Выбери ещё от одной до трёх
-              моделей. Каждая переведёт один и тот же файл с общим словарём и
-              контекстом, без редактуры. Основной перевод не изменится.
+              {t(
+                "Model A is the translator. Choose one to three more models. All will translate the same file with shared context and glossary, without editing. This leaves the main translation unchanged.",
+              )}
             </p>
             <select
-              aria-label="Сцена для сравнения"
+              aria-label={t("Scene to compare")}
               className="txt-scene-picker"
               value={file}
               disabled={disabled}
@@ -219,23 +235,23 @@ export function TxtPlanning({
             >
               {plan.scenes.map((s) => (
                 <option key={s.file} value={s.file}>
-                  {s.file} · {s.lines} строк
+                  {s.file} · {s.lines} {t("lines")}
                 </option>
               ))}
             </select>
             {scene && (
               <p>
-                Ориентир на модель · {number(scene.incoming)} входных и{" "}
-                {number(scene.outgoing)} выходных токенов.
+                {t("Per model ·")} {number(scene.incoming)} {t("input and")}{" "}
+                {number(scene.outgoing)} {t("output tokens.")}
               </p>
             )}
             {others.map((model, i) => (
               <details key={i} open={i === 0} className="scenario-text">
                 <summary>
-                  Модель {"BCD"[i]} · {model.model || "выбрать"}
+                  {t("Model")} {"BCD"[i]} · {model.model || t("choose")}
                 </summary>
                 <RoleFields
-                  title={"Модель " + "BCD"[i]}
+                  title={t("Model") + " " + "BCD"[i]}
                   settings={settings}
                   value={model}
                   disabled={disabled}
@@ -247,7 +263,7 @@ export function TxtPlanning({
               </details>
             ))}
             <ActionList compact>
-              <ActionRow title="Модели сравнения">
+              <ActionRow title={t("Comparison models")}>
                 {others.length < 3 && (
                   <Button
                     disabled={disabled}
@@ -263,7 +279,7 @@ export function TxtPlanning({
                       ]);
                     }}
                   >
-                    Добавить
+                    {t("Add")}
                   </Button>
                 )}
                 {others.length > 1 && (
@@ -274,7 +290,7 @@ export function TxtPlanning({
                       change(others.slice(0, -1));
                     }}
                   >
-                    Убрать последнюю
+                    {t("Remove last")}
                   </Button>
                 )}
               </ActionRow>
@@ -282,13 +298,13 @@ export function TxtPlanning({
             <Notice tone="warning">
               {models.map((m, i) => (
                 <div key={i}>
-                  {"ABCD"[i]} · {m.model || "Модель не выбрана"} ·{" "}
+                  {"ABCD"[i]} · {m.model || t("Model not selected")} ·{" "}
                   {destination(m, settings)} · ~ {money(comparisonCosts[i])}
                 </div>
               ))}
               {comparisonCosts.every((v) => v !== null) && (
                 <p>
-                  Ориентировочная стоимость сравнения ·{" "}
+                  {t("Estimated comparison cost ·")}{" "}
                   {money(
                     comparisonCosts.reduce<number>(
                       (sum, n) => sum + (n ?? 0),
@@ -304,7 +320,9 @@ export function TxtPlanning({
                   checked={consent === stamp}
                   onChange={(e) => agree(e.target.checked ? stamp : "")}
                 />{" "}
-                Отправить сцену, словарь и контекст этим API. Возможны расходы.
+                {t(
+                  "Send this scene, glossary and context to these APIs. Charges may apply.",
+                )}
               </label>
             </Notice>
             <Button
@@ -336,12 +354,12 @@ export function TxtPlanning({
                 })
               }
             >
-              Выбрать папку и сравнить
+              {t("Choose folder and compare")}
             </Button>
           </details>
         </>
       )}
-      {action.error && <Notice tone="warning">{action.error}</Notice>}
+      {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
     </>
   );
 }
@@ -350,18 +368,20 @@ export function Comparison({ report }: { report: TxtComparison }) {
   const [offset, page] = useState(0);
   return (
     <section className="scenario-text">
-      <strong>Сравнение · {report.file}</strong>
+      <strong>
+        {t("Comparison ·")} {report.file}
+      </strong>
       {report.models.map((m) => (
         <p key={m.label}>
-          {m.label} · {m.model} · {m.seconds} с ·{" "}
-          {m.error || "строк с предупреждениями: " + m.flagged}
+          {m.label} · {m.model} · {m.seconds} {t("s ·")}{" "}
+          {m.error || t("Lines with warnings") + " · " + m.flagged}
         </p>
       ))}
       <div className="txt-scroll">
         <table className="txt-grid txt-samples">
           <thead>
             <tr>
-              <th>Оригинал</th>
+              <th>{t("Original")}</th>
               {report.models.map((m) => (
                 <th key={m.label}>
                   {m.label} · {m.model}
@@ -397,18 +417,20 @@ export function Comparison({ report }: { report: TxtComparison }) {
             1 +
             "–" +
             Math.min(offset + 15, report.rows.length) +
-            " из " +
+            " " +
+            t("of") +
+            " " +
             report.rows.length
           }
         >
           <Button disabled={!offset} onClick={() => page(offset - 15)}>
-            Назад
+            {t("Previous")}
           </Button>
           <Button
             disabled={offset + 15 >= report.rows.length}
             onClick={() => page(offset + 15)}
           >
-            Далее
+            {t("Next")}
           </Button>
         </ActionRow>
       </ActionList>

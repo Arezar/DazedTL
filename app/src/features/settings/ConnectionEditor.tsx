@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import type {
@@ -66,7 +67,7 @@ export default function ConnectionEditor({
         if (pending.current) await pending.current;
         if (unsaved.current)
           throw new Error(
-            "Save or cancel the connection changes before leaving.",
+            t("Save or cancel the connection changes before leaving."),
           );
       }),
     [],
@@ -137,18 +138,22 @@ export default function ConnectionEditor({
       autoComplete="off"
     >
       <PageBody>
-        <Section title={connection ? "Edit connection" : "Connect your API"}>
+        <Section
+          title={connection ? t("Edit connection") : t("Connect your API")}
+        >
           <p className="settings-intro">
             {connection?.needsSetup
-              ? "Choose the provider, then confirm the saved key or enter a replacement."
+              ? t(
+                  "Choose the provider, then confirm the saved key or enter a replacement.",
+                )
               : value.keyless
-                ? "Choose a provider and its server."
-                : "Choose a provider and add your API key."}
+                ? t("Choose a provider and its server.")
+                : t("Choose a provider and add your API key.")}
           </p>
           <fieldset disabled={disabled}>
             <FieldRow
               id="connection-provider"
-              label="Provider"
+              label={t("Provider")}
               help={
                 // A preset whose server takes no key (LM Studio) says where
                 // it connects, as there is no address field to read.
@@ -178,7 +183,7 @@ export default function ConnectionEditor({
             {plans.length > 1 && (
               <FieldRow
                 id="connection-plan"
-                label="Plan"
+                label={t("Plan")}
                 help={`The ${plans[0].label} plan that pays for this connection's requests.`}
               >
                 {(control) => (
@@ -219,8 +224,10 @@ export default function ConnectionEditor({
               <>
                 <FieldRow
                   id="connection-endpoint"
-                  label="Server URL"
-                  help="Use the API base URL, including /v1 when your server requires it."
+                  label={t("Server URL")}
+                  help={t(
+                    "Use the API base URL, including /v1 when your server requires it.",
+                  )}
                 >
                   {(control) => (
                     <input
@@ -241,8 +248,8 @@ export default function ConnectionEditor({
                 </FieldRow>
                 <FieldRow
                   id="connection-protocol"
-                  label="Protocol"
-                  help="Use the protocol supported by your server."
+                  label={t("Protocol")}
+                  help={t("Use the protocol supported by your server.")}
                 >
                   {(control) => (
                     <select
@@ -284,12 +291,12 @@ export default function ConnectionEditor({
             {!value.keyless && (
               <FieldRow
                 id="connection-secret"
-                label="API key"
+                label={t("API key")}
                 guide="api-keys-and-models"
                 help={
                   keepKey
-                    ? "Leave blank to keep the saved key."
-                    : "Use the API key from your provider account."
+                    ? t("Leave blank to keep the saved key.")
+                    : t("Use the API key from your provider account.")
                 }
               >
                 {(control) => (
@@ -303,7 +310,9 @@ export default function ConnectionEditor({
                       maxLength={16000}
                       autoComplete="off"
                       spellCheck={false}
-                      placeholder={keepKey ? "Saved key" : "Paste API key"}
+                      placeholder={
+                        keepKey ? t("Saved key") : t("Paste API key")
+                      }
                       onChange={(event) =>
                         setValue({ ...value, secret: event.target.value })
                       }
@@ -313,8 +322,8 @@ export default function ConnectionEditor({
                       disabled={value.reuse_secret}
                       aria-label={
                         revealed
-                          ? "Hide entered API key"
-                          : "Show entered API key"
+                          ? t("Hide entered API key")
+                          : t("Show entered API key")
                       }
                       onClick={() => setRevealed(!revealed)}
                     >
@@ -347,8 +356,8 @@ export default function ConnectionEditor({
               <summary>Advanced connection settings</summary>
               <FieldRow
                 id="connection-name"
-                label="Connection name"
-                help="Leave blank for an automatic name."
+                label={t("Connection name")}
+                help={t("Leave blank for an automatic name.")}
               >
                 {(control) => (
                   <input
@@ -366,15 +375,17 @@ export default function ConnectionEditor({
                 (value.provider === "openai" || custom) && (
                   <FieldRow
                     id="connection-organization"
-                    label="Organization ID"
-                    help="Optional for OpenAI organization-specific access."
+                    label={t("Organization ID")}
+                    help={t(
+                      "Optional for OpenAI organization-specific access.",
+                    )}
                   >
                     {(control) => (
                       <input
                         {...control}
                         value={value.organization}
                         maxLength={200}
-                        placeholder="Provider default"
+                        placeholder={t("Provider default")}
                         onChange={(event) =>
                           setValue({
                             ...value,
@@ -397,20 +408,24 @@ export default function ConnectionEditor({
           >
             {action.error ||
               (running
-                ? "Connections can be changed after the current run finishes."
+                ? t(
+                    "Connections can be changed after the current run finishes.",
+                  )
                 : action.busy
-                  ? "Saving connection…"
+                  ? t("Saving connection…")
                   : dirty
-                    ? "Unsaved connection changes"
+                    ? t("Unsaved connection changes")
                     : value.keyless
                       ? ""
-                      : "The key is stored only when you save this connection.")}
+                      : t(
+                          "The key is stored only when you save this connection.",
+                        ))}
           </div>
         }
       >
         {/* Without a saved connection, Cancel only discards changes. */}
         <Button disabled={action.busy || (!cancel && !dirty)} onClick={discard}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button
           type="submit"
@@ -420,7 +435,7 @@ export default function ConnectionEditor({
           pending={action.busy}
           disabled={running || !dirty || !value.provider}
         >
-          Save connection
+          {t("Save connection")}
         </Button>
       </ActionBar>
     </form>

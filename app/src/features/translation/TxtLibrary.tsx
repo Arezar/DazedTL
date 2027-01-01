@@ -1,4 +1,12 @@
-import { useState } from "react";
+import { registerLeaveGuard } from "../../state/leaveGuards";
+import {
+  useShortcut,
+  taskKey,
+  saveKey,
+  shortcutLabel,
+} from "../../state/useShortcut";
+import { t } from "../../ui/locale";
+import { useState, useRef, useEffect } from "react";
 import type { TxtProfile, TxtPage, TxtRun, TxtTerm } from "../../api/contracts";
 import { api } from "../../api/client";
 import { useAction } from "../../state/useAction";
@@ -60,20 +68,20 @@ export function ProjectGlossary({
         );
         choose(empty);
       },
-      drop ? "Term removed" : "Term saved for future translations",
+      drop ? t("Term removed") : t("Term saved for future translations"),
     );
   return (
-    <details className="scenario-text">
+    <details open className="scenario-text">
       <summary>
-        Project glossary · {profile.language} → Russian · {profile.terms.length}{" "}
-        {profile.terms.length === 1 ? "term" : "terms"} · {profile.scenes}{" "}
-        {profile.scenes === 1 ? "summary" : "summaries"}
+        {t("Project glossary")} · {t(profile.language)} → {t("Russian")} ·{" "}
+        {t("Terms")} {profile.terms.length} · {t("Summaries")} {profile.scenes}
       </summary>
       <p>
-        Saved spellings take priority in new translations. The last three
-        summaries from earlier files provide context.{" "}
-        {profile.terms.filter((t) => t.alternative).length} alternative
-        spellings to review.
+        {t(
+          "Saved spellings take priority. The last three scene summaries provide context.",
+        )}{" "}
+        {t("Alternatives to review")} ·{" "}
+        {profile.terms.filter((term) => term.alternative).length}
       </p>
       <ActionList compact>
         <ActionRow
@@ -87,12 +95,12 @@ export function ProjectGlossary({
                   more(20);
                 }}
               />{" "}
-              Alternatives only
+              {t("Alternatives only")}
             </label>
           }
         >
           <input
-            aria-label="Find a term"
+            aria-label={t("Find a term")}
             value={search}
             onChange={(e) => {
               filter(e.target.value);
@@ -100,27 +108,29 @@ export function ProjectGlossary({
             }}
           />
         </ActionRow>
-        {terms.slice(0, limit).map((t) => (
+        {terms.slice(0, limit).map((term) => (
           <ActionRow
-            key={t.source}
-            title={t.source + " → " + t.translation}
+            key={term.source}
+            title={term.source + " → " + term.translation}
             description={
-              t.alternative ? "Alternative · " + t.alternative : t.note
+              term.alternative
+                ? t("Alternative") + " · " + term.alternative
+                : term.note
             }
           >
-            <Button disabled={blocked} onClick={() => choose(t)}>
-              Edit term
+            <Button disabled={blocked} onClick={() => choose(term)}>
+              {t("Edit term")}
             </Button>
           </ActionRow>
         ))}
         {terms.length > limit && (
-          <ActionRow title={terms.length + " matches"}>
-            <Button onClick={() => more(limit + 20)}>Show more</Button>
+          <ActionRow title={t("Matches") + " · " + terms.length}>
+            <Button onClick={() => more(limit + 20)}>{t("Show more")}</Button>
           </ActionRow>
         )}
-        <ActionRow title="Original">
+        <ActionRow title={t("Original")}>
           <input
-            aria-label="Original term"
+            aria-label={t("Original term")}
             disabled={blocked}
             value={item.source}
             onChange={(e) =>
@@ -133,49 +143,49 @@ export function ProjectGlossary({
             }
           />
         </ActionRow>
-        <ActionRow title="Russian" description={item.note}>
+        <ActionRow title={t("Russian")} description={item.note}>
           <input
-            aria-label="Russian term"
+            aria-label={t("Russian term")}
             disabled={blocked}
             value={item.translation}
             onChange={(e) => choose({ ...item, translation: e.target.value })}
           />
         </ActionRow>
-        <ActionRow title="Category">
+        <ActionRow title={t("Category")}>
           <select
-            aria-label="Term category"
+            aria-label={t("Term category")}
             disabled={blocked}
             value={item.category}
             onChange={(e) => choose({ ...item, category: e.target.value })}
           >
-            <option value="character">Character</option>
-            <option value="location">Location</option>
-            <option value="term">Term</option>
+            <option value="character">{t("Character")}</option>
+            <option value="location">{t("Location")}</option>
+            <option value="term">{t("Term")}</option>
           </select>
         </ActionRow>
         {item.alternative && (
-          <ActionRow title={"Alternative · " + item.alternative}>
+          <ActionRow title={t("Alternative") + " · " + item.alternative}>
             <Button
               disabled={blocked}
               onClick={() => choose({ ...item, translation: item.alternative })}
             >
-              Use alternative
+              {t("Use alternative")}
             </Button>
           </ActionRow>
         )}
         <ActionRow
-          title={existing ? "Update project term" : "New project term"}
+          title={existing ? t("Update project term") : t("New project term")}
         >
           {existing && (
             <Button
               disabled={blocked}
               onClick={() => (removing ? save(true) : remove(true))}
             >
-              {removing ? "Confirm removal" : "Remove"}
+              {removing ? t("Confirm removal") : t("Remove")}
             </Button>
           )}
           <Button disabled={blocked} onClick={() => choose(empty)}>
-            Clear
+            {t("Clear")}
           </Button>
           <Button
             disabled={
@@ -183,17 +193,22 @@ export function ProjectGlossary({
             }
             onClick={() => save(false)}
           >
-            Save term
+            {t("Save term")}
           </Button>
         </ActionRow>
       </ActionList>
-      {action.error && <Notice tone="warning">{action.error}</Notice>}
-      {action.notice && <p role="status">{action.notice}</p>}
+      {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
+      {action.notice && <p role="status">{t(action.notice)}</p>}
     </details>
   );
 }
 
-export function ReviewLibrary(props: Props & { load: (path: string) => void }) {
+export function ReviewLibrary(
+  props: Props & {
+    onDirty: (value: boolean) => void;
+    load: (path: string) => void;
+  },
+) {
   const [id, select] = useState("");
   const [dirty, setDirty] = useState(false);
   const runs = props.profile.runs;
@@ -203,11 +218,13 @@ export function ReviewLibrary(props: Props & { load: (path: string) => void }) {
     <section className="scenario-text">
       <ActionList compact>
         <ActionRow
-          title="Completed translations"
-          description="Choose a completed run to review. Changes stay in this view until you rebuild."
+          title={t("Completed translations")}
+          description={t(
+            "Choose a completed run to review. Changes stay in this view until you rebuild.",
+          )}
         >
           <select
-            aria-label="Completed translations"
+            aria-label={t("Completed translations")}
             disabled={dirty || props.disabled}
             value={run.id}
             onChange={(e) => select(e.target.value)}
@@ -215,7 +232,7 @@ export function ReviewLibrary(props: Props & { load: (path: string) => void }) {
             {runs.map((r, i) => (
               <option key={r.id} value={r.id}>
                 #{runs.length - i} · {r.root.split(/[\\/]/).pop()} · {r.count}{" "}
-                flagged
+                {t("flagged")}
               </option>
             ))}
           </select>
@@ -228,6 +245,7 @@ export function ReviewLibrary(props: Props & { load: (path: string) => void }) {
         dirty={(value) => {
           select(run.id);
           setDirty(value);
+          props.onDirty(value);
         }}
       />
     </section>
@@ -253,13 +271,30 @@ function LineEditor({
   const [query, search] = useState("");
   const [changes, setChanges] = useState<Record<string, string>>({});
   const count = Object.keys(changes).length;
+  const root = useRef<HTMLDivElement>(null);
+  const [discard, confirmDiscard] = useState(false);
+  const focusAfterLoad = useRef<"first" | "last" | null>(null);
+  useEffect(() => {
+    if (count)
+      return registerLeaveGuard(async () => {
+        throw new Error(t("Rebuild or discard your review changes first."));
+      });
+  }, [count]);
+  useEffect(() => {
+    if (!page || !focusAfterLoad.current) return;
+    const rows = root.current?.querySelectorAll("textarea");
+    if (rows?.length)
+      rows[focusAfterLoad.current === "first" ? 0 : rows.length - 1].focus();
+    focusAfterLoad.current = null;
+  }, [page]);
   const blocked = disabled || action.busy;
   const edit = (next: Record<string, string>) => {
+    confirmDiscard(false);
     setChanges(next);
     dirty(Object.keys(next).length > 0);
     action.clear();
   };
-  const browse = (start: number) =>
+  const browse = (start: number, focus: "first" | "last" | null = null) =>
     void action.run(async () => {
       const result = await api.translation.txtPage({
         project_id: projectId,
@@ -269,15 +304,62 @@ function LineEditor({
         offset: start,
       });
       if (result.revision !== run.revision)
-        throw new Error("Refresh the project before editing a newer revision.");
+        throw new Error(
+          t("Refresh the project before editing a newer revision."),
+        );
+      focusAfterLoad.current = focus;
       setPage(result);
       setOffset(start);
     });
+  const move = (direction: 1 | -1) => {
+    if (!page || blocked) return;
+    const rows = Array.from(root.current?.querySelectorAll("textarea") ?? []);
+    const current = rows.findIndex((row) => row === document.activeElement);
+    const index =
+      current === -1
+        ? direction === 1
+          ? 0
+          : rows.length - 1
+        : current + direction;
+    if (rows[index]) rows[index].focus();
+    else if (direction === 1 && offset + page.size < page.count)
+      browse(offset + page.size, "first");
+    else if (direction === -1 && offset > 0) browse(offset - page.size, "last");
+  };
+  const cannotRebuild =
+    blocked || !count || Object.values(changes).some((v) => !v.trim());
+  const rebuild = () =>
+    void action.run(async () => {
+      const next = await api.translation.txtRebuild({
+        project_id: projectId,
+        run_id: run.id,
+        revision: run.revision,
+        changes,
+      });
+      update(next);
+      edit({});
+      setPage(undefined);
+      search("");
+      only(false);
+    }, t("New copy saved in the revision folder."));
+  useShortcut(taskKey("back"), page ? () => move(-1) : null, root, {
+    inFields: true,
+  });
+  useShortcut(taskKey("next"), page ? () => move(1) : null, root, {
+    inFields: true,
+  });
+  useShortcut(saveKey, cannotRebuild ? null : rebuild, root, {
+    inFields: true,
+  });
   return (
-    <>
+    <div ref={root}>
       <p>
-        Revision {run.revision} · {run.count} flagged ·{" "}
+        {t("Revision")} {run.revision} · {t("Flagged")} {run.count} ·{" "}
         <code>{run.folder}</code>
+      </p>
+      <p className="muted">
+        {shortcutLabel.back} / {shortcutLabel.next} · {t("Move between lines")}{" "}
+        · {shortcutLabel.save} · {t("Rebuild copy")}
       </p>
       <ActionList compact>
         <ActionRow
@@ -292,13 +374,13 @@ function LineEditor({
                   setPage(undefined);
                 }}
               />{" "}
-              Flagged lines only
+              {t("Flagged lines only")}
             </label>
           }
         >
           <input
-            aria-label="Search translated lines"
-            placeholder="Text, speaker or file"
+            aria-label={t("Search translated lines")}
+            placeholder={t("Text, speaker or file")}
             disabled={blocked}
             value={query}
             onChange={(e) => {
@@ -307,14 +389,14 @@ function LineEditor({
             }}
           />
           <Button disabled={blocked} onClick={() => browse(0)}>
-            Review lines
+            {t("Review lines")}
           </Button>
         </ActionRow>
       </ActionList>
       {page && (
         <>
           <p>
-            {page.count} matches · {offset + Number(page.count > 0)}–
+            {t("Matches")} · {page.count} · {offset + Number(page.count > 0)}–
             {offset + page.rows.length}
           </p>
           {page.rows.map((row) => {
@@ -322,49 +404,66 @@ function LineEditor({
             return (
               <section className="scenario-text" key={row.id}>
                 <strong>
-                  {row.file} · {row.speaker || "Narration"}
+                  {row.file} · {row.speaker || t("Narration")}
                 </strong>
                 <p>
                   <code>{row.id}</code>
                 </p>
                 {row.reason && <Notice tone="warning">{row.reason}</Notice>}
-                {row.previous && <small>Before · {row.previous}</small>}
-                <p>Original · {row.source}</p>
-                <p>Draft · {row.draft}</p>
-                <p>Current · {row.final}</p>
-                <textarea
-                  className="txt-review-translation"
-                  aria-label={"Translation " + row.id}
-                  rows={3}
-                  cols={46}
-                  disabled={blocked}
-                  value={changes[row.id] ?? row.final}
-                  onChange={(e) =>
-                    edit({ ...changes, [row.id]: e.target.value })
-                  }
-                />
+                {row.previous && (
+                  <small>
+                    {t("Before ·")} {row.previous}
+                  </small>
+                )}
+                <div className="txt-review-grid">
+                  <div>
+                    <strong>{t("Original")}</strong>
+                    <p>{row.source}</p>
+                    <strong>{t("Draft")}</strong>
+                    <p>{row.draft}</p>
+                  </div>
+                  <div>
+                    <strong>{t("Current translation")}</strong>
+                    <p>{row.final}</p>
+                    <textarea
+                      className="txt-review-translation"
+                      aria-label={t("Translation") + " " + row.id}
+                      rows={3}
+                      cols={46}
+                      disabled={blocked}
+                      value={changes[row.id] ?? row.final}
+                      onChange={(e) =>
+                        edit({ ...changes, [row.id]: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
                 {row.following && (
                   <p>
-                    <small>After · {row.following}</small>
+                    <small>
+                      {t("After ·")} {row.following}
+                    </small>
                   </p>
                 )}
                 <ActionList compact>
                   <ActionRow
                     title={
-                      pending ? "Reviewed · pending rebuild" : "Review decision"
+                      pending
+                        ? t("Reviewed · pending rebuild")
+                        : t("Review decision")
                     }
                   >
                     <Button
                       disabled={blocked}
                       onClick={() => edit({ ...changes, [row.id]: row.draft })}
                     >
-                      Use draft
+                      {t("Use draft")}
                     </Button>
                     <Button
                       disabled={blocked}
                       onClick={() => edit({ ...changes, [row.id]: row.final })}
                     >
-                      Keep current
+                      {t("Keep current")}
                     </Button>
                     <Button
                       disabled={blocked || !pending}
@@ -374,7 +473,7 @@ function LineEditor({
                         edit(next);
                       }}
                     >
-                      Undo
+                      {t("Undo")}
                     </Button>
                   </ActionRow>
                 </ActionList>
@@ -383,62 +482,68 @@ function LineEditor({
           })}
           {page.count > page.size && (
             <ActionList compact>
-              <ActionRow title="Pages">
+              <ActionRow title={t("Pages")}>
                 <Button
                   disabled={blocked || offset === 0}
                   onClick={() => browse(offset - page.size)}
                 >
-                  Previous
+                  {t("Previous")}
                 </Button>
                 <Button
                   disabled={blocked || offset + page.size >= page.count}
                   onClick={() => browse(offset + page.size)}
                 >
-                  Next
+                  {t("Next")}
                 </Button>
               </ActionRow>
             </ActionList>
           )}
         </>
       )}
-      <ActionList compact>
-        <ActionRow
-          title={count + " pending decisions"}
-          description="Rebuild checks the originals and writes a new copy without calling any API."
-        >
-          <Button
-            disabled={blocked || !!count}
-            onClick={() => load(run.folder + "/final.json")}
+      <div className="txt-rebuild">
+        <ActionList compact>
+          <ActionRow
+            title={t("Pending decisions") + " · " + count}
+            description={t(
+              "Rebuild checks the originals and writes a new copy without calling any API.",
+            )}
           >
-            Load final translation
-          </Button>
-          <Button
-            variant="primary"
-            disabled={
-              blocked || !count || Object.values(changes).some((v) => !v.trim())
-            }
-            onClick={() =>
-              void action.run(async () => {
-                const next = await api.translation.txtRebuild({
-                  project_id: projectId,
-                  run_id: run.id,
-                  revision: run.revision,
-                  changes,
-                });
-                update(next);
-                edit({});
-                setPage(undefined);
-                search("");
-                only(false);
-              }, "New copy saved in the revision folder.")
-            }
-          >
-            Rebuild copy
-          </Button>
-        </ActionRow>
-      </ActionList>
-      {action.error && <Notice tone="warning">{action.error}</Notice>}
-      {action.notice && <p role="status">{action.notice}</p>}
-    </>
+            <Button
+              disabled={blocked}
+              onClick={() =>
+                void window.dazedtl
+                  .openFolder("output", run.folder)
+                  .catch(action.report)
+              }
+            >
+              {t("Open result folder")}
+            </Button>
+            {count > 0 && (
+              <Button
+                disabled={blocked}
+                onClick={() => (discard ? edit({}) : confirmDiscard(true))}
+              >
+                {discard ? t("Confirm discard") : t("Discard changes")}
+              </Button>
+            )}
+            <Button
+              disabled={blocked || !!count}
+              onClick={() => load(run.folder + "/final.json")}
+            >
+              {t("Load final translation")}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={cannotRebuild}
+              onClick={() => rebuild()}
+            >
+              {t("Rebuild copy")}
+            </Button>
+          </ActionRow>
+        </ActionList>
+        {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
+        {action.notice && <p role="status">{t(action.notice)}</p>}
+      </div>
+    </div>
   );
 }

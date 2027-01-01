@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { AutomaticTxt } from "./AutomaticTxt";
 import { ScenarioText } from "./ScenarioText";
 import { useRef, useState } from "react";
@@ -58,9 +59,10 @@ import { ApiRun } from "./ProgressPanel";
 import { runnableMode } from "./runnableMode";
 import { useProjectOptions } from "./useProjectOptions";
 
-type View = "text" | "options" | "context" | "progress";
+type View = "auto" | "text" | "options" | "context" | "progress";
 
 const tabs: Tab<View>[] = [
+  { id: "auto", label: "Automatic TXT" },
   { id: "text", label: "Text" },
   { id: "options", label: "Options" },
   { id: "context", label: "Context" },
@@ -84,7 +86,7 @@ export default function ManualTranslation({
   if (!state || state.projectId !== project.id)
     return (
       <PageLayout>
-        <PageHeader title="Manual" />
+        <PageHeader title={t("Manual")} />
         <Message
           message={
             application.snapshot?.translationError ||
@@ -126,7 +128,7 @@ function Workspace({
     ),
   };
   const loaded = state.manual?.loaded ?? null;
-  const [view, setView] = useState<View>(loaded ? "progress" : "text");
+  const [view, setView] = useState<View>(loaded ? "progress" : "auto");
   const [load, setLoad] = useState<ManualLoad | null>(null);
   const attempt = attemptJobs(state);
   const run = latestApiRun(attempt);
@@ -155,7 +157,7 @@ function Workspace({
       disabled={action.busy}
       onClick={() => void show(to)}
     >
-      Continue
+      {t("Continue")}
     </Button>
   );
   const choose = async (path: string | null, key = "load") => {
@@ -165,6 +167,7 @@ function Workspace({
         if (!chosen) return null;
         const result = await api.translation.manualLoad(project.id, chosen);
         setLoad(result);
+        if (key === "auto") setView("text");
         return result;
       },
       "",
@@ -210,9 +213,9 @@ function Workspace({
     !unsure &&
     (!quote || outdated);
   const estimateBlocked = !loaded
-    ? "Load your text file first."
+    ? t("Load your text file first.")
     : state.active
-      ? "Wait for the current work to finish."
+      ? t("Wait for the current work to finish.")
       : resumable
         ? "Resume the run first, so its lines aren't sent twice."
         : unsure
@@ -298,13 +301,13 @@ function Workspace({
     <PageLayout
       variant="editor"
       className="lens-method"
-      aria-label="Manual workspace"
+      aria-label={t("Manual workspace")}
     >
-      <PageHeader title="Manual" />
+      <PageHeader title={t("Manual")} />
       <div className="frame-row">
         <Tabs
           id="manual"
-          label="Manual sections"
+          label={t("Manual sections")}
           items={tabs}
           value={view}
           disabled={action.busy}
@@ -332,19 +335,25 @@ function Workspace({
         <GameWarnings warnings={state.warnings} />
       </PageMessages>
       <TabPanel id="manual" value={view}>
+        {view === "auto" && (
+          <AutomaticTxt
+            key={project.id}
+            projectId={project.id}
+            disabled={disabled}
+            load={(path) => void choose(path, "auto")}
+          />
+        )}
         {view === "text" && (
           <>
             <PageBody>
               <p className="muted lens-options-note">
-                Your own tools extract the game&apos;s text into a translation
-                file and write the translations back into the game. DazedTL
-                translates the file&apos;s lines with your API key and the
-                game&apos;s glossary.{" "}
-                <HelpPopover label="Translation file" guide="manual">
-                  A JSON or CSV file with one line per message: an ID your tools
-                  can find it again by, the scene it belongs to, its source text
-                  and its translation, empty until translated. Lines already
-                  translated in the file are kept.
+                {t(
+                  "Use your own tools to extract the text and put the translation back into the game. DazedTL translates the file using your API key and the game glossary.",
+                )}{" "}
+                <HelpPopover label={t("Translation file")} guide="manual">
+                  {t(
+                    "Use JSON or CSV with one message per row. Include its ID, scene, source and translation. Leave the translation empty for untranslated rows. Existing translations are preserved.",
+                  )}
                 </HelpPopover>
               </p>
               {loaded ? (
@@ -362,16 +371,16 @@ function Workspace({
                     ].join(" · ")}
                   >
                     <ActionControl
-                      label="Load again"
+                      label={t("Load again")}
                       disabled={disabled}
                       disabledReason={
                         state.active
-                          ? "Wait for the current work to finish."
+                          ? t("Wait for the current work to finish.")
                           : ""
                       }
                       title={loaded.path}
                       pending={action.busy && action.key === "reload"}
-                      pendingText="Loading…"
+                      pendingText={t("Loading…")}
                       error={action.key === "reload" ? action.error : ""}
                       notice={action.key === "reload" ? action.notice : ""}
                       onClick={() => void choose(loaded.path, "reload")}
@@ -382,20 +391,16 @@ function Workspace({
               ) : (
                 <>
                   <StatusPanel
-                    title="Text file"
+                    title={t("Text file")}
                     state="not_started"
                     guide="manual"
-                    description="Load the file your extractor wrote. Nothing is sent until you approve an estimate."
+                    description={t(
+                      "Load the file your extractor wrote. Nothing is sent until you approve an estimate.",
+                    )}
                   />
                   <ActionList>{format}</ActionList>
                 </>
               )}
-              <AutomaticTxt
-                key={project.id}
-                projectId={project.id}
-                disabled={disabled}
-                load={(path) => void choose(path)}
-              />
               <ScenarioText
                 projectId={project.id}
                 disabled={disabled}
@@ -405,14 +410,14 @@ function Workspace({
             </PageBody>
             <ActionBar feedback={null}>
               <ActionControl
-                label={loaded ? "Load another file…" : "Load text file…"}
+                label={loaded ? t("Load another file…") : t("Load text file…")}
                 variant={loaded ? "default" : "primary"}
                 disabled={disabled}
                 disabledReason={
-                  state.active ? "Wait for the current work to finish." : ""
+                  state.active ? t("Wait for the current work to finish.") : ""
                 }
                 pending={action.busy && action.key === "load"}
-                pendingText="Loading…"
+                pendingText={t("Loading…")}
                 error={action.key === "load" ? action.error : ""}
                 notice={action.key === "load" ? action.notice : ""}
                 onClick={() => void choose(null)}
@@ -501,9 +506,9 @@ function Workspace({
             <PageBody>
               {!loaded && (
                 <Notice>
-                  <span>Load your text file first.</span>
+                  <span>{t("Load your text file first.")}</span>
                   <Button variant="link" onClick={() => void show("text")}>
-                    Open Text
+                    {t("Open Text")}
                   </Button>
                 </Notice>
               )}

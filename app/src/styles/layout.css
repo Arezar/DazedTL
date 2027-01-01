@@ -296,3 +296,15 @@ main > p {
 .menu-item.project-menu-remove:focus-visible {
   color: var(--color-text);
 }
+
+.sidebar .ui-language {
+  align-self: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 6em;
+  font-size: var(--font-small);
+}
+:lang(ru) .sidebar button:not(.link-button) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

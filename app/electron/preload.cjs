@@ -29,10 +29,17 @@ contextBridge.exposeInMainWorld("dazedtl", {
     invoke("dazedtl:save-tool-feedback", name, text),
   reportRendererError: (failure) => invoke("dazedtl:renderer-error", failure),
   reloadInterface: () => invoke("dazedtl:reload-interface"),
-  chooseFolder: () => invoke("dazedtl:choose-folder"),
+  chooseFolder: () =>
+    invoke("dazedtl:choose-folder", document.documentElement.lang),
   chooseEditor: () => invoke("dazedtl:choose-editor"),
-  chooseTranslationFile: () => invoke("dazedtl:choose-translation-file"),
-  saveTranslationFile: (name) => invoke("dazedtl:save-translation-file", name),
+  chooseTranslationFile: () =>
+    invoke("dazedtl:choose-translation-file", document.documentElement.lang),
+  saveTranslationFile: (name) =>
+    invoke(
+      "dazedtl:save-translation-file",
+      name,
+      document.documentElement.lang,
+    ),
   saveDiagnostics: (name) => invoke("dazedtl:save-diagnostics", name),
   openFolder: (kind, target) => invoke("dazedtl:open-folder", kind, target),
   notify: (message) => invoke("dazedtl:notify", message),

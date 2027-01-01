@@ -470,6 +470,22 @@ app
           running = !!result?.application?.running;
         if (method === "guided_export" || method === "guided_output_folder")
           outputs.add(result.path);
+        // Register only output folders returned by the TXT backend.
+        if (
+          (method === "manual_qwen_status" || method === "manual_qwen_start") &&
+          typeof result?.folder === "string" &&
+          result.folder
+        )
+          outputs.add(result.folder);
+        if (
+          method === "manual_txt_profile" ||
+          method === "manual_txt_rebuild"
+        ) {
+          for (const run of result?.runs || []) {
+            if (typeof run.folder === "string" && run.folder)
+              outputs.add(run.folder);
+          }
+        }
         // The backup store from before checkpoints, which Checkpoints opens.
         if (
           method === "project_checkpoints" &&
@@ -569,27 +585,36 @@ app
       window.close();
     });
 
-    ipcMain.handle("dazedtl:choose-folder", async (event) => {
+    ipcMain.handle("dazedtl:choose-folder", async (event, language) => {
       trusted(event);
       const selected = await dialog.showOpenDialog(window, {
-        title: "Choose a folder",
+        title: language === "ru" ? "Выберите папку" : "Choose a folder",
         properties: ["openDirectory"],
       });
       return selected.canceled ? null : selected.filePaths[0];
     });
     // Translation files: the JSON file and the CSV view of its lines.
-    const translationFiles = [
-      { name: "Translation file", extensions: ["json", "csv"] },
+    const translationFiles = (language) => [
+      {
+        name: language === "ru" ? "Файл перевода" : "Translation file",
+        extensions: ["json", "csv"],
+      },
     ];
-    ipcMain.handle("dazedtl:choose-translation-file", async (event) => {
-      trusted(event);
-      const selected = await dialog.showOpenDialog(window, {
-        title: "Choose a translation file",
-        properties: ["openFile"],
-        filters: translationFiles,
-      });
-      return selected.canceled ? null : selected.filePaths[0];
-    });
+    ipcMain.handle(
+      "dazedtl:choose-translation-file",
+      async (event, language) => {
+        trusted(event);
+        const selected = await dialog.showOpenDialog(window, {
+          title:
+            language === "ru"
+              ? "Выберите файл перевода"
+              : "Choose a translation file",
+          properties: ["openFile"],
+          filters: translationFiles(language),
+        });
+        return selected.canceled ? null : selected.filePaths[0];
+      },
+    );
     // Asks where to save a file DazedTL writes, in Documents by default, with
     // the characters no file name may hold replaced in the suggested *name*.
     const saveAs = async (event, title, name, filters) => {
@@ -607,12 +632,14 @@ app
     };
     // The name's ending picks the format, so one filter offers both: GTK
     // keeps a typed name's ending when another filter is chosen.
-    ipcMain.handle("dazedtl:save-translation-file", (event, name) =>
+    ipcMain.handle("dazedtl:save-translation-file", (event, name, language) =>
       saveAs(
         event,
-        "Save the translation file",
+        language === "ru"
+          ? "Сохранить файл перевода"
+          : "Save the translation file",
         name || "translation.json",
-        translationFiles,
+        translationFiles(language),
       ),
     );
     // A run's diagnostics file, which the backend writes where this picks.

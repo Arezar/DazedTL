@@ -1,3 +1,4 @@
+import { t } from "../ui/locale";
 import { Bug, Wrench } from "lucide-react";
 import type { Project } from "../api/contracts";
 import type { ReportContext } from "../api/transport";
@@ -46,10 +47,10 @@ export function ShareActions({
         try {
           await write(context);
         } catch {
-          throw new Error(failure);
+          throw new Error(t(failure));
         }
       },
-      notice,
+      t(notice),
       key,
     );
   return (
@@ -57,7 +58,9 @@ export function ShareActions({
       <Button
         variant="quiet"
         pending={action.busy && action.key === "report"}
-        title="Copy a report for Discord with your version, system, game and recent errors filled in"
+        title={t(
+          "Copy a report for Discord with your version, system, game and recent errors filled in",
+        )}
         onClick={() =>
           copy(
             "report",
@@ -68,13 +71,15 @@ export function ShareActions({
         }
       >
         <Bug size={18} />
-        Report a problem
+        {t("Report a problem")}
       </Button>
       <Button
         variant="quiet"
         disabled={!opened}
         pending={action.busy && action.key === "fix"}
-        title="Copy a task for your assistant to write up a fix you made in this game, to share on Discord"
+        title={t(
+          "Copy a task for your assistant to write up a fix you made in this game, to share on Discord",
+        )}
         onClick={() =>
           copy(
             "fix",
@@ -85,7 +90,7 @@ export function ShareActions({
         }
       >
         <Wrench size={18} />
-        Share a fix
+        {t("Share a fix")}
       </Button>
       {action.error ? (
         <p className="sidebar-feedback" role="alert">

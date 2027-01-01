@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useRef, useState } from "react";
 import { ArrowRight, Check, Folder, FolderOpen, X } from "lucide-react";
 import { api } from "../../api/client";
@@ -117,7 +118,11 @@ export default function ProjectPage({
     ? tab
     : "status";
   return (
-    <PageLayout variant="editor" className="project-page" aria-label="Project">
+    <PageLayout
+      variant="editor"
+      className="project-page"
+      aria-label={t("Project")}
+    >
       <PageHeader
         title={project.name}
         description={
@@ -128,8 +133,8 @@ export default function ProjectPage({
             <span>·</span>
             <span>
               {project.method
-                ? methodLabels[project.method]
-                : "No method chosen"}
+                ? t(methodLabels[project.method])
+                : t("No method chosen")}
             </span>
             {/* Every game has another method to switch to: Assistant-led
                 and Manual take any engine. */}
@@ -139,14 +144,14 @@ export default function ProjectPage({
                 disabled={busy || !available}
                 onClick={chooseMethod}
               >
-                Change method
+                {t("Change method")}
               </Button>
             )}
             <span>·</span>
             {available ? (
               <Button
                 variant="link"
-                aria-label="Open folder"
+                aria-label={t("Open folder")}
                 onClick={() =>
                   window.dazedtl.openFolder("project").catch(report)
                 }
@@ -163,7 +168,7 @@ export default function ProjectPage({
       <div className="frame-row">
         <Tabs
           id="project"
-          label="Project sections"
+          label={t("Project sections")}
           value={shown}
           onChange={onTab}
           items={tabs}
@@ -254,7 +259,7 @@ function ProjectStatus({
     <FindGameFolder project={project} disabled={busy || state.running} />
   ) : !project.method ? (
     <Button variant="primary" disabled={busy} onClick={chooseMethod}>
-      Choose translation method
+      {t("Choose translation method")}
     </Button>
   ) : guided && target ? (
     <Button
@@ -264,16 +269,16 @@ function ProjectStatus({
     >
       {/* Nothing done yet is a start, not a return to saved work. */}
       {!progress.stages.some((stage) => stage.done)
-        ? "Start"
+        ? t("Start")
         : progress.next
-          ? "Continue"
-          : "Resume"}
+          ? t("Continue")
+          : t("Resume")}
       : {target.title}
       <ArrowRight size={15} aria-hidden="true" />
     </Button>
   ) : (
     <Button variant="primary" disabled={busy} onClick={() => openTranslation()}>
-      Open {methodLabels[project.method]}
+      {t("Open")} · {t(methodLabels[project.method])}
       <ArrowRight size={15} aria-hidden="true" />
     </Button>
   );
@@ -287,12 +292,14 @@ function ProjectStatus({
               title={
                 !project.available
                   ? project.status
-                  : "Choose how to translate this game"
+                  : t("Choose how to translate this game")
               }
               description={
                 !project.available
                   ? project.detail
-                  : "Guided steps walk through each stage with estimates; Assistant-led hands the whole game to your coding assistant; Manual translates a file your own tools extracted."
+                  : t(
+                      "For automatic TXT translation, choose Manual. Other methods work directly with the game.",
+                    )
               }
             />
           </ActionList>
@@ -377,7 +384,7 @@ function ProjectStatus({
                           ) : task.done || !task.optional ? (
                             <StatusIcon
                               status={task.done ? "done" : "idle"}
-                              label={task.done ? "Complete" : "Not done"}
+                              label={task.done ? t("Complete") : "Not done"}
                               size={14}
                             />
                           ) : (
@@ -420,7 +427,7 @@ function ProjectStatus({
               label={
                 <>
                   <span className="project-next-stage">
-                    {methodLabels[project.method]}
+                    {t(methodLabels[project.method])}
                   </span>
                   {operation ? (
                     <JobStatus job={operation} />
@@ -445,15 +452,17 @@ function ProjectStatus({
               ` · ${sentence(beside.status.replaceAll("_", " "))}`}
           </p>
         )}
-        {!state.provider_ready && (
+        {!state.provider_ready && project.method !== "manual" && (
           <Notice tone="warning">
-            <span>Choose a connection and model before API translation.</span>
+            <span>
+              {t("Choose a connection and model before API translation.")}
+            </span>
             <Button
               variant="link"
               disabled={busy}
               onClick={() => settings("api")}
             >
-              Open Settings
+              {t("Open Settings")}
             </Button>
           </Notice>
         )}
@@ -478,12 +487,12 @@ function FindGameFolder({
   const action = useAction({ observer: application });
   return (
     <ActionControl
-      label="Find game folder"
+      label={t("Find game folder")}
       variant="primary"
       icon={<FolderOpen size={16} aria-hidden="true" />}
       disabled={disabled || action.busy}
       pending={action.busy}
-      pendingText="Checking the folder…"
+      pendingText={t("Checking the folder…")}
       error={action.error}
       onClick={() =>
         action.run(async () => {
@@ -632,17 +641,19 @@ function NoProject({
       []),
   ]);
   return (
-    <PageLayout className="project-page" aria-label="Project">
-      <PageHeader title="Project" />
+    <PageLayout className="project-page" aria-label={t("Project")}>
+      <PageHeader title={t("Project")} />
       <ActionList>
         <ActionRow
           label={
             <span className="project-welcome">
               <CatMark drawing="full" className="project-welcome-cat" />
               <span>
-                <strong>No project open</strong>
+                <strong>{t("No project open")}</strong>
                 <small>
-                  {`Open a game to get started${recent.length ? ", or choose a recent project below." : "."}`}
+                  {recent.length
+                    ? t("Open a game or choose a recent project.")
+                    : t("Open a game to get started.")}
                 </small>
               </span>
             </span>
@@ -650,12 +661,12 @@ function NoProject({
         >
           <Button variant="primary" disabled={busy} onClick={open}>
             <FolderOpen size={16} aria-hidden="true" />
-            Open a game
+            {t("Open a game")}
           </Button>
         </ActionRow>
       </ActionList>
       {!!recent.length && (
-        <Section title="Recent projects" className="project-recents">
+        <Section title={t("Recent projects")} className="project-recents">
           <div ref={list} className="project-recent-list">
             {recent.map((item) => (
               <div key={item.id} className="project-recent">

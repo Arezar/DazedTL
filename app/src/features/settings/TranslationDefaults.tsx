@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useRef, useState } from "react";
 import ModelOptionsEditor from "./ModelOptionsEditor";
 import type {
@@ -64,7 +65,9 @@ export default function TranslationDefaults({
             id="default-languages"
             source={config.values.sourceLanguage}
             target={String(config.values.language)}
-            sourceHelp="New games start with these languages; each game's own are in its Set up."
+            sourceHelp={t(
+              "These languages apply to new games. Existing games have their own settings.",
+            )}
             onSource={(value) => edit("sourceLanguage", value)}
             onTarget={(value) => edit("language", value)}
           />
@@ -72,7 +75,7 @@ export default function TranslationDefaults({
             className="settings-advanced"
             onToggle={(event) => setAdvanced(event.currentTarget.open)}
           >
-            <summary>Advanced model options</summary>
+            <summary>{t("Advanced model options")}</summary>
             {advanced && (
               <ModelOptionsEditor
                 saved={!dirty && !running}
@@ -92,23 +95,23 @@ export default function TranslationDefaults({
             dirty={dirty}
             notice={
               running && dirty
-                ? "Save defaults after the current run finishes."
+                ? t("Save defaults after the current run finishes.")
                 : notice
             }
           />
         }
       >
         <Button disabled={!dirty || busy} onClick={revert}>
-          Revert
+          {t("Revert")}
         </Button>
         <Button
           type="submit"
           variant="primary"
-          title={`Save defaults (${shortcutLabel.save})`}
+          title={`${t("Save defaults")} (${shortcutLabel.save})`}
           aria-keyshortcuts={shortcutKeys.save}
           disabled={!dirty || busy || running}
         >
-          Save defaults
+          {t("Save defaults")}
         </Button>
       </ActionBar>
     </form>

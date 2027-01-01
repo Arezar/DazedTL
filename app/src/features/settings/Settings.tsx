@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { useApplication } from "../../app/ApplicationProvider";
@@ -110,13 +111,13 @@ export default function Settings({
     <PageLayout
       variant="editor"
       className="settings-page"
-      aria-label="Application settings"
+      aria-label={t("Application settings")}
     >
-      <PageHeader title="Settings" />
+      <PageHeader title={t("Settings")} />
       <div className="frame-row">
         <Tabs
           id="settings"
-          label="Settings sections"
+          label={t("Settings sections")}
           items={sections.map((item) =>
             item.id === "updates" && attention
               ? {
@@ -125,7 +126,7 @@ export default function Settings({
                     <span
                       className="update-dot"
                       role="img"
-                      aria-label="Needs attention"
+                      aria-label={t("Needs attention")}
                     />
                   ),
                 }
@@ -169,7 +170,7 @@ export default function Settings({
                   !connection.needsSetup
                 )
                   void check(connection.id);
-                else action.succeed("Connection saved.");
+                else action.succeed(t("Connection saved."));
               }}
               cancel={
                 config.connections.length ? () => setEditor(null) : undefined
@@ -179,7 +180,7 @@ export default function Settings({
             <>
               <PageBody>
                 {(config.connections.length > 1 || !current) && (
-                  <FieldRow id="active-connection" label="Connection">
+                  <FieldRow id="active-connection" label={t("Connection")}>
                     {(control) => (
                       <select
                         {...control}
@@ -188,12 +189,12 @@ export default function Settings({
                         onChange={(event) =>
                           action.run(
                             () => draft.selectConnection(event.target.value),
-                            "Connection selected.",
+                            t("Connection selected."),
                           )
                         }
                       >
                         <option value="" disabled>
-                          Choose a connection
+                          {t("Choose a connection")}
                         </option>
                         {config.connections.map((item) => (
                           <option key={item.id} value={item.id}>
@@ -228,14 +229,14 @@ export default function Settings({
                             }
                           />
                           {current.needsSetup
-                            ? "Provider setup required"
+                            ? t("Provider setup required")
                             : checked?.status === "not_checked"
-                              ? "Saved, not checked"
+                              ? t("Saved, not checked")
                               : checked?.status === "verified"
-                                ? "Authentication verified"
+                                ? t("Authentication verified")
                                 : checked?.status === "reachable"
-                                  ? "Server reachable"
-                                  : "Could not verify connection"}
+                                  ? t("Server reachable")
+                                  : t("Could not verify connection")}
                         </span>
                       </div>
                       <div className="actions">
@@ -247,7 +248,7 @@ export default function Settings({
                             setRemoving(current.id);
                           }}
                         >
-                          Remove…
+                          {t("Remove…")}
                         </Button>
                         <Button
                           disabled={busy || running}
@@ -256,39 +257,39 @@ export default function Settings({
                             setEditor(current.id);
                           }}
                         >
-                          Edit
+                          {t("Edit")}
                         </Button>
                       </div>
                     </header>
                     <dl className="connection-details">
-                      <DetailRow label="Provider">
+                      <DetailRow label={t("Provider")}>
                         {provider?.label || "Choose a provider"}
                       </DetailRow>
                       {provider?.plan && (
-                        <DetailRow label="Plan">{provider.plan}</DetailRow>
+                        <DetailRow label={t("Plan")}>{provider.plan}</DetailRow>
                       )}
                       {current.provider === "openrouter" &&
                         current.openrouter_host && (
-                          <DetailRow label="Host">
+                          <DetailRow label={t("Host")}>
                             {current.openrouter_host}
                           </DetailRow>
                         )}
-                      <DetailRow label="API key">
+                      <DetailRow label={t("API key")}>
                         {current.keyless
-                          ? "Not required"
+                          ? t("Not required")
                           : current.has_secret
-                            ? "Saved"
-                            : "Not configured"}
+                            ? t("Saved")
+                            : t("Not configured")}
                       </DetailRow>
                       {current.endpoint && (
-                        <DetailRow label="Server">
+                        <DetailRow label={t("Server")}>
                           <span className="connection-address">
                             {current.endpoint}
                           </span>
                         </DetailRow>
                       )}
                       <DetailRow
-                        label="Model"
+                        label={t("Model")}
                         valueClassName="connection-model"
                       >
                         <ModelMenu
@@ -302,11 +303,11 @@ export default function Settings({
                       current.check.status !== "not_checked") && (
                       <div className="connection-panel-note">
                         {current.needsSetup
-                          ? "Edit this connection to choose its provider."
+                          ? t("Edit this connection to choose its provider.")
                           : checked?.message}
                         {checked?.checkedAt && (
                           <small>
-                            Last checked{" "}
+                            {t("Last checked")}{" "}
                             {new Date(checked.checkedAt).toLocaleString()}
                           </small>
                         )}
@@ -319,7 +320,9 @@ export default function Settings({
                 feedback={
                   <div className="feedback" role="status">
                     {running
-                      ? "Finish the current run before checking or changing connections."
+                      ? t(
+                          "Finish the current run before checking or changing connections.",
+                        )
                       : action.key === "check"
                         ? ""
                         : action.notice}
@@ -335,14 +338,14 @@ export default function Settings({
                   }}
                 >
                   <Plus size={14} />
-                  Add another
+                  {t("Add another")}
                 </Button>
                 <ActionControl
                   variant="primary"
                   label={
                     checked?.status === "not_checked"
-                      ? "Check connection"
-                      : "Check again"
+                      ? t("Check connection")
+                      : t("Check again")
                   }
                   disabled={
                     !current ||
@@ -353,19 +356,21 @@ export default function Settings({
                   }
                   disabledReason={
                     !config.checksEnabled
-                      ? "Unavailable in offline mode."
+                      ? t("Unavailable in offline mode.")
                       : current?.needsSetup
-                        ? "Finish setting up this connection first."
+                        ? t("Finish setting up this connection first.")
                         : ""
                   }
                   pending={action.busy && action.key === "check"}
-                  pendingText="Checking connection…"
+                  pendingText={t("Checking connection…")}
                   error={
                     action.key !== "check"
                       ? ""
                       : action.error ||
                         (action.notice && !successful
-                          ? "Could not verify the connection. See the details above."
+                          ? t(
+                              "Could not verify the connection. See the details above.",
+                            )
                           : "")
                   }
                   // A successful check shows once, in the card's state and

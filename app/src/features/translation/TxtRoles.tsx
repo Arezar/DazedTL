@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import type { Settings, TxtRole } from "../../api/contracts";
 import { api } from "../../api/client";
@@ -49,7 +50,10 @@ export function RoleFields({
   change: (v: TxtRole) => void;
 }) {
   const action = useAction();
-  const [passed, setPassed] = useState("");
+  const [passed, setPassed] = useState<{
+    message: string;
+    revision: Settings["revision"];
+  }>();
   const blocked = disabled || action.busy;
   const saved = settings.connections.filter(
     (c) =>
@@ -57,7 +61,7 @@ export function RoleFields({
   );
   const selected = saved.find((c) => c.id === value.connection_id);
   const update = (patch: Partial<TxtRole>) => {
-    setPassed("");
+    setPassed(undefined);
     action.clear();
     change({ ...value, ...patch });
   };
@@ -65,15 +69,15 @@ export function RoleFields({
     <>
       <ActionList compact>
         <ActionRow
-          title="Connection"
+          title={t("Connection")}
           description={
             value.connection_id
               ? destination(value, settings)
-              : "Save reusable keys in Settings."
+              : t("Save reusable keys in Settings.")
           }
         >
           <select
-            aria-label={title + " connection"}
+            aria-label={title + " · " + t("Connection")}
             disabled={blocked}
             value={value.connection_id}
             onChange={(e) => {
@@ -88,7 +92,7 @@ export function RoleFields({
               });
             }}
           >
-            <option value="">Custom API · this session</option>
+            <option value="">{t("Custom API · this session")}</option>
             {saved.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -99,11 +103,11 @@ export function RoleFields({
         {!value.connection_id && (
           <>
             <ActionRow
-              title="Base URL"
-              description="HTTPS or local HTTP. Include /v1 if required."
+              title={t("Base URL")}
+              description={t("HTTPS or local HTTP. Include /v1 if required.")}
             >
               <input
-                aria-label={title + " base URL"}
+                aria-label={title + " · " + t("Base URL")}
                 size={30}
                 type="url"
                 disabled={blocked}
@@ -119,11 +123,11 @@ export function RoleFields({
               />
             </ActionRow>
             <ActionRow
-              title="API key"
-              description="Optional. Changing the URL clears the key."
+              title={t("API key")}
+              description={t("Optional. Changing the URL clears the key.")}
             >
               <input
-                aria-label={title + " API key"}
+                aria-label={title + " · " + t("API key")}
                 autoComplete="off"
                 type="password"
                 size={30}
@@ -134,9 +138,9 @@ export function RoleFields({
             </ActionRow>
           </>
         )}
-        <ActionRow title="Model ID">
+        <ActionRow title={t("Model ID")}>
           <input
-            aria-label={title + " model"}
+            aria-label={title + " · " + t("Model")}
             size={30}
             disabled={blocked}
             value={value.model}
@@ -152,15 +156,17 @@ export function RoleFields({
           </datalist>
         </ActionRow>
         <ActionRow
-          title="Тарифы в USD за 1 млн токенов"
-          description="Вход / выход. Пусто — тариф из настроек, если доступен. Для бесплатной модели укажи 0 и 0."
+          title={t("Rates in USD per million tokens")}
+          description={t(
+            "Input / output. Leave blank for saved rates where available. Enter two zeros for a free model.",
+          )}
         >
           <input
             type="number"
             step="any"
             min={0}
-            aria-label={title + " · вход"}
-            placeholder="Вход"
+            aria-label={title + " · " + t("Input")}
+            placeholder={t("Input")}
             className="txt-rate"
             value={value.input_rate ?? ""}
             disabled={blocked}
@@ -170,8 +176,8 @@ export function RoleFields({
             type="number"
             step="any"
             min={0}
-            aria-label={title + " · выход"}
-            placeholder="Выход"
+            aria-label={title + " · " + t("Output")}
+            placeholder={t("Output")}
             className="txt-rate"
             value={value.output_rate ?? ""}
             disabled={blocked}
@@ -187,7 +193,7 @@ export function RoleFields({
                 checked={value.json_mode}
                 onChange={(e) => update({ json_mode: e.target.checked })}
               />{" "}
-              Request JSON mode
+              {t("Request JSON mode")}
             </label>
           }
         >
@@ -197,7 +203,7 @@ export function RoleFields({
             }
             onClick={() =>
               void action.run(async () => {
-                setPassed("");
+                setPassed(undefined);
                 const result = await api.translation.txtProbe(
                   {
                     ...value,
@@ -205,16 +211,27 @@ export function RoleFields({
                   },
                   settings.revision,
                 );
-                setPassed(result.message);
+                setPassed({
+                  message: result.message,
+                  revision: settings.revision,
+                });
               })
             }
           >
-            Test API
+            {t("Test API")}
           </Button>
         </ActionRow>
       </ActionList>
-      {action.error && <Notice tone="warning">{action.error}</Notice>}
-      {passed && <p role="status">{passed}</p>}
+      {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
+      {!action.error && (
+        <p className="muted" role="status">
+          {action.busy
+            ? t("Checking API…")
+            : passed && passed.revision === settings.revision
+              ? t(passed.message)
+              : t("API not checked")}
+        </p>
+      )}
     </>
   );
 }

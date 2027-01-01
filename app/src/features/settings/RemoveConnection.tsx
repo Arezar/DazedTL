@@ -1,3 +1,4 @@
+import { t } from "../../ui/locale";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { Connection } from "../../api/contracts";
@@ -36,7 +37,7 @@ export function RemoveConnection({
   const unfinished = usage.value?.unfinished ?? 0;
   return (
     <Modal
-      label="Remove connection"
+      label={t("Remove connection")}
       size="sm"
       dismissible={!action.busy}
       onDismiss={close}
@@ -81,7 +82,7 @@ export function RemoveConnection({
       </DialogBody>
       <ActionBar feedback={<Message message={action.error} />}>
         <Button data-autofocus disabled={action.busy} onClick={close}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button
           variant="danger"
@@ -94,7 +95,7 @@ export function RemoveConnection({
             })
           }
         >
-          Remove connection
+          {t("Remove connection")}
         </Button>
       </ActionBar>
     </Modal>
