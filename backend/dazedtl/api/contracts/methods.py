@@ -655,6 +655,30 @@ class TxtHandoffRequest(ProjectRequest):
     revision: int
 
 
+class TxtPreviewRequest(TxtHandoffRequest):
+    offset: int
+
+
+class TxtMatch(TypedDict):
+    id: str
+    source: str
+    planned: str
+    translation: str
+    request_id: str
+    fingerprint: str
+    status: str
+
+
+class TxtPreview(TypedDict):
+    size: int
+    plan_id: str
+    plan_sha256: str
+    counts: dict[str, int]
+    rows: list[TxtMatch]
+    offset: int
+    total: int
+
+
 class TxtRebuildRequest(TxtHandoffRequest):
     version: NotRequired[str]
     changes: dict[str, str]
@@ -1585,6 +1609,7 @@ METHODS: dict[str, Method] = {
     "manual_txt_limits": Method(TxtLimitsRequest, TxtProfile, refresh=False),
     "manual_txt_term": Method(TxtTermRequest, TxtProfile, refresh=False),
     "manual_txt_page": Method(TxtPageRequest, TxtPage, refresh=False),
+    "manual_txt_preview": Method(TxtPreviewRequest, TxtPreview, refresh=False),
     "manual_txt_handoff": Method(TxtHandoffRequest, dict[str, str], refresh=False),
     "manual_txt_rebuild": Method(TxtRebuildRequest, TxtProfile, refresh=False),
     "manual_txt_vndb": Method(TxtVndbRequest, TxtVndb, refresh=False),

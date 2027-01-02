@@ -7,6 +7,7 @@ import type {
   TxtTermRequest,
   TxtPageRequest,
   TxtHandoffRequest,
+  TxtPreviewRequest,
   TxtLimits,
   TxtRebuildRequest,
   AssistantReleaseForm,
@@ -172,6 +173,8 @@ export const api = {
       request("manual_txt_limits", { project_id, limits }),
     txtTerm: (args: TxtTermRequest) => request("manual_txt_term", args),
     txtPage: (args: TxtPageRequest) => request("manual_txt_page", args),
+    txtPreview: (args: TxtPreviewRequest) =>
+      request("manual_txt_preview", args),
     txtHandoff: (args: TxtHandoffRequest) =>
       request("manual_txt_handoff", args),
     txtRebuild: (args: TxtRebuildRequest) =>

@@ -4370,6 +4370,30 @@ export type TxtHandoffRequest = ProjectRequest & {
   revision: number;
 };
 
+export type TxtPreviewRequest = TxtHandoffRequest & {
+  offset: number;
+};
+
+export type TxtMatch = {
+  id: string;
+  source: string;
+  planned: string;
+  translation: string;
+  request_id: string;
+  fingerprint: string;
+  status: string;
+};
+
+export type TxtPreview = {
+  size: number;
+  plan_id: string;
+  plan_sha256: string;
+  counts: Record<string, number>;
+  rows: TxtMatch[];
+  offset: number;
+  total: number;
+};
+
 export type TxtRebuildRequest = TxtHandoffRequest & {
   version?: string;
   changes: Record<string, string>;
@@ -5332,6 +5356,7 @@ export type RpcContract = {
   manual_txt_limits: { request: TxtLimitsRequest; response: TxtProfile };
   manual_txt_term: { request: TxtTermRequest; response: TxtProfile };
   manual_txt_page: { request: TxtPageRequest; response: TxtPage };
+  manual_txt_preview: { request: TxtPreviewRequest; response: TxtPreview };
   manual_txt_handoff: {
     request: TxtHandoffRequest;
     response: Record<string, string>;

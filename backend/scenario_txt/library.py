@@ -179,7 +179,7 @@ class Library:
             raise ValueError("Select Manual or AI Assistant to use Automatic TXT.")
         return project
 
-    def handoff(self, project_id, run_id, revision):
+    def _checked(self, project_id, run_id, revision):
         _, data, name = self.current(project_id, write=True)
         record, project = self.app.translation.project(project_id)
         if record.get("method") != "len":
@@ -195,6 +195,23 @@ class Library:
         root = Path(run["root"])
         restored = folder / "restored"
         skipped = collection.verify_copy(root, layout, result, restored)
+        return project, name, run, result, warnings, skipped
+
+    def preview(self, project_id, run_id, revision, offset):
+        from .matching import preview
+
+        _, _, _, result, _, _ = self._checked(project_id, run_id, revision)
+        return preview(
+            self.app.translation.jobs.store, project_id, result, max(0, offset), PAGE
+        )
+
+    def handoff(self, project_id, run_id, revision):
+        project, name, run, _, warnings, skipped = self._checked(
+            project_id, run_id, revision
+        )
+        folder = Path(run["folder"])
+        root = Path(run["root"])
+        restored = folder / "restored"
         return {
             "prompt": (
                 f"Continue the DazedTL assistant project at {project.root}.\n"

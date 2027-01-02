@@ -7,7 +7,13 @@ import {
 } from "../../state/useShortcut";
 import { t } from "../../ui/locale";
 import { useState, useRef, useEffect } from "react";
-import type { TxtProfile, TxtPage, TxtRun, TxtTerm } from "../../api/contracts";
+import type {
+  TxtPreview,
+  TxtProfile,
+  TxtPage,
+  TxtRun,
+  TxtTerm,
+} from "../../api/contracts";
 import { api } from "../../api/client";
 import { useAction } from "../../state/useAction";
 import { ActionList, ActionRow } from "../../ui/ActionList";
@@ -413,6 +419,14 @@ function LineEditor({
         {t("Revision")} {run.revision} · {t("Flagged")} {run.count} ·{" "}
         <code>{run.folder}</code>
       </p>
+      {!load && !count && (
+        <PlanPreview
+          key={run.id + ":" + run.revision}
+          run={run}
+          projectId={projectId}
+          disabled={blocked}
+        />
+      )}
       {!!run.versions.length && (
         <ActionList compact>
           <ActionRow
@@ -666,5 +680,107 @@ function LineEditor({
         {action.notice && <p role="status">{t(action.notice)}</p>}
       </div>
     </div>
+  );
+}
+
+function PlanPreview({
+  projectId,
+  run,
+  disabled,
+}: {
+  projectId: string;
+  run: TxtRun;
+  disabled: boolean;
+}) {
+  const action = useAction();
+  const [view, setView] = useState<TxtPreview>();
+  const blocked = disabled || action.busy;
+  const compare = (offset = 0) =>
+    void action.run(async () => {
+      setView(undefined);
+      const next = await api.translation.txtPreview({
+        project_id: projectId,
+        run_id: run.id,
+        revision: run.revision,
+        offset,
+      });
+      if (offset && next.plan_sha256 !== view?.plan_sha256)
+        throw new Error(t("Plan changed. Compare again."));
+      setView(next);
+    });
+  const labels: Record<string, string> = {
+    exact: t("Exact match"),
+    changed: t("Source differs"),
+    language: t("Languages differ"),
+    speaker: t("Speaker differs"),
+    accepted: t("Request already accepted"),
+    ambiguous: t("Duplicate ID in plan"),
+    missing: t("ID missing from plan"),
+  };
+  return (
+    <details className="scenario-text">
+      <summary>{t("Assistant plan preview")}</summary>
+      <p>
+        {t(
+          "Compare saved TXT with the latest assistant plan. No import or model calls.",
+        )}
+      </p>
+      <Button disabled={blocked} onClick={() => compare()}>
+        {t("Compare with latest plan")}
+      </Button>
+      {action.error && <Notice tone="warning">{t(action.error)}</Notice>}
+      {view &&
+        (!view.plan_id ? (
+          <p role="status">{t("No assistant translation plan found.")}</p>
+        ) : (
+          <>
+            <p role="status">
+              {Object.entries(view.counts)
+                .map(([k, n]) => labels[k] + " · " + n)
+                .join(" | ")}
+            </p>
+            <details>
+              <summary>{view.plan_id}</summary>
+              <code>SHA-256 · {view.plan_sha256}</code>
+            </details>
+            {view.rows.map((row) => (
+              <details key={row.id}>
+                <summary>
+                  {labels[row.status]} · {row.id} · {row.source}
+                </summary>
+                <p>{row.translation}</p>
+                {row.request_id && (
+                  <>
+                    {row.planned !== row.source && (
+                      <p>
+                        {t("Source in plan")} · {row.planned}
+                      </p>
+                    )}
+                    <code>
+                      {row.request_id} · {row.fingerprint}
+                    </code>
+                  </>
+                )}
+              </details>
+            ))}
+            <p>
+              {view.offset + Number(view.total > 0)}–
+              {view.offset + view.rows.length} / {view.total}
+            </p>
+            <Button
+              disabled={blocked || !view.offset}
+              onClick={() => compare(Math.max(0, view.offset - view.size))}
+            >
+              {t("Previous")}
+            </Button>
+            <Button
+              disabled={blocked || view.offset + view.rows.length >= view.total}
+              onClick={() => compare(view.offset + view.rows.length)}
+            >
+              {t("Next")}
+            </Button>
+          </>
+        ))}
+    </details>
   );
 }

@@ -1310,4 +1310,21 @@ export const ru: Record<string, string> = {
     "Запрос не помещается в контекст. Проверьте лимиты модели.",
   "The saved translation version changed.":
     "Сохранённая версия изменена извне.",
+  "Plan changed. Compare again.": "План изменился. Повторите сравнение.",
+  "Exact match": "Точное совпадение",
+  "Source differs": "Другой исходный текст",
+  "Languages differ": "Разные языки перевода",
+  "Speaker differs": "Другой говорящий",
+  "Request already accepted": "Запрос уже принят",
+  "Duplicate ID in plan": "Повтор ID в плане",
+  "ID missing from plan": "ID отсутствует в плане",
+  "Assistant plan preview": "Сверка с планом помощника",
+  "Compare saved TXT with the latest assistant plan. No import or model calls.":
+    "Сравнение сохранённой версии TXT с последним планом помощника. Без импорта и обращения к модели.",
+  "Compare with latest plan": "Сравнить с последним планом",
+  "No assistant translation plan found.":
+    "В проекте пока нет плана перевода помощника.",
+  "Source in plan": "Исходный текст в плане",
+  "The saved request fingerprint does not match.":
+    "Контрольная сумма запроса не совпадает.",
 };

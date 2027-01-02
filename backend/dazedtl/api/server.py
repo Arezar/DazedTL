@@ -1386,6 +1386,10 @@ def routes(app):
         app.txt_jobs.library.page,
         lambda value, _params: value,
     )
+    methods["manual_txt_preview"] = (
+        app.txt_jobs.library.preview,
+        lambda value, _params: value,
+    )
     methods["manual_txt_handoff"] = (
         app.txt_jobs.library.handoff,
         lambda value, _params: value,

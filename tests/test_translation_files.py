@@ -203,6 +203,48 @@ class TranslationFileTests(unittest.TestCase):
         if method == "len":
             with self.assertRaises(ValueError):
                 app.manual._project(self.identity)
+
+            def preview():
+                result = library.preview(self.identity, listing["id"], 1, 0)
+                check_response("manual_txt_preview", result)
+                return result
+
+            self.assertFalse(preview()["plan_id"])
+            source_path = self.game / self.plan_path
+            raw = read_json(source_path)
+            batch = raw["batches"][0]
+            rows = page["rows"]
+            batch["sources"] = {
+                rows[0]["id"]: rows[0]["source"],
+                rows[1]["id"]: "違います",
+                "other": rows[2]["source"],
+            }
+            batch["speakers"] = {k: None for k in batch["sources"]}
+            batch["kinds"] = {k: "dialogue" for k in batch["sources"]}
+            write_json(source_path, raw)
+            del self.engine.git_status
+            native = self.prepared(self.service.compile(self.identity, self.plan_path))
+            snapshot = preview()
+            self.assertEqual(snapshot["plan_id"], native["id"])
+            self.assertEqual(
+                [r["status"] for r in snapshot["rows"][:3]],
+                ["exact", "changed", "missing"],
+            )
+            self.assertEqual(
+                snapshot["rows"][0]["fingerprint"],
+                self.service.request(self.identity, native["id"], 0)["request"][
+                    "fingerprint"
+                ],
+            )
+            self.assertEqual(snapshot["counts"]["exact"], 1)
+            self.accept(native["id"], {k: "Порт" for k in batch["sources"]})
+            self.assertEqual(preview()["counts"]["accepted"], 2)
+            saved_plan = self.service.jobs.store.folder(native["id"]) / "plan.json"
+            original = saved_plan.read_bytes()
+            saved_plan.write_bytes(original + b" ")
+            with self.assertRaises(ValueError):
+                preview()
+            saved_plan.write_bytes(original)
             prompt = handoff(1)
             check_response("manual_txt_handoff", prompt)
             self.assertIn(current["folder"], prompt["prompt"])
@@ -212,6 +254,8 @@ class TranslationFileTests(unittest.TestCase):
             restored.write_bytes(b"edited")
             with self.assertRaises(ValueError):
                 handoff(1)
+            with self.assertRaises(ValueError):
+                preview()
             restored.write_bytes(data)
         else:
             with self.assertRaises(ValueError):
