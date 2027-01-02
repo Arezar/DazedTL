@@ -132,6 +132,7 @@ export const ru: Record<string, string> = {
   "Preparing TXT": "Подготовка TXT",
   "Glossary and context": "Глоссарий и контекст",
   Editing: "Редактура",
+  "Checking draft names": "Сверка имён в черновике",
   "Checking grammar": "Проверка грамматики",
   "Checking style": "Проверка стиля",
   "Verifying grammar edits": "Сравнение грамматических правок",

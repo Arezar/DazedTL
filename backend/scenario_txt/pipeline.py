@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import re
 from itertools import groupby
 from pathlib import Path
 
@@ -14,6 +13,7 @@ from dazedtl.system import write_json as _save
 from dazedtl.translation import translation_file
 
 from . import codec, collection, context, generation, glossary, qwen, vndb
+from . import names as name_checks
 from .common import checked_translation
 from .common import glossary as vocabulary
 from .progress import SceneProgress
@@ -209,34 +209,12 @@ def _select_edits(mt, layout, edits):
             edit["approved"] = False
 
 
-def _protect_names(edits, review):
-    """Veto new case endings on attested feminine names ending in a consonant."""
-    for term in review.get("candidates", []):
-        name = term["translation"]
-        if not (
-            term.get("approved")
-            and term.get("type") == "character"
-            and term.get("gender") == "female"
-            and re.fullmatch(r"[А-ЯЁ][а-яё-]*[бвгджзйклмнпрстфхцчшщ]", name)
-        ):
-            continue
-        exact = re.compile(r"\b" + re.escape(name) + r"\b")
-        declined = re.compile(r"\b" + re.escape(name) + r"(?:а|у|ом|е|ы|и|ой|ю|я|ем)\b")
-        for edit in edits:
-            if not edit["approved"] or term["source"] not in edit["source"]:
-                continue
-            before, after = edit["before"], edit["translation"]
-            if len(exact.findall(before)) > len(exact.findall(after)) and len(
-                declined.findall(before)
-            ) < len(declined.findall(after)):
-                edit["approved"] = False
-                edit["blocked"] = [f"Изменено несклоняемое имя из глоссария · {name}"]
-
-
-def _combined_review(grammar, style, result):
+def _combined_review(grammar, style, result, *, draft_names=None):
     """Keep replayable draft-to-final edits and the original pairwise decisions."""
     histories = {}
-    for review in (grammar, style):
+    for review in (draft_names, grammar, style):
+        if review is None:
+            continue
         for edit in review["edits"]:
             histories.setdefault(edit["id"], []).append(edit)
     combined = []
@@ -256,15 +234,15 @@ def _combined_review(grammar, style, result):
             "translation": row["translation"],
             "approved": changed,
             "steps": steps,
-            "reason": "Итог двух проверок"
+            "reason": "Итог проверок"
             if changed
-            else "После двух проверок сохранён черновик",
+            else "После проверок сохранён черновик",
         }
         reasons = [reason for step in steps for reason in step.get("blocked", [])]
         if not changed and reasons:
             summary["blocked"] = list(dict.fromkeys(reasons))
         combined.append(summary)
-    return {**grammar, "edits": combined}
+    return {**(draft_names or grammar), "edits": combined}
 
 
 def run(
@@ -353,7 +331,7 @@ def run(
         doc = _read(folder / "manual.json")
         layout = _read(folder / "layout.json")
         review_version = (
-            11 if auto and structured else 10 if auto and editor and checker else 9
+            12 if auto and structured else 10 if auto and editor and checker else 9
         )
         key = _digest(
             [
@@ -544,7 +522,7 @@ def run(
                         kind=kind,
                     )
                 if kind:
-                    _protect_names(edits, scene_review)
+                    name_checks.protect(edits, scene_review)
             _save(
                 path,
                 {
@@ -566,11 +544,31 @@ def run(
             result = _apply(mt, review)
         return result, review
 
+    name_flags = {}
     if auto and structured:
-        corrected, grammar = edit_pass(mt, "grammar")
+        stage("Checking draft names")
+        fixes, name_flags = name_checks.inspect(mt["lines"], scene_review)
+        if fixes:
+            _select_edits(mt, layout, fixes)
+            for fix in fixes:
+                if not fix["approved"] and not fix.get("blocked"):
+                    fix["blocked"] = ["Не пройдена техническая проверка"]
+        draft_names = {
+            "input": _digest(mt),
+            "edits": fixes,
+            "flags": name_flags,
+            "issues": _issues(mt, layout),
+            "reviewed": True,
+            "automatic": True,
+        }
+        _save(work / "names.json", draft_names)
+        corrected, grammar = edit_pass(_apply(mt, draft_names), "grammar")
         result, style = edit_pass(corrected, "style")
-        _save(work / "edits.json", _combined_review(grammar, style, result))
-        reviews = [grammar, style]
+        _save(
+            work / "edits.json",
+            _combined_review(grammar, style, result, draft_names=draft_names),
+        )
+        reviews = [draft_names, grammar, style]
     else:
         result, review = edit_pass(mt, None)
         if result is None:
@@ -639,9 +637,12 @@ def run(
         for pass_review in reviews:
             for e in pass_review["edits"]:
                 if e.get("blocked"):
-                    name = {"grammar": "Грамматика", "style": "Стиль", None: "Правка"}[
-                        e.get("kind")
-                    ]
+                    name = {
+                        "names": "Имя",
+                        "grammar": "Грамматика",
+                        "style": "Стиль",
+                        None: "Правка",
+                    }[e.get("kind")]
                     blocked.setdefault(e["id"], []).append(
                         name + " · " + ", ".join(e["blocked"])
                     )
@@ -649,6 +650,7 @@ def run(
         for raw, (row, flags) in zip(
             mt["lines"], qwen.scene_risks(result["lines"]), strict=True
         ):
+            flags.extend(name_flags.get(row["id"], []))
             if rejected := blocked.get(row["id"]):
                 flags.append("Правка отклонена. " + ", ".join(rejected))
             suggestion = unresolved.get(row["id"])

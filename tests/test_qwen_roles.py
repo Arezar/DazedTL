@@ -55,11 +55,17 @@ class Roles(unittest.TestCase):
             if getattr(self, "bad_choice", False):
                 reply["choices"][0]["id"] = 99
         elif "терминолог" in prompt:
-            reply = {"terms": []}
+            reply = {"terms": getattr(self, "terms", [])}
         elif "переводчик" in prompt:
             reply = {
                 "translations": [
-                    {"id": r["id"], "translation": "Порт"} for r in reversed(rows)
+                    {
+                        "id": r["id"],
+                        "translation": getattr(self, "raw_title", "Порт")
+                        if r["id"] == 1
+                        else "Порт",
+                    }
+                    for r in reversed(rows)
                 ]
             }
             if self.bad_ids:
@@ -140,8 +146,34 @@ class Roles(unittest.TestCase):
     def test_guard_accepts_consistent_choice(self):
         self.check_guard(None, True)
 
+    def test_draft_name_check(self):
+        from scenario_txt.pipeline import _apply
+
+        self.raw_title = "У Ириса"
+        self.terms = [
+            {
+                "source": "港",
+                "translation": "Ирис",
+                "gender": "female",
+                "type": "character",
+                "uncertainty": "low",
+                "evidence_ids": [1],
+            }
+        ]
+        self.assertEqual(self.start(), "done")
+
+        def read(name):
+            return json.loads((self.work / (name + ".json")).read_bytes())
+
+        raw = read("translated")
+        self.assertEqual(raw["lines"][0]["translation"], self.raw_title)
+        self.assertEqual(self.style_input, "У Ирис")
+        self.assertEqual(read("final")["lines"][0]["translation"], "У Ирис")
+        self.assertTrue(read("names")["edits"][0]["approved"])
+        self.assertEqual(_apply(raw, read("edits")), read("edited"))
+
     def test_guard_indeclinable_names(self):
-        from scenario_txt.pipeline import _protect_names
+        from scenario_txt.names import protect as _protect_names
 
         card = {
             "approved": True,
