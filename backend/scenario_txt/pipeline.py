@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 from itertools import groupby
 from pathlib import Path
 
@@ -110,7 +111,9 @@ def _propose(
     cache=None,
     tracker=None,
 ):
-    prompt = {"standard": EDITOR, "vn-ru": context.VN_EDITOR}[profile]
+    prompt = {"standard": EDITOR, "vn-ru": context.VN_EDITOR, **context.EDITORS}[
+        profile
+    ]
     changes = []
     for batch, data in qwen.packets(doc, review, tracker=tracker):
         rows = data["rows"]
@@ -206,6 +209,64 @@ def _select_edits(mt, layout, edits):
             edit["approved"] = False
 
 
+def _protect_names(edits, review):
+    """Veto new case endings on attested feminine names ending in a consonant."""
+    for term in review.get("candidates", []):
+        name = term["translation"]
+        if not (
+            term.get("approved")
+            and term.get("type") == "character"
+            and term.get("gender") == "female"
+            and re.fullmatch(r"[А-ЯЁ][а-яё-]*[бвгджзйклмнпрстфхцчшщ]", name)
+        ):
+            continue
+        exact = re.compile(r"\b" + re.escape(name) + r"\b")
+        declined = re.compile(r"\b" + re.escape(name) + r"(?:а|у|ом|е|ы|и|ой|ю|я|ем)\b")
+        for edit in edits:
+            if not edit["approved"] or term["source"] not in edit["source"]:
+                continue
+            before, after = edit["before"], edit["translation"]
+            if len(exact.findall(before)) > len(exact.findall(after)) and len(
+                declined.findall(before)
+            ) < len(declined.findall(after)):
+                edit["approved"] = False
+                edit["blocked"] = [f"Изменено несклоняемое имя из глоссария · {name}"]
+
+
+def _combined_review(grammar, style, result):
+    """Keep replayable draft-to-final edits and the original pairwise decisions."""
+    histories = {}
+    for review in (grammar, style):
+        for edit in review["edits"]:
+            histories.setdefault(edit["id"], []).append(edit)
+    combined = []
+    for row in result["lines"]:
+        steps = histories.get(row["id"])
+        if not steps:
+            continue
+        if len(steps) == 1:
+            combined.append(steps[0])
+            continue
+        first = steps[0]
+        changed = first["before"] != row["translation"]
+        summary = {
+            "id": row["id"],
+            "source": row["source"],
+            "before": first["before"],
+            "translation": row["translation"],
+            "approved": changed,
+            "steps": steps,
+            "reason": "Итог двух проверок"
+            if changed
+            else "После двух проверок сохранён черновик",
+        }
+        reasons = [reason for step in steps for reason in step.get("blocked", [])]
+        if not changed and reasons:
+            summary["blocked"] = list(dict.fromkeys(reasons))
+        combined.append(summary)
+    return {**grammar, "edits": combined}
+
+
 def run(
     root,
     work,
@@ -291,7 +352,9 @@ def run(
             raise ValueError("No translatable lines")
         doc = _read(folder / "manual.json")
         layout = _read(folder / "layout.json")
-        review_version = 10 if auto and editor and checker else 9
+        review_version = (
+            11 if auto and structured else 10 if auto and editor and checker else 9
+        )
         key = _digest(
             [
                 [
@@ -415,69 +478,104 @@ def run(
         else _translate(doc, work / "cache", client, translator_port, translator)
     )
     _save(work / "translated.json", mt)
-    issues = _issues(mt, layout)
-    stage("Editing")
-    result = mt
-    path = work / "edits.json"
-    if not path.exists():
-        edits = (
-            _propose(
-                mt,
-                client,
-                editor_port,
-                editor,
-                review,
-                profile=editor_profile,
-                send=sender("editor") if structured else None,
-                cache=work / "cache",
-                tracker=tracker,
-            )
-            if editor
-            else []
+
+    def edit_pass(mt, kind):
+        issues = _issues(mt, layout)
+        stage(
+            {"grammar": "Checking grammar", "style": "Checking style", None: "Editing"}[
+                kind
+            ]
         )
-        proposed = {edit["id"] for edit in edits}
-        for row in mt["lines"]:
-            if row["id"] in issues and row["id"] not in proposed:
-                edits.append(
-                    {
-                        "id": row["id"],
-                        "source": row["source"],
-                        "before": row["translation"],
-                        "translation": row["translation"],
-                        "reason": issues[row["id"]],
-                        "approved": False,
-                    }
-                )
-        if auto:
-            _select_edits(mt, layout, edits)
-            if checker and any(edit["approved"] for edit in edits):
-                qwen.guard_edits(
+        result = mt
+        path = work / ((kind or "edits") + ".json")
+        if not path.exists():
+            edits = (
+                _propose(
                     mt,
+                    client,
+                    editor_port,
+                    editor,
                     scene_review,
-                    work / "cache",
-                    sender("arbiter"),
-                    routes["arbiter"].model if routes else checker,
-                    edits,
+                    profile=kind or editor_profile,
+                    send=sender("editor") if structured else None,
+                    cache=work / "cache",
                     tracker=tracker,
-                    stage=stage,
                 )
-        _save(
-            path,
-            {
-                "input": _digest(mt),
-                "edits": edits,
-                "issues": issues,
-                "reviewed": auto,
-                "automatic": auto,
-            },
-        )
-    review = _read(path)
-    if review["input"] != _digest(mt):
-        raise ValueError("Stale edit review")
-    if review["edits"] or issues:
-        if review.get("reviewed") is not True:
+                if editor
+                else []
+            )
+            proposed = {edit["id"] for edit in edits}
+            for row in mt["lines"]:
+                if row["id"] in issues and row["id"] not in proposed:
+                    edits.append(
+                        {
+                            "id": row["id"],
+                            "source": row["source"],
+                            "before": row["translation"],
+                            "translation": row["translation"],
+                            "reason": issues[row["id"]],
+                            "approved": False,
+                        }
+                    )
+            if auto:
+                _select_edits(mt, layout, edits)
+                if kind:
+                    for edit in edits:
+                        edit["kind"] = kind
+                        before, after = (
+                            edit["before"].strip(),
+                            edit["translation"].strip(),
+                        )
+                        if edit["approved"] and (
+                            before + "." == after or after + "." == before
+                        ):
+                            edit["approved"] = False
+                            edit["blocked"] = ["Изменилась только конечная точка"]
+                if checker and any(edit["approved"] for edit in edits):
+                    qwen.guard_edits(
+                        mt,
+                        scene_review,
+                        work / "cache",
+                        sender("arbiter"),
+                        routes["arbiter"].model if routes else checker,
+                        edits,
+                        tracker=tracker,
+                        stage=stage,
+                        kind=kind,
+                    )
+                if kind:
+                    _protect_names(edits, scene_review)
+            _save(
+                path,
+                {
+                    "input": _digest(mt),
+                    "edits": edits,
+                    "issues": issues,
+                    "reviewed": auto,
+                    "automatic": auto,
+                },
+            )
+        review = _read(path)
+        if review["input"] != _digest(mt):
+            raise ValueError("Stale edit review")
+        if review["edits"] or issues:
+            if review.get("reviewed") is not True:
+                if kind:
+                    raise ValueError("Incomplete automatic edit review")
+                return None, review
+            result = _apply(mt, review)
+        return result, review
+
+    if auto and structured:
+        corrected, grammar = edit_pass(mt, "grammar")
+        result, style = edit_pass(corrected, "style")
+        _save(work / "edits.json", _combined_review(grammar, style, result))
+        reviews = [grammar, style]
+    else:
+        result, review = edit_pass(mt, None)
+        if result is None:
             return "edits"
-        result = _apply(mt, review)
+        reviews = [review]
     _save(work / "edited.json", result)
     stage("Checking meaning")
     if checker:
@@ -537,13 +635,22 @@ def run(
         unresolved = {
             f["id"]: f for f in decisions["issues"] if auto or not f.get("approved")
         }
-        blocked = {e["id"]: e for e in review["edits"] if e.get("blocked")}
+        blocked = {}
+        for pass_review in reviews:
+            for e in pass_review["edits"]:
+                if e.get("blocked"):
+                    name = {"grammar": "Грамматика", "style": "Стиль", None: "Правка"}[
+                        e.get("kind")
+                    ]
+                    blocked.setdefault(e["id"], []).append(
+                        name + " · " + ", ".join(e["blocked"])
+                    )
         warnings = []
         for raw, (row, flags) in zip(
             mt["lines"], qwen.scene_risks(result["lines"]), strict=True
         ):
             if rejected := blocked.get(row["id"]):
-                flags.append("Правка отклонена. " + ", ".join(rejected["blocked"]))
+                flags.append("Правка отклонена. " + ", ".join(rejected))
             suggestion = unresolved.get(row["id"])
             if suggestion:
                 flags.append(

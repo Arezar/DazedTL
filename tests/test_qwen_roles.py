@@ -52,6 +52,8 @@ class Roles(unittest.TestCase):
                     for r in rows
                 ]
             }
+            if getattr(self, "bad_choice", False):
+                reply["choices"][0]["id"] = 99
         elif "терминолог" in prompt:
             reply = {"terms": []}
         elif "переводчик" in prompt:
@@ -63,7 +65,11 @@ class Roles(unittest.TestCase):
             if self.bad_ids:
                 reply["translations"][0]["id"] = 1
         elif "старший редактор" in prompt:
-            reply = {"edits": getattr(self, "proposals", [])}
+            if "Проверка стиля" in prompt:
+                self.style_input = rows[0]["translation"]
+                reply = {"edits": getattr(self, "style_edits", [])}
+            else:
+                reply = {"edits": getattr(self, "proposals", [])}
         else:
             self.assertIn("смысл", prompt)
             reply = {
@@ -134,9 +140,112 @@ class Roles(unittest.TestCase):
     def test_guard_accepts_consistent_choice(self):
         self.check_guard(None, True)
 
+    def test_guard_indeclinable_names(self):
+        from scenario_txt.pipeline import _protect_names
+
+        card = {
+            "approved": True,
+            "type": "character",
+            "gender": "female",
+            "source": "ミル",
+            "translation": "Мир",
+        }
+
+        def check(**overrides):
+            edit = {
+                "source": "ミル",
+                "before": "Зову Мир.",
+                "translation": "Зову Мира.",
+                "approved": True,
+            }
+            _protect_names([edit], {"candidates": [{**card, **overrides}]})
+            return edit["approved"]
+
+        self.assertFalse(check())
+        self.assertTrue(check(approved=False))
+        self.assertTrue(check(gender="male"))
+        self.assertTrue(check(source="ミルク"))
+        self.assertTrue(check(translation="Мира"))
+
+    def test_summary_replays_both_passes(self):
+        from scenario_txt.pipeline import _apply, _combined_review
+
+        doc = {"lines": [{"id": "a", "source": "原文", "translation": "Первый"}]}
+
+        def step(before, after):
+            return {
+                "edits": [
+                    {
+                        "id": "a",
+                        "before": before,
+                        "translation": after,
+                        "approved": True,
+                        "comparisons": [{"best": "A"}],
+                    }
+                ]
+            }
+
+        grammar = step("Первый", "Второй")
+        for value in ("Первый", "Третий"):
+            style = step("Второй", value)
+            final = _apply(_apply(doc, grammar), style)
+            summary = _combined_review(grammar, style, final)
+            self.assertEqual(_apply(doc, summary), final)
+            self.assertNotIn("comparisons", summary["edits"][0])
+            self.assertEqual(len(summary["edits"][0]["steps"]), 2)
+
+    def test_bad_arbiter_id_keeps_draft(self):
+        self.bad_choice = True
+        self.proposals = [{"id": 1, "translation": self.fix, "reason": "Проверка"}]
+        self.assertEqual(self.start(), "done")
+        edit = json.loads((self.work / "grammar.json").read_bytes())["edits"][0]
+        self.assertFalse(edit["approved"])
+        self.assertIn("ID", edit["blocked"][0])
+        self.assertEqual(
+            json.loads((self.work / "final.json").read_bytes())["lines"][0][
+                "translation"
+            ],
+            "Порт",
+        )
+
+    def test_separate_reviews(self):
+        self.proposals = [{"id": 1, "translation": self.fix, "reason": "Грамматика"}]
+        self.style_edits = [
+            {"id": 1, "translation": "Красивый порт", "reason": "Стиль"}
+        ]
+        self.assertEqual(self.start(), "done")
+        self.assertEqual(self.style_input, self.fix)
+        grammar = json.loads((self.work / "grammar.json").read_bytes())["edits"][0]
+        style = json.loads((self.work / "style.json").read_bytes())["edits"][0]
+        self.assertTrue(grammar["approved"])
+        self.assertFalse(style["approved"])
+        self.assertEqual(style["before"], self.fix)
+        self.assertEqual(
+            json.loads((self.work / "final.json").read_bytes())["lines"][0][
+                "translation"
+            ],
+            self.fix,
+        )
+        self.assertTrue((self.work / "semantic.json").exists())
+        summary = json.loads((self.work / "edits.json").read_bytes())["edits"][0]
+        self.assertEqual(summary["steps"], [grammar, style])
+        self.assertNotIn("comparisons", summary)
+        self.assertEqual(summary["translation"], self.fix)
+
+    def test_period_only_is_not_an_improvement(self):
+        self.proposals = [{"id": 1, "translation": "Порт.", "reason": "Точка"}]
+        self.fix = "Порт."
+        self.assertEqual(self.start(), "done")
+        self.assertEqual(
+            json.loads((self.work / "final.json").read_bytes())["lines"][0][
+                "translation"
+            ],
+            "Порт",
+        )
+
     def test_four_roles(self):
         self.assertEqual(self.start(), "done")
-        self.assertEqual(len(set(self.calls)), 5)
+        self.assertEqual(len(set(self.calls)), 6)
         for name, value in [
             ("translated", "Порт"),
             ("edited", "Порт"),
@@ -345,7 +454,7 @@ class Roles(unittest.TestCase):
     def test_server_rejects_malformed_json(self):
         self.server_error = True
         self.assertEqual(self.start(), "done")
-        self.assertEqual(len(self.calls), 6)
+        self.assertEqual(len(self.calls), 7)
 
     def test_split_rejected_batch(self):
         self.limit = True
@@ -462,7 +571,9 @@ class Roles(unittest.TestCase):
                 pipeline.run(self.root, self.work, client, routes=routes, auto=True),
                 "done",
             )
-        self.assertEqual(seen, list(ROLES))
+        self.assertEqual(
+            seen, ["analyst", "translator", "editor", "editor", "checker", "arbiter"]
+        )
         for path in self.work.rglob("*"):
             if path.is_file():
                 self.assertNotIn(b"token-", path.read_bytes())

@@ -59,7 +59,8 @@ def estimate(root, language, path, metadata, meters):
         for key, prompt in {
             "analyst": qwen.ANALYST,
             "translator": qwen.TRANSLATOR,
-            "editor": context.VN_EDITOR,
+            **context.EDITORS,
+            **{kind + "_judge": qwen.arbiter_prompt(kind) for kind in context.EDITORS},
             "checker": qwen.CHECKER,
             "arbiter": qwen.ARBITER,
         }.items()
@@ -106,16 +107,23 @@ def estimate(root, language, path, metadata, meters):
             meters["translator"].add(sent, received, True)
             incoming += sent
             outgoing += received
-            for key, overhead in (("editor", 30), ("checker", 55)):
-                meters[key].add(
+            for key, overhead in (("grammar", 30), ("style", 30), ("checker", 55)):
+                meters["editor" if key in context.EDITORS else key].add(
                     base + target + prompts[key],
                     6 + round(0.2 * (target + overhead * n)),
                     True,
                 )
-            # Two editor comparisons (20% edits) and one semantic review (10% issues).
-            for fraction in (0.2, 0.2, 0.1):
+            # Two comparisons per editing pass and one semantic review.
+            for judge in (
+                "grammar_judge",
+                "grammar_judge",
+                "style_judge",
+                "style_judge",
+                "arbiter",
+            ):
+                fraction = 0.1 if judge == "arbiter" else 0.2
                 meters["arbiter"].add(
-                    prompts["arbiter"]
+                    prompts[judge]
                     + tokens(packet["context"])
                     + min(scene_tokens, limits["window"] // 2)
                     + round(fraction * (base + 2 * target))
