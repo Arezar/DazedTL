@@ -89,7 +89,11 @@ def prepare(
     scenes = set()
     preview = []
     skipped = 0
-    for name, path in track_files(files, report, lambda: skipped):
+
+    def skipped_count():
+        return skipped
+
+    for name, path in track_files(files, report, skipped_count):
         raw = path.read_bytes()
         scene = _scene(name)
         if scene in scenes:
@@ -150,6 +154,17 @@ def restore(
     root: Path, layout, result, folder: Path, *, window=None, report=lambda _v: None
 ):
     _outside(root, folder)
+    output, skipped = assembled(root, layout, result, window=window, report=report)
+    folder.mkdir()
+    report("Writing TXT")
+    for name, data in track_files(output, report, lambda: skipped):
+        dest = folder / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open("xb") as stream:
+            stream.write(data)
+
+
+def assembled(root, layout, result, *, window=None, report=lambda _v: None):
     files = _files(root)
     if (
         not isinstance(layout, dict)
@@ -187,10 +202,16 @@ def restore(
         offset += count
     if offset != len(result["lines"]):
         raise ValueError("Unexpected extra lines")
-    folder.mkdir()
-    report("Writing TXT")
-    for name, data in track_files(output, report, lambda: skipped):
-        dest = folder / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        with dest.open("xb") as stream:
-            stream.write(data)
+    return output, skipped
+
+
+def verify_copy(root, layout, result, folder):
+    expected, skipped = assembled(root, layout, result)
+    if folder.is_symlink() or folder.is_junction():
+        raise ValueError("Linked restored folder.")
+    files = _files(folder)
+    if files.keys() != expected.keys() or any(
+        files[name].read_bytes() != data for name, data in expected.items()
+    ):
+        raise ValueError("The restored TXT files changed outside the editor.")
+    return skipped

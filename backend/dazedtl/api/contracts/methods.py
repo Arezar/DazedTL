@@ -626,9 +626,12 @@ class TxtPage(TypedDict):
     revision: int
 
 
-class TxtRebuildRequest(ProjectRequest):
+class TxtHandoffRequest(ProjectRequest):
     run_id: str
     revision: int
+
+
+class TxtRebuildRequest(TxtHandoffRequest):
     changes: dict[str, str]
 
 
@@ -1556,6 +1559,7 @@ METHODS: dict[str, Method] = {
     "manual_txt_save_roles": Method(TxtRolesRequest, TxtProfile, refresh=False),
     "manual_txt_term": Method(TxtTermRequest, TxtProfile, refresh=False),
     "manual_txt_page": Method(TxtPageRequest, TxtPage, refresh=False),
+    "manual_txt_handoff": Method(TxtHandoffRequest, dict[str, str], refresh=False),
     "manual_txt_rebuild": Method(TxtRebuildRequest, TxtProfile, refresh=False),
     "manual_txt_vndb": Method(TxtVndbRequest, TxtVndb, refresh=False),
     "manual_txt_estimate": Method(TxtEstimateRequest, TxtEstimate, refresh=False),

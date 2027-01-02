@@ -206,7 +206,7 @@ export function ProjectGlossary({
 export function ReviewLibrary(
   props: Props & {
     onDirty: (value: boolean) => void;
-    load: (path: string) => void;
+    load?: (path: string) => void;
   },
 ) {
   const [id, select] = useState("");
@@ -261,7 +261,7 @@ function LineEditor({
   dirty,
 }: Props & {
   run: TxtRun;
-  load: (path: string) => void;
+  load?: (path: string) => void;
   dirty: (changed: boolean) => void;
 }) {
   const action = useAction();
@@ -532,9 +532,21 @@ function LineEditor({
             )}
             <Button
               disabled={blocked || !!count}
-              onClick={() => load(run.folder + "/final.json")}
+              onClick={() => {
+                if (load) return load(run.folder + "/final.json");
+                void action.run(async () => {
+                  const { prompt } = await api.translation.txtHandoff({
+                    project_id: projectId,
+                    run_id: run.id,
+                    revision: run.revision,
+                  });
+                  await window.dazedtl.copyText(prompt);
+                }, t("Task copied. Paste it into the assistant chat."));
+              }}
             >
-              {t("Load final translation")}
+              {load
+                ? t("Load final translation")
+                : t("Copy result task for assistant")}
             </Button>
             <Button
               variant="primary"

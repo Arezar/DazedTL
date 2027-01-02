@@ -24,6 +24,7 @@ import {
 } from "../../ui/PageLayout";
 import { ActionBar } from "../../ui/ActionBar";
 import { ActionControl } from "../../ui/ActionControl";
+import { AutomaticTxt } from "./AutomaticTxt";
 import { Tabs, TabPanel, type Tab } from "../../ui/Tabs";
 import { Button } from "../../ui/Button";
 import { Feedback, Message } from "../../ui/Feedback";
@@ -62,7 +63,7 @@ import { runnableMode } from "./runnableMode";
 
 export type TranslationView =
   "progress" | "options" | "context" | "images" | "qa" | "playtest" | "release";
-type View = TranslationView;
+type View = TranslationView | "auto";
 
 export default function Translation({
   project,
@@ -171,6 +172,7 @@ function Workspace({
   const tabs: Tab<View>[] = [
     { id: "options", label: "Options" },
     { id: "progress", label: "Progress" },
+    { id: "auto", label: "Automatic TXT" },
     { id: "context", label: "Context" },
     {
       id: "images",
@@ -372,6 +374,14 @@ function Workspace({
         />
       </PageMessages>
       <TabPanel id="translation" value={view}>
+        {view === "auto" && (
+          <AutomaticTxt
+            key={project.id}
+            projectId={project.id}
+            disabled={disabled}
+            assistantSource={project.source}
+          />
+        )}
         {view === "progress" && (
           <>
             <PageBody>

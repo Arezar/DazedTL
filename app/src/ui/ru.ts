@@ -1253,8 +1253,8 @@ export const ru: Record<string, string> = {
   "A large review can use a significant share of your assistant’s plan.":
     "Большая проверка может израсходовать значительную часть лимита помощника.",
   "Automatic TXT translation": "Автоматический перевод TXT",
-  "Open a game, select Manual and open Translation → Automatic TXT. Select Japanese or English as the source, then use Russian as the target. Choose separate folders outside the game for your results.":
-    "Откройте игру и выберите «Перевод файлов». Перейдите в «Перевод → Автоперевод TXT». Выберите японский или английский язык оригинала и русский язык перевода. Для результата нужна отдельная папка вне игры и исходников.",
+  "Open a game, select Manual or AI Assistant and open Translation → Automatic TXT. Select Japanese or English as the source, then use Russian as the target. Choose separate folders outside the game for your results.":
+    "Откройте игру и выберите «Перевод файлов» или «С помощником». Перейдите в «Перевод → Автоперевод TXT». Выберите японский или английский язык оригинала и русский язык перевода. Для результата нужна отдельная папка вне игры и исходников.",
   "Models and cost": "Модели и стоимость",
   "Use Context to attach a VNDB reference and edit terms. Choose a common model or set individual roles under Models. Calculate the estimate under Cost. An unknown price does not mean the service is free.":
     "На шаге «Контекст» подключите справочник VNDB и уточните термины. На шаге «Модели» выберите одну модель или настройте отдельные роли. Оцените расходы на шаге «Стоимость». Если тариф неизвестен, услуга может быть платной.",
@@ -1265,4 +1265,14 @@ export const ru: Record<string, string> = {
   "Choosing an assistant mode": "Выбор режима помощника",
   "Live API sends the lines to your configured server, including local models. API Batch requires provider support. Assistant only uses the assistant’s own plan to translate every line. Automatic TXT has its own role and VNDB settings.":
     "«Обычный API» отправляет строки на настроенный сервер, в том числе локальный. «Пакетный API» требует поддержки со стороны провайдера. В режиме «Только помощник» перевод каждой реплики расходует лимит помощника. Для ролей и VNDB используйте отдельную вкладку «Автоперевод TXT».",
+  "Prepare TXT with the assistant": "Подготовка TXT с помощником",
+  "Use a separate folder of supported scenarios. Confirm translation here only once. After review, copy the result task back to the same assistant chat.":
+    "Попросите помощника собрать сценарии в отдельную папку. Подтвердите перевод здесь. Не запускайте те же строки через API во вкладке «Прогресс». После проверки скопируйте задание с результатом в тот же чат.",
+  "Copy preparation task": "Скопировать задание на подготовку",
+  "Task copied. Paste it into the assistant chat.":
+    "Задание скопировано. Вставьте его в чат с помощником.",
+  "Copy result task for assistant": "Передать результат помощнику",
+  "Reload the current TXT revision.": "Обновите список версий перевода TXT.",
+  "The restored TXT files changed outside the editor.":
+    "Собранные файлы TXT изменились после сохранения. Проверьте папку restored.",
 };

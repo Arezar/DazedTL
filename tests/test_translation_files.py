@@ -75,6 +75,12 @@ class TranslationFileTests(unittest.TestCase):
             )
 
     def test_qwen_job(self):
+        self.exercise_txt("manual")
+
+    def test_assistant_txt_job(self):
+        self.exercise_txt("len")
+
+    def exercise_txt(self, method):
         import threading
         from types import SimpleNamespace
         from unittest.mock import patch
@@ -87,7 +93,7 @@ class TranslationFileTests(unittest.TestCase):
 
         self.engine.git_status = lambda *_args: {}
         self.settings_data["values"]["language"] = "Russian"
-        self.projects.choose_method(self.identity, "manual")
+        self.projects.choose_method(self.identity, method)
         src = self.root / "scripts"
         src.mkdir()
         (src / "scene.txt").write_bytes(SCRIPT)
@@ -112,6 +118,7 @@ class TranslationFileTests(unittest.TestCase):
             for role in ROLES
         ]
         jobs = TxtJobs(app)
+        self.service.txt_running = jobs.running
 
         def start(folder, confirmed=True):
             return jobs.start(
@@ -187,7 +194,31 @@ class TranslationFileTests(unittest.TestCase):
         self.assertEqual(
             library.page(self.identity, listing["id"], False, "Причал", 0)["count"], 1
         )
+
+        def handoff(revision):
+            return library.handoff(self.identity, listing["id"], revision)
+
+        with self.assertRaises(ValueError):
+            handoff(0)
+        if method == "len":
+            with self.assertRaises(ValueError):
+                app.manual._project(self.identity)
+            prompt = handoff(1)
+            check_response("manual_txt_handoff", prompt)
+            self.assertIn(current["folder"], prompt["prompt"])
+            self.assertNotIn("test-key", prompt["prompt"])
+            restored = Path(current["folder"]) / "restored/scene.txt"
+            data = restored.read_bytes()
+            restored.write_bytes(b"edited")
+            with self.assertRaises(ValueError):
+                handoff(1)
+            restored.write_bytes(data)
+        else:
+            with self.assertRaises(ValueError):
+                handoff(1)
         (src / "scene.txt").write_bytes(SCRIPT + b"\r\n")
+        with self.assertRaises(ValueError):
+            handoff(1)
         with self.assertRaises(ValueError):
             library.rebuild(
                 self.identity, listing["id"], current["revision"], {row["id"]: "Гавань"}
@@ -196,6 +227,10 @@ class TranslationFileTests(unittest.TestCase):
         self.assertEqual(library.profile(self.identity)["runs"][0], current)
 
         def stop_during_request(request):
+            with self.assertRaisesRegex(ValueError, "current TXT job"):
+                self.service.start(self.identity, "unused")
+            with self.assertRaisesRegex(ValueError, "current TXT job"):
+                self.service.idle(self.identity)
             with self.assertRaises(ValueError):
                 start(self.root)
             self.assertEqual(jobs.stop(self.identity)["state"], "stopping")

@@ -114,6 +114,7 @@ class Application:
 
         self.txt_analysis = threading.Lock()
         self.txt_jobs = TxtJobs(self)
+        self.translation.txt_running = self.txt_jobs.running
         self.exchange = Exchange(self.translation, self.guided)
         self.images = ImageService(
             self.projects, self.translation, self.settings, self.backend
@@ -1379,6 +1380,10 @@ def routes(app):
     )
     methods["manual_txt_page"] = (
         app.txt_jobs.library.page,
+        lambda value, _params: value,
+    )
+    methods["manual_txt_handoff"] = (
+        app.txt_jobs.library.handoff,
         lambda value, _params: value,
     )
     methods["manual_txt_rebuild"] = (

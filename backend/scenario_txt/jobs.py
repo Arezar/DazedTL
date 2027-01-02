@@ -46,6 +46,9 @@ class TxtJobs:
         with self.lock:
             return dict(self.info) if self.owner == project_id else idle()
 
+    def running(self, project_id):
+        return self.status(project_id)["state"] in ("running", "stopping")
+
     def stop(self, project_id):
         with self.lock:
             if self.owner != project_id:
@@ -140,7 +143,7 @@ class TxtJobs:
     def paths(self, project_id, source, destination, vndb):
         """Check saved selections without reading game text or contacting providers."""
         with self.app.backend.lock:
-            game = self.app.manual._project(project_id).root
+            game = self.library.project(project_id).root
         problems = {}
         root = None
         if source:
@@ -214,7 +217,7 @@ class TxtJobs:
             )
             for k, r in routes.items()
         }
-        project = self.app.manual._project(project_id)
+        project = self.library.project(project_id)
         self.app.translation.idle(project_id)
         pair = language_pair.pair(self.app.translation.settings, project.root)
         if pair["target"] != "Russian" or pair["source"] not in ("Japanese", "English"):

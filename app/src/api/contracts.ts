@@ -4341,9 +4341,12 @@ export type TxtPage = {
   revision: number;
 };
 
-export type TxtRebuildRequest = ProjectRequest & {
+export type TxtHandoffRequest = ProjectRequest & {
   run_id: string;
   revision: number;
+};
+
+export type TxtRebuildRequest = TxtHandoffRequest & {
   changes: Record<string, string>;
 };
 
@@ -5303,6 +5306,10 @@ export type RpcContract = {
   manual_txt_save_roles: { request: TxtRolesRequest; response: TxtProfile };
   manual_txt_term: { request: TxtTermRequest; response: TxtProfile };
   manual_txt_page: { request: TxtPageRequest; response: TxtPage };
+  manual_txt_handoff: {
+    request: TxtHandoffRequest;
+    response: Record<string, string>;
+  };
   manual_txt_rebuild: { request: TxtRebuildRequest; response: TxtProfile };
   manual_txt_vndb: { request: TxtVndbRequest; response: TxtVndb };
   manual_txt_estimate: { request: TxtEstimateRequest; response: TxtEstimate };

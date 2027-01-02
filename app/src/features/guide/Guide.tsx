@@ -218,7 +218,7 @@ export default function Guide({
       [
         "## " + t("Automatic TXT translation"),
         t(
-          "Open a game, select Manual and open Translation → Automatic TXT. Select Japanese or English as the source, then use Russian as the target. Choose separate folders outside the game for your results.",
+          "Open a game, select Manual or AI Assistant and open Translation → Automatic TXT. Select Japanese or English as the source, then use Russian as the target. Choose separate folders outside the game for your results.",
         ),
         "### " + t("Models and cost"),
         t(

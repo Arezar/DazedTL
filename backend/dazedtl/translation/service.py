@@ -342,6 +342,7 @@ class Translation:
         self.projects = projects
         self.settings = settings
         self.engine = engine
+        self.txt_running: Callable[[str], bool] = lambda _identity: False
         self.jobs = jobs or Jobs(workspace, settings.adapter.allow_providers)
         # What screen proofs a crash left in the workspace goes as DazedTL
         # starts (screen_proof `sweep`), beside it, since a whole copy takes
@@ -450,6 +451,8 @@ class Translation:
         which write the game. Its own words never ask to pause or stop a
         run, which may be paid work an assistant would cancel: the asker
         waits. A running comparison is named as compare.running says."""
+        if kind is None and self.txt_running(identity):
+            raise ValueError("Wait for the current TXT job to finish.")
         if self.jobs.running(identity, kind):
             raise ValueError(
                 "This waits for this project's translation run to end."
@@ -2126,6 +2129,8 @@ class Translation:
         return {"path": relative, "translated": len(translations), "missing": counts}
 
     def start(self, project_id, run_id, approval_token=""):
+        if self.txt_running(project_id):
+            raise ValueError("Wait for the current TXT job to finish.")
         job, plan = self.jobs.store.load(run_id, project_id)
         if plan["kind"] != "translation":
             raise ValueError("Use the project operation controls for this job.")

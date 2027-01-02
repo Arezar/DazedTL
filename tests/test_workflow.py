@@ -3494,7 +3494,9 @@ class WorkflowTests(unittest.TestCase):
             """The run as its worker leaves it, resumed once its Batch ended."""
             provider.ended = True
             with (
-                patch.dict(os.environ),
+                # Restoring the native environment drops empty Git config
+                # values on Windows. The simulated worker only needs a copy.
+                patch.object(os, "environ", os.environ.copy()),
                 patch.object(worker, "TranslationEngine", lambda _path: self.engine),
                 patch.object(worker, "TranslationProvider", lambda *_a, **_k: provider),
                 patch.object(worker, "worker_secret", lambda *_args: ""),

@@ -129,10 +129,12 @@ export function AutomaticTxt({
   projectId,
   disabled,
   load,
+  assistantSource,
 }: {
   projectId: string;
   disabled: boolean;
-  load: (path: string) => void;
+  assistantSource?: string;
+  load?: (path: string) => void;
 }) {
   const action = useAction();
   const { report } = action;
@@ -388,6 +390,29 @@ export function AutomaticTxt({
               "Choose folders for the original TXT files and the translated copies. Originals stay unchanged.",
             )}
           </p>
+          {assistantSource && (
+            <ActionList compact>
+              <ActionRow
+                title={t("Prepare TXT with the assistant")}
+                description={t(
+                  "Use a separate folder of supported scenarios. Confirm translation here only once. After review, copy the result task back to the same assistant chat.",
+                )}
+              >
+                <Button
+                  disabled={blocked}
+                  onClick={() =>
+                    void action.run(async () => {
+                      await window.dazedtl.copyText(
+                        `For the DazedTL project at ${assistantSource}, prepare input for Automatic TXT only. Follow the project preparation and investigation safeguards. Do not start translation, invoke providers, change the game or advance phases. Find UTF-8 CRLF scenario TXT with literal \\text and \\endtext blocks. If supported, copy the original files byte-for-byte into a new isolated folder outside the game, keeping relative paths. Report its path, unsupported files and any uncertainty. Do not convert other formats or include unrelated files. Wait for the user to run Automatic TXT and provide the verified result task here.`,
+                      );
+                    }, t("Task copied. Paste it into the assistant chat."))
+                  }
+                >
+                  {t("Copy preparation task")}
+                </Button>
+              </ActionRow>
+            </ActionList>
+          )}
           <GameLanguagesRow projectId={projectId} disabled={blocked || dirty} />
           {!validPair && (
             <Notice tone="warning">
@@ -797,20 +822,23 @@ export function AutomaticTxt({
               profile={profile}
               disabled={blocked}
               update={setProfile}
-              load={(path) => {
-                if (unsaved) {
-                  setStep("Models");
-                  action.report(
-                    new Error(
-                      t(
-                        "Save your model settings or select session only on the Models step.",
+              load={
+                load &&
+                ((path) => {
+                  if (unsaved) {
+                    setStep("Models");
+                    action.report(
+                      new Error(
+                        t(
+                          "Save your model settings or select session only on the Models step.",
+                        ),
                       ),
-                    ),
-                  );
-                  return;
-                }
-                load(path);
-              }}
+                    );
+                    return;
+                  }
+                  load(path);
+                })
+              }
             />
           )}
         </section>

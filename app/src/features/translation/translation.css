@@ -419,7 +419,7 @@
   margin-block: var(--space-3);
 }
 .txt-workspace summary {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .txt-workspace details[open] > summary {
   margin-bottom: var(--space-3);

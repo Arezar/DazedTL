@@ -6,6 +6,7 @@ import type {
   TxtRole,
   TxtTermRequest,
   TxtPageRequest,
+  TxtHandoffRequest,
   TxtRebuildRequest,
   AssistantReleaseForm,
   AssistantTaskKind,
@@ -168,6 +169,8 @@ export const api = {
       request("manual_txt_save_roles", { project_id, roles }),
     txtTerm: (args: TxtTermRequest) => request("manual_txt_term", args),
     txtPage: (args: TxtPageRequest) => request("manual_txt_page", args),
+    txtHandoff: (args: TxtHandoffRequest) =>
+      request("manual_txt_handoff", args),
     txtRebuild: (args: TxtRebuildRequest) =>
       request("manual_txt_rebuild", args),
     txtVndb: (project_id: string, novel: string) =>
