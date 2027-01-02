@@ -42,6 +42,13 @@ class Pipeline(unittest.TestCase):
                     ]
                 }
             )
+        elif model == "checker":
+            if "арбитр" in body["messages"][0]["content"]:
+                text = json.dumps(
+                    {"choices": [{"id": 1, "best": "tie", "reason": "Равнозначно"}]}
+                )
+            else:
+                text = json.dumps({"issues": []})
         elif model == "editor":
             text = json.dumps(
                 {
@@ -81,6 +88,23 @@ class Pipeline(unittest.TestCase):
         data[field][0]["approved"] = True
         data["reviewed"] = True
         p.write_text(json.dumps(data), encoding="utf8")
+
+    def test_hybrid_guard_uses_checker_when_available(self):
+        self.fail = False
+        self.assertEqual(
+            run(
+                self.root,
+                self.work,
+                self.client,
+                editor="editor",
+                checker="checker",
+                auto=True,
+            ),
+            "done",
+        )
+        self.assertEqual(self.calls.count("checker"), 2)
+        final = json.loads((self.work / "final.json").read_bytes())
+        self.assertEqual(final["lines"][0]["translation"], "Порт")
 
     def test_resume_and_approve(self):
         self.assertEqual(self.start(), "glossary")

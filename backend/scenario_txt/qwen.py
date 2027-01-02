@@ -448,7 +448,30 @@ def check(doc, review, cache, send, model, *, tracker=None):
     return issues
 
 
-def arbitrate(doc, review, cache, send, model, eligible, *, tracker=None):
+def guard_edits(
+    doc, review, cache, send, model, edits, *, tracker=None, stage=lambda _name: None
+):
+    """Only keep improvements that win in both presentation orders."""
+    pending = [item for item in edits if item["approved"]]
+    for reverse in (False, True):
+        if not pending:
+            break
+        stage("Rechecking editor changes" if reverse else "Verifying editor changes")
+        winners = arbitrate(
+            doc, review, cache, send, model, pending, tracker=tracker, reverse=reverse
+        )
+        for item in pending:
+            decision = item.pop("comparison")
+            item.setdefault("comparisons", []).append(decision)
+            if decision["best"] != decision["candidate"]:
+                item["approved"] = False
+                item["blocked"] = ["Арбитр не подтвердил улучшение перевода"]
+        pending = winners
+
+
+def arbitrate(
+    doc, review, cache, send, model, eligible, *, tracker=None, reverse=False
+):
     pending = {item["id"]: item for item in eligible}
     accepted = []
     for batch, data in packets(doc, review, tracker=tracker):
@@ -459,7 +482,7 @@ def arbitrate(doc, review, cache, send, model, eligible, *, tracker=None):
             if not item:
                 continue
             n = len(comparisons) + 1
-            candidate = "A" if (i % 2) else "B"
+            candidate = "A" if bool(i % 2) != reverse else "B"
             keys[n] = (item, candidate)
 
             def original(r):

@@ -133,6 +133,8 @@ export const ru: Record<string, string> = {
   "Glossary and context": "Глоссарий и контекст",
   Editing: "Редактура",
   "Meaning check": "Проверка смысла",
+  "Rechecking editor changes": "Повторная проверка правок редактора",
+  "Verifying editor changes": "Проверка правок редактора",
   "Checking meaning": "Проверка смысла",
   "Comparing alternatives": "Сравнение вариантов",
   "Rebuilding TXT": "Сборка TXT",

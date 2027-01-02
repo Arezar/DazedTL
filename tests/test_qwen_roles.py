@@ -63,7 +63,7 @@ class Roles(unittest.TestCase):
             if self.bad_ids:
                 reply["translations"][0]["id"] = 1
         elif "старший редактор" in prompt:
-            reply = {"edits": []}
+            reply = {"edits": getattr(self, "proposals", [])}
         else:
             self.assertIn("смысл", prompt)
             reply = {
@@ -91,6 +91,48 @@ class Roles(unittest.TestCase):
     def start(self):
         with httpx.Client(transport=httpx.MockTransport(self.send)) as c:
             return pipeline.run(self.root, self.work, c, qwen_only="qwen", auto=True)
+
+    def check_guard(self, verdict, expected):
+        self.proposals = [{"id": 1, "translation": self.fix, "reason": "Проверка"}]
+        if verdict:
+            self.verdict = verdict
+        self.assertEqual(self.start(), "done")
+        edit = json.loads((self.work / "edits.json").read_bytes())["edits"][0]
+        self.assertEqual(edit["approved"], expected)
+        result = json.loads((self.work / "final.json").read_bytes())
+        self.assertEqual(
+            result["lines"][0]["translation"], self.fix if expected else "Порт"
+        )
+        if expected or verdict == "B":
+            self.assertEqual([x["candidate"] for x in edit["comparisons"]], ["B", "A"])
+        if not expected:
+            self.assertTrue(edit["blocked"])
+
+    def test_manual_review_preserves_workspace_version(self):
+        from unittest.mock import patch
+
+        from scenario_txt import pipeline as desktop
+
+        with (
+            patch.object(desktop, "_digest", wraps=desktop._digest) as digest,
+            httpx.Client(transport=httpx.MockTransport(self.send)) as client,
+        ):
+            self.assertEqual(
+                pipeline.run(
+                    self.root, self.work, client, qwen_only="qwen", auto=False
+                ),
+                "glossary",
+            )
+            self.assertEqual(digest.call_args_list[0].args[0][0][0], 9)
+
+    def test_guard_keeps_draft_on_tie(self):
+        self.check_guard("tie", False)
+
+    def test_guard_rejects_position_bias(self):
+        self.check_guard("B", False)
+
+    def test_guard_accepts_consistent_choice(self):
+        self.check_guard(None, True)
 
     def test_four_roles(self):
         self.assertEqual(self.start(), "done")

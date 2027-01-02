@@ -112,15 +112,17 @@ def estimate(root, language, path, metadata, meters):
                     6 + round(0.2 * (target + overhead * n)),
                     True,
                 )
-            meters["arbiter"].add(
-                prompts["arbiter"]
-                + tokens(packet["context"])
-                + min(scene_tokens, limits["window"] // 2)
-                + round(0.1 * (base + 2 * target))
-                + 60,
-                6 + round(0.1 * n * 30),
-                True,
-            )
+            # Two editor comparisons (20% edits) and one semantic review (10% issues).
+            for fraction in (0.2, 0.2, 0.1):
+                meters["arbiter"].add(
+                    prompts["arbiter"]
+                    + tokens(packet["context"])
+                    + min(scene_tokens, limits["window"] // 2)
+                    + round(fraction * (base + 2 * target))
+                    + 60,
+                    6 + round(fraction * n * 30),
+                    True,
+                )
         scenes.append(
             {
                 "file": name,

@@ -291,10 +291,11 @@ def run(
             raise ValueError("No translatable lines")
         doc = _read(folder / "manual.json")
         layout = _read(folder / "layout.json")
+        review_version = 10 if auto and editor and checker else 9
         key = _digest(
             [
                 [
-                    9,
+                    review_version,
                     editor_profile,
                     [
                         (name, r.url, r.model, r.json_mode)
@@ -302,7 +303,13 @@ def run(
                     ],
                 ]
                 if routes
-                else [9, editor_profile, qwen_only, checker, checker_port]
+                else [
+                    review_version,
+                    editor_profile,
+                    qwen_only,
+                    checker,
+                    checker_port,
+                ]
                 if checker
                 else (2 if editor_profile == "standard" else [2, editor_profile]),
                 limits,
@@ -443,6 +450,17 @@ def run(
                 )
         if auto:
             _select_edits(mt, layout, edits)
+            if checker and any(edit["approved"] for edit in edits):
+                qwen.guard_edits(
+                    mt,
+                    scene_review,
+                    work / "cache",
+                    sender("arbiter"),
+                    routes["arbiter"].model if routes else checker,
+                    edits,
+                    tracker=tracker,
+                    stage=stage,
+                )
         _save(
             path,
             {
