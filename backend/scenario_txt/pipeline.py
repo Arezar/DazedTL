@@ -521,8 +521,9 @@ def run(
         }
         blocked = {e["id"]: e for e in review["edits"] if e.get("blocked")}
         warnings = []
-        for raw, row in zip(mt["lines"], result["lines"], strict=True):
-            flags = qwen.risks(row["source"], row["translation"])
+        for raw, (row, flags) in zip(
+            mt["lines"], qwen.scene_risks(result["lines"]), strict=True
+        ):
             if rejected := blocked.get(row["id"]):
                 flags.append("Правка отклонена. " + ", ".join(rejected["blocked"]))
             suggestion = unresolved.get(row["id"])

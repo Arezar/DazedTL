@@ -1,0 +1,13 @@
+﻿\setgamedatatitle("Bridge\nMorning")
+\text("Captain")
+「Mira, did you see my sister on the bridge?」
+\endtext
+\text("Mira")
+「Yes, Captain. She handed me your map.」
+\endtext
+\text("Captain")
+「Did you give it to the prince?」
+\endtext
+\text("Mira")
+「No, Your Highness took it from me.」
+\endtext

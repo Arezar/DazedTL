@@ -1,0 +1,13 @@
+﻿\setgamedatatitle("手紙\n朝")
+\text("ユリ")
+「先生、手紙を預かりました。」
+\endtext
+\text("先生")
+「誰から？」
+\endtext
+\text("ユリ")
+「名前も顔も分かりません。」
+\endtext
+\text("ユリ")
+「明日また来るそうです。」
+\endtext

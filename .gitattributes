@@ -1,2 +1,3 @@
 # Hooks run under sh, which a CRLF checkout on Windows breaks.
 scripts/hooks/* text eol=lf
+/tests/fixtures/scene_quality/*/*.txt text eol=crlf

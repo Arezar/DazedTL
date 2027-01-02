@@ -527,6 +527,58 @@ class Roles(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_one(settings, config, 3)
 
+    def test_reference_scenes(self):
+        from scenario_txt.codec import extract
+
+        folder = Path(__file__).parent / "fixtures/scene_quality"
+        references = json.loads((folder / "reference.json").read_bytes())
+        for path in folder.glob("*/*.txt"):
+            doc, _ = extract(
+                path.read_bytes(), path.stem, source=path.parent.name, inline_codes=True
+            )
+            speakers = [r["speaker"] for r in doc["lines"] if r["speaker"]]
+            self.assertGreater(len(set(speakers)), 1)
+            self.assertEqual(len(speakers), len(references.pop(path.stem)))
+        self.assertFalse(references)
+
+    def test_scene_pronouns(self):
+        def row(source, translation, scene="gate"):
+            return {"scene": scene, "source": source, "translation": translation}
+
+        rows = [
+            row("Someone is outside.", "Кто-то снаружи."),
+            row("Did they knock?", "Они стучали?"),
+            row("Their voice was familiar.", "Голос показался знакомым."),
+            row("Ask them.", "Спроси их."),
+            row("They came.", "Они пришли.", "next"),
+        ]
+        label = "Сверьте число местоимения с контекстом"
+        self.assertEqual(
+            [label in flags for _, flags in qwen.scene_risks(rows)],
+            [False, True, False, True, False],
+        )
+        self.assertFalse(any(label in flags for _, flags in qwen.scene_risks(rows[1:])))
+        for last in (rows[-1], row("Talk to them.", "Поговори с ним.")):
+            self.assertFalse(
+                any(label in flags for _, flags in qwen.scene_risks([rows[0], last]))
+            )
+
+    def test_titles_in_dialogue(self):
+        label = "Сверьте обращение по титулу"
+        self.assertIn(
+            label, qwen.risks("Your Highness took it.", "Его Высочество взял это.")
+        )
+        self.assertIn(
+            label, qwen.risks("Your Highness took it.", "Ваше Высочество забрал это.")
+        )
+        self.assertNotIn(
+            label,
+            qwen.risks("Your Highness took it.", "Ваше Высочество, вы взяли это."),
+        )
+        self.assertNotIn(
+            label, qwen.risks("His Highness took it.", "Его Высочество взял это.")
+        )
+
     def test_final_risks(self):
         risk = qwen.risks
         self.assertIn(

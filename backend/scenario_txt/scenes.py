@@ -197,8 +197,7 @@ def compare(
                 doc, review, cache, send, route.model, tracker=tracker
             )
             issues = _issues(result, {"files": {scene: {"layout": layout}}})
-            for r in result["lines"]:
-                flags = qwen.risks(r["source"], r["translation"])
+            for r, flags in qwen.scene_risks(result["lines"]):
                 if r["id"] in issues:
                     flags.append(str(issues[r["id"]]))
                 results.append((r["translation"], ", ".join(flags)))

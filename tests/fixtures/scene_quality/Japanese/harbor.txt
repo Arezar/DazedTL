@@ -1,0 +1,13 @@
+﻿\setgamedatatitle("港\n朝")
+\text("ミナ")
+「隊長、私が彼を港まで送りました。」
+\endtext
+\text("隊長")
+「ミナ、君が彼を迎えに行ったのか？」
+\endtext
+\text("ミナ")
+「いいえ、迎えに行ったのは兄です。」
+\endtext
+\text("隊長")
+「では、彼に鍵を渡したのは誰だ？」
+\endtext

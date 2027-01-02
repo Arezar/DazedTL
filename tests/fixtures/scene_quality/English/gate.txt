@@ -1,0 +1,13 @@
+﻿\setgamedatatitle("Gate\nMorning")
+\text("Ada")
+「Doctor, someone left this at the gate.」
+\endtext
+\text("Doctor")
+「Did they leave a name?」
+\endtext
+\text("Ada")
+「No. I never saw their face.」
+\endtext
+\text("Doctor")
+「Then don't let them in until I get back.」
+\endtext
