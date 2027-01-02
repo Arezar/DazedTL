@@ -7,6 +7,7 @@ import type {
   TxtTermRequest,
   TxtPageRequest,
   TxtHandoffRequest,
+  TxtLimits,
   TxtRebuildRequest,
   AssistantReleaseForm,
   AssistantTaskKind,
@@ -167,6 +168,8 @@ export const api = {
       request("manual_txt_profile", { project_id }),
     txtSaveRoles: (project_id: string, roles: TxtRole[]) =>
       request("manual_txt_save_roles", { project_id, roles }),
+    txtLimits: (project_id: string, limits: TxtLimits) =>
+      request("manual_txt_limits", { project_id, limits }),
     txtTerm: (args: TxtTermRequest) => request("manual_txt_term", args),
     txtPage: (args: TxtPageRequest) => request("manual_txt_page", args),
     txtHandoff: (args: TxtHandoffRequest) =>

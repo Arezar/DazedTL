@@ -21,6 +21,13 @@ type Props = {
   update: (next: TxtProfile) => void;
 };
 const empty = {
+  card: {
+    gender: "unknown",
+    role: "",
+    address: "",
+    relationships: "",
+    note: "",
+  },
   source: "",
   translation: "",
   category: "character",
@@ -64,6 +71,7 @@ export function ProjectGlossary({
             translation: item.translation,
             category: item.category,
             remove: drop,
+            card: item.card,
           }),
         );
         choose(empty);
@@ -137,6 +145,7 @@ export function ProjectGlossary({
               choose({
                 ...item,
                 source: e.target.value,
+                card: empty.card,
                 alternative: "",
                 note: "",
               })
@@ -163,6 +172,51 @@ export function ProjectGlossary({
             <option value="term">{t("Term")}</option>
           </select>
         </ActionRow>
+        {item.category === "character" && (
+          <ActionRow title={t("Character gender")}>
+            <select
+              disabled={blocked}
+              aria-label={t("Character gender")}
+              value={item.card.gender}
+              onChange={(e) =>
+                choose({
+                  ...item,
+                  card: { ...item.card, gender: e.target.value },
+                })
+              }
+            >
+              <option value="unknown">{t("Unknown")}</option>
+              <option value="male">{t("Male")}</option>
+              <option value="female">{t("Female")}</option>
+            </select>
+          </ActionRow>
+        )}
+        {(
+          [
+            ["role", "Role and titles"],
+            ["address", "Forms of address"],
+            ["relationships", "Relationships"],
+            ["note", "Glossary note"],
+          ] as const
+        ).map(
+          ([k, label]) =>
+            (item.category === "character" || k === "note") && (
+              <ActionRow key={k} title={t(label)}>
+                <input
+                  maxLength={400}
+                  aria-label={t(label)}
+                  disabled={blocked}
+                  value={item.card[k]}
+                  onChange={(e) =>
+                    choose({
+                      ...item,
+                      card: { ...item.card, [k]: e.target.value },
+                    })
+                  }
+                />
+              </ActionRow>
+            ),
+        )}
         {item.alternative && (
           <ActionRow title={t("Alternative") + " · " + item.alternative}>
             <Button
@@ -328,13 +382,15 @@ function LineEditor({
   };
   const cannotRebuild =
     blocked || !count || Object.values(changes).some((v) => !v.trim());
-  const rebuild = () =>
+  const [version, setVersion] = useState("edited");
+  const rebuild = (stage = "current") =>
     void action.run(async () => {
       const next = await api.translation.txtRebuild({
         project_id: projectId,
         run_id: run.id,
         revision: run.revision,
         changes,
+        version: stage,
       });
       update(next);
       edit({});
@@ -348,7 +404,7 @@ function LineEditor({
   useShortcut(taskKey("next"), page ? () => move(1) : null, root, {
     inFields: true,
   });
-  useShortcut(saveKey, cannotRebuild ? null : rebuild, root, {
+  useShortcut(saveKey, cannotRebuild ? null : () => rebuild(), root, {
     inFields: true,
   });
   return (
@@ -357,6 +413,39 @@ function LineEditor({
         {t("Revision")} {run.revision} · {t("Flagged")} {run.count} ·{" "}
         <code>{run.folder}</code>
       </p>
+      {!!run.versions.length && (
+        <ActionList compact>
+          <ActionRow
+            title={t("Rebuild a saved version")}
+            description={t(
+              "Creates a separate copy of all files. The existing folder stays unchanged.",
+            )}
+          >
+            <select
+              aria-label={t("Saved version")}
+              disabled={blocked || !!count}
+              value={version}
+              onChange={(e) => setVersion(e.target.value)}
+            >
+              {run.versions.map((v) => (
+                <option key={v} value={v}>
+                  {v === "draft"
+                    ? t("Draft")
+                    : v === "edited"
+                      ? t("After editing")
+                      : t("Original automatic result")}
+                </option>
+              ))}
+            </select>
+            <Button
+              disabled={blocked || !!count || !run.versions.includes(version)}
+              onClick={() => rebuild(version)}
+            >
+              {t("Build this version")}
+            </Button>
+          </ActionRow>
+        </ActionList>
+      )}
       <p className="muted">
         {shortcutLabel.back} / {shortcutLabel.next} · {t("Move between lines")}{" "}
         · {shortcutLabel.save} · {t("Rebuild copy")}
@@ -425,6 +514,12 @@ function LineEditor({
                     <p>{row.source}</p>
                     <strong>{t("Draft")}</strong>
                     <p>{row.draft}</p>
+                    {row.edited !== row.draft && row.edited !== row.final && (
+                      <>
+                        <strong>{t("After editing")}</strong>
+                        <p>{row.edited}</p>
+                      </>
+                    )}
                   </div>
                   <div>
                     <strong>{t("Current translation")}</strong>
@@ -463,6 +558,16 @@ function LineEditor({
                     >
                       {t("Use draft")}
                     </Button>
+                    {row.suggestion && row.suggestion !== row.final && (
+                      <Button
+                        disabled={blocked}
+                        onClick={() =>
+                          edit({ ...changes, [row.id]: row.suggestion })
+                        }
+                      >
+                        {t("Use semantic suggestion")}
+                      </Button>
+                    )}
                     <Button
                       disabled={blocked}
                       onClick={() => edit({ ...changes, [row.id]: row.final })}

@@ -18,9 +18,9 @@ export const roles = [
 export const local: TxtRole = {
   role: "default",
   connection_id: "",
-  endpoint: "http://127.0.0.1:47831/v1",
+  endpoint: "http://127.0.0.1:8080/v1",
   secret: "",
-  model: "qwen4-35b-a3b-ud-iq4_xs",
+  model: "gemma4-26b",
   json_mode: true,
   input_rate: "",
   output_rate: "",

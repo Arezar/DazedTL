@@ -1275,4 +1275,39 @@ export const ru: Record<string, string> = {
   "Reload the current TXT revision.": "Обновите список версий перевода TXT.",
   "The restored TXT files changed outside the editor.":
     "Собранные файлы TXT изменились после сохранения. Проверьте папку restored.",
+  "Save or reset the request limits under Models.":
+    "Сохраните или отмените изменения лимитов на шаге «Модели».",
+  "Scene context and request limits": "Контекст сцены и лимиты запросов",
+  "Each role receives the scene and glossary when space permits. For different servers use the smallest context window. Semantic suggestions require review.":
+    "В запросы включаются оригинал сцены и глоссарий. Если места мало, программа сокращает контекст. Для разных серверов укажите наименьшее окно. Смысловые исправления применяются только после вашего подтверждения.",
+  "Lines per request": "Реплик в запросе",
+  "Context window in tokens": "Окно контекста в токенах",
+  "Answer limit in tokens": "Лимит ответа в токенах",
+  "Project limits": "Лимиты проекта",
+  "Model output reached the token limit.":
+    "Ответ модели оборвался по лимиту. Увеличьте лимит ответа или проверьте реплику.",
+  "Limits saved": "Лимиты сохранены",
+  "Save limits": "Сохранить лимиты",
+  "Character gender": "Пол персонажа",
+  Unknown: "Неизвестно",
+  Male: "Мужской",
+  Female: "Женский",
+  "Role and titles": "Роль и титулы",
+  "Forms of address": "Формы обращения",
+  Relationships: "Связи с персонажами",
+  "Glossary note": "Заметка к термину",
+  "Rebuild a saved version": "Собрать сохранённую версию",
+  "Creates a separate copy of all files. The existing folder stays unchanged.":
+    "Все файлы будут собраны в новой папке. Текущая копия сохранится.",
+  "Saved version": "Сохранённая версия",
+  "After editing": "После редактуры",
+  "Original automatic result": "Итог автоперевода до ручных правок",
+  "Build this version": "Собрать эту версию",
+  "Use semantic suggestion": "Взять вариант проверяющего",
+  "Answer limit must be smaller than the context window.":
+    "Лимит ответа должен быть меньше окна контекста.",
+  "The TXT batch exceeds the context window.":
+    "Запрос не помещается в контекст. Проверьте лимиты модели.",
+  "The saved translation version changed.":
+    "Сохранённая версия изменена извне.",
 };

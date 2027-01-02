@@ -1374,6 +1374,10 @@ def routes(app):
         app.txt_jobs.library.save_roles,
         lambda value, _params: value,
     )
+    methods["manual_txt_limits"] = (
+        app.txt_jobs.library.save_limits,
+        lambda value, _params: value,
+    )
     methods["manual_txt_term"] = (
         app.txt_jobs.library.term,
         lambda value, _params: value,

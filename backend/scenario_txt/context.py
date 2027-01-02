@@ -2,7 +2,7 @@
 
 import json
 
-from . import glossary
+from . import generation, glossary
 
 VN_EDITOR = """Сохраняй степень откровенности и регистр оригинала. Не превращай отказ или просьбу остановиться в согласие.
 Проверяй, кто принимает решение. Если в японской реплике подлежащее опущено, не подставляй собеседника без оснований. Не превращай утверждение в вопрос.
@@ -27,7 +27,17 @@ Summarize in one line of at most 220 characters. Identify actors, addressees and
 
 
 def analyze(
-    doc, client, port, model, cast, complete, *, prompt=None, memory=None, tracker=None
+    doc,
+    client,
+    port,
+    model,
+    cast,
+    complete,
+    *,
+    prompt=None,
+    memory=None,
+    tracker=None,
+    limits=None,
 ):
     memory = memory or {}
     known = memory.get("terms", {})
@@ -36,13 +46,41 @@ def analyze(
     rejected = []
     discarded = 0
 
-    def ask(rows):
-        nonlocal discarded
-        visible = {
-            name: card
-            for name, card in cast.items()
-            if any(name == r["speaker"] or name in r["source"] for r in rows)
+    limits = generation.settings(limits)
+
+    def split_ask(rows, group, start):
+        from .qwen import StructuredOutputError
+
+        try:
+            return ask(rows, group, start)
+        except ValueError, StructuredOutputError:
+            if len(rows) < 2:
+                raise
+        mid = len(rows) // 2
+        terms = []
+        summaries = []
+        evidence = []
+        for offset, part in ((0, rows[:mid]), (mid, rows[mid:])):
+            answer = split_ask(
+                [dict(r, id=i) for i, r in enumerate(part, 1)], group, start + offset
+            )
+            for term in answer["terms"]:
+                terms.append(
+                    dict(term, evidence_ids=[i + offset for i in term["evidence_ids"]])
+                )
+            if scene := answer.get("scene"):
+                summaries.append(scene["summary"])
+                evidence.extend(i + offset for i in scene["evidence_ids"])
+        return {
+            "terms": terms,
+            "scene": {"summary": " ".join(summaries)[:220], "evidence_ids": evidence}
+            if evidence
+            else None,
         }
+
+    def ask(rows, group=None, start=0):
+        nonlocal discarded
+        visible = cast
         data = {
             "rows": rows,
             "previous_scenes": history[-3:],
@@ -50,29 +88,29 @@ def analyze(
             "previous": {
                 k: v
                 for k, v in spellings.items()
-                if any(k == r["speaker"] or k in r["source"] for r in rows)
+                if k not in known
+                or any(
+                    k == r.get("speaker") or k in r["source"] for r in (group or rows)
+                )
             },
+            "characters": [
+                v
+                for v in known.values()
+                if v["type"] == "character"
+                and any(
+                    v["source"] == r["speaker"] or v["source"] in r["source"]
+                    for r in rows
+                )
+            ],
         }
+        if group is not None:
+            data = generation.attach(data, group, start, limits)
+        body = generation.body(model, prompt or glossary.PROMPT + ANALYSIS, data)
         proposals = json.loads(
-            complete(
-                client,
-                port,
-                {
-                    "model": model,
-                    "response_format": {"type": "json_object"},
-                    "messages": [
-                        {
-                            "role": "system",
-                            "content": prompt or glossary.PROMPT + ANALYSIS,
-                        },
-                        {
-                            "role": "user",
-                            "content": json.dumps(data, ensure_ascii=False),
-                        },
-                    ],
-                },
-            )
+            generation.bounded(lambda payload: complete(client, port, payload), body)
         )
+        if not isinstance(proposals, dict):
+            raise ValueError("Expected glossary object")
         lookup = {r["id"]: r for r in rows}
         terms = []
         if not isinstance(proposals.get("terms"), list):
@@ -127,7 +165,13 @@ def analyze(
             history.append(scene["summary"])
         return {"terms": terms, "scene": scene}
 
-    review = glossary.draft(doc, ask, tracker=tracker)
+    review = glossary.draft(
+        doc,
+        ask,
+        tracker=tracker,
+        scene_ask=split_ask,
+        batch_size=min(24, limits["batch"]),
+    )
     review["rejected"] = rejected
     review["discarded_references"] = discarded
     review["cast"] = cast
@@ -191,15 +235,11 @@ def editor_context(review, scene_id, batch, neighbors):
                 "role",
                 "address",
                 "relationships",
+                "note",
             )
         }
         for t in review.get("candidates", [])
-        if t["approved"]
-        and t["type"] == "character"
-        and any(
-            t["source"] == r.get("speaker") or t["source"] in r["source"]
-            for r in [*batch, *neighbors]
-        )
+        if t["approved"] and t["type"] == "character"
     ]
     return {
         "previous_scenes": prior[-3:],

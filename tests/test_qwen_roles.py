@@ -98,7 +98,7 @@ class Roles(unittest.TestCase):
         for name, value in [
             ("translated", "Порт"),
             ("edited", "Порт"),
-            ("final", "Гавань"),
+            ("final", "Порт"),
         ]:
             self.assertEqual(
                 json.loads((self.work / (name + ".json")).read_bytes())["lines"][0][
@@ -107,6 +107,198 @@ class Roles(unittest.TestCase):
                 value,
             )
         self.assertEqual((self.root / "scene.txt").read_bytes(), SCRIPT)
+
+        warning = json.loads((self.work / "warnings.json").read_bytes())[0]
+        self.assertIn("Гавань", warning["reason"])
+
+    def test_scene_window(self):
+        seen = []
+
+        def record(req):
+            body = json.loads(req.content)
+            data = json.loads(body["messages"][1]["content"])
+            seen.append(
+                (len(data["full_scene"]), len(data["rows"]), body["max_tokens"])
+            )
+            return self.send(req)
+
+        with httpx.Client(transport=httpx.MockTransport(record)) as c:
+            pipeline.run(
+                self.root,
+                self.work,
+                c,
+                qwen_only="qwen",
+                auto=True,
+                limits={"batch": 2, "output": 1024, "window": 8192},
+            )
+        self.assertTrue(seen)
+        self.assertTrue(
+            all(scene == 5 and size <= 2 and cap == 1024 for scene, size, cap in seen),
+            seen,
+        )
+
+    def test_edit_guard(self):
+        for old, new in [
+            ("Снег идёт. Он ушёл.", "Он ушёл."),
+            ("Он помогает ей.", "Она помогает ему."),
+            ("Он пришёл.", "Он ушёл."),
+            ("Она ждала его.", "Она ждала её."),
+        ]:
+            self.assertTrue(qwen.edit_risks(old, new), new)
+        self.assertFalse(qwen.edit_risks("Он ждёт.", "Он терпеливо ждёт."))
+
+    def test_trim_scene_and_preserve_rows(self):
+        from scenario_txt import generation
+
+        limits = generation.settings({"window": 2048, "batch": 4, "output": 512})
+        group = [{"source": "長い台詞" * 60 + str(i)} for i in range(100)]
+        rows = [{"id": 1, "source": group[70]["source"]}]
+        data = generation.attach({"rows": rows}, group, 70, limits)
+        body = generation.body("gemma", "test", data)
+        packet = json.loads(body["messages"][1]["content"])
+        self.assertEqual(packet["rows"], rows)
+        self.assertLess(len(packet.get("full_scene", [])), 100)
+        self.assertLessEqual(body["max_tokens"], 512)
+        with self.assertRaises(ValueError):
+            generation.settings({"batch": 0})
+        calls = []
+
+        def smaller(request):
+            calls.append(request["max_tokens"])
+            if len(calls) == 1:
+                httpx.Response(
+                    400,
+                    text="context window: at most 256 here",
+                    request=httpx.Request("POST", "http://localhost"),
+                ).raise_for_status()
+            return "ok"
+
+        self.assertEqual(generation.bounded(smaller, body), "ok")
+        self.assertEqual(calls, [512, 256])
+
+    def test_length_splits_immediately(self):
+        requests = []
+
+        def limited(req):
+            messages = json.loads(req.content)["messages"]
+            if "переводчик" in messages[0]["content"]:
+                size = len(json.loads(messages[1]["content"])["rows"])
+                requests.append(size)
+                if size > 3:
+                    return httpx.Response(
+                        200, json={"choices": [{"finish_reason": "length"}]}
+                    )
+            return self.send(req)
+
+        with httpx.Client(transport=httpx.MockTransport(limited)) as client:
+            self.assertEqual(
+                pipeline.run(self.root, self.work, client, qwen_only="qwen", auto=True),
+                "done",
+            )
+        self.assertEqual(requests, [5, 2, 3])
+
+    def test_check_and_edit_split_reindex(self):
+        from scenario_txt import qwen as engine
+
+        data = {"rows": [{"id": i, "source": str(i)} for i in range(1, 6)]}
+        for field in ("edits", "issues", "choices", "translations"):
+
+            def send(body, field=field):
+                rows = json.loads(body["messages"][1]["content"])["rows"]
+                if len(rows) > 2:
+                    return "{"
+                return json.dumps(
+                    {
+                        field: [
+                            {
+                                "id": r["id"],
+                                "translation": r["source"],
+                                "reason": "проверка",
+                                "best": "A",
+                                "evidence": "x",
+                                "category": "actor",
+                                "confidence": "high",
+                            }
+                            for r in rows
+                        ]
+                    }
+                )
+
+            items = engine._ask(self.root, send, "local", field, data, field)
+            self.assertEqual(
+                [(k, v["id"], v["translation"]) for k, v in items.items()],
+                [(i, i, str(i)) for i in range(1, 6)],
+            )
+
+    def test_split_analyst_and_block_loss(self):
+        from scenario_txt import context
+
+        def ask(_client, _port, body):
+            rows = json.loads(body["messages"][1]["content"])["rows"]
+            if len(rows) > 1:
+                raise ValueError("Incomplete local response")
+            return json.dumps(
+                {
+                    "terms": [
+                        {
+                            "type": "term",
+                            "source": rows[0]["source"],
+                            "translation": "Порт",
+                            "uncertainty": "low",
+                            "evidence_ids": [1],
+                        }
+                    ]
+                }
+            )
+
+        from scenario_txt.codec import extract
+
+        from tests.test_scenario_txt import SCRIPT
+
+        doc, _ = extract(SCRIPT, "scene", inline_codes=True)
+        review = context.analyze(doc, None, 8080, "gemma", {}, ask)
+        self.assertIn(doc["lines"][0]["id"], review["candidates"][0]["evidence_ids"])
+
+        def simulate(request):
+            reply = self.send(request)
+            body = json.loads(request.content)
+            if "переводчик" in body["messages"][0]["content"]:
+                answer = {
+                    "translations": [
+                        {"id": r["id"], "translation": "Порт. Он пришёл."}
+                        for r in json.loads(body["messages"][1]["content"])["rows"]
+                    ]
+                }
+            elif "старший редактор" in body["messages"][0]["content"]:
+                answer = {
+                    "edits": [{"id": 1, "translation": "Она ушла.", "reason": "Стиль"}]
+                }
+            else:
+                return reply
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {"content": json.dumps(answer)},
+                        }
+                    ]
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(simulate)) as client:
+            pipeline.run(self.root, self.work, client, qwen_only="qwen", auto=True)
+        self.assertEqual(
+            json.loads((self.work / "final.json").read_bytes())["lines"][0][
+                "translation"
+            ],
+            "Порт. Он пришёл.",
+        )
+        self.assertIn(
+            "Возможна потеря предложения",
+            json.loads((self.work / "edits.json").read_bytes())["edits"][0]["blocked"],
+        )
 
     def test_server_rejects_malformed_json(self):
         self.server_error = True

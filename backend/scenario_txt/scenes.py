@@ -7,7 +7,7 @@ from time import perf_counter
 import httpx
 from dazedtl.system import write_json
 
-from . import codec, collection, context, glossary, library, qwen, vndb
+from . import codec, collection, context, generation, glossary, library, qwen, vndb
 from .expenses import tokens
 from .pipeline import _content, _digest, _issues, _read
 from .progress import SceneProgress
@@ -48,13 +48,14 @@ def references(path):
 
 
 def estimate(root, language, path, metadata, meters):
+    limits = generation.settings(library.state(path).get("limits"))
     memory = library.memory(path, language, root)
     cards = references(metadata)
     speakers = Counter()
     scenes = []
     skipped = 0
     prompts = {
-        key: tokens(prompt)
+        key: tokens(prompt) + tokens(generation.HINT)
         for key, prompt in {
             "analyst": qwen.ANALYST,
             "translator": qwen.TRANSLATOR,
@@ -69,7 +70,9 @@ def estimate(root, language, path, metadata, meters):
             continue
         speakers.update(r["speaker"] for r in doc["lines"] if r.get("speaker"))
         doc, review = prepare(doc, memory, cards)
-        for group in batched(doc["lines"], 24):
+        review["limits"] = limits
+        scene_tokens = tokens([[r.get("speaker"), r["source"]] for r in doc["lines"]])
+        for group in batched(doc["lines"], min(24, limits["batch"])):
             rows = [
                 {
                     "id": i,
@@ -81,7 +84,9 @@ def estimate(root, language, path, metadata, meters):
             ]
             meters["analyst"].add(
                 prompts["analyst"]
+                + min(scene_tokens, limits["window"] // 2)
                 + tokens(rows)
+                + tokens(memory["terms"])
                 + tokens(review["cast"])
                 + tokens(memory["history"])
                 + 30,
@@ -94,7 +99,8 @@ def estimate(root, language, path, metadata, meters):
             n = len(batch)
             source_tokens = sum(tokens(r["source"]) for r in batch)
             target = round(source_tokens * 1.35)
-            base = tokens(packet) + 16
+            # Planning must also handle batches that will split at runtime.
+            base = min(limits["window"], tokens(packet) + 16)
             sent = base + prompts["translator"]
             received = target + 14 * n + 6
             meters["translator"].add(sent, received, True)
@@ -109,6 +115,7 @@ def estimate(root, language, path, metadata, meters):
             meters["arbiter"].add(
                 prompts["arbiter"]
                 + tokens(packet["context"])
+                + min(scene_tokens, limits["window"] // 2)
                 + round(0.1 * (base + 2 * target))
                 + 60,
                 6 + round(0.1 * n * 30),
@@ -160,6 +167,7 @@ def compare(
     doc, review = prepare(
         doc, library.memory(path, language, root), references(metadata)
     )
+    review["limits"] = generation.settings(library.state(path).get("limits"))
     rows = [
         {
             "source": r["source"],

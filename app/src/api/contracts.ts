@@ -4288,7 +4288,26 @@ export type TxtRolesRequest = ProjectRequest & {
   roles: TxtRole[];
 };
 
+export type TxtLimits = {
+  batch: number;
+  window: number;
+  output: number;
+};
+
+export type TxtLimitsRequest = ProjectRequest & {
+  limits: TxtLimits;
+};
+
+export type TxtCard = {
+  gender: string;
+  role: string;
+  address: string;
+  relationships: string;
+  note: string;
+};
+
 export type TxtTermRequest = ProjectRequest & {
+  card?: TxtCard;
   source: string;
   translation: string;
   category: string;
@@ -4296,6 +4315,7 @@ export type TxtTermRequest = ProjectRequest & {
 };
 
 export type TxtTerm = {
+  card: TxtCard;
   source: string;
   translation: string;
   category: string;
@@ -4304,6 +4324,7 @@ export type TxtTerm = {
 };
 
 export type TxtRun = {
+  versions: string[];
   id: string;
   revision: number;
   folder: string;
@@ -4312,6 +4333,7 @@ export type TxtRun = {
 };
 
 export type TxtProfile = {
+  limits: TxtLimits;
   vndb?: TxtVndb;
   roles: TxtRole[];
   language: string;
@@ -4328,6 +4350,8 @@ export type TxtPageRequest = ProjectRequest & {
 };
 
 export type TxtLine = QwenWarning & {
+  suggestion: string;
+  edited: string;
   speaker: string;
   file: string;
   previous: string;
@@ -4347,6 +4371,7 @@ export type TxtHandoffRequest = ProjectRequest & {
 };
 
 export type TxtRebuildRequest = TxtHandoffRequest & {
+  version?: string;
   changes: Record<string, string>;
 };
 
@@ -5304,6 +5329,7 @@ export type RpcContract = {
   };
   manual_txt_profile: { request: ProjectRequest; response: TxtProfile };
   manual_txt_save_roles: { request: TxtRolesRequest; response: TxtProfile };
+  manual_txt_limits: { request: TxtLimitsRequest; response: TxtProfile };
   manual_txt_term: { request: TxtTermRequest; response: TxtProfile };
   manual_txt_page: { request: TxtPageRequest; response: TxtPage };
   manual_txt_handoff: {

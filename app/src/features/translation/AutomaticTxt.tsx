@@ -172,7 +172,19 @@ export function AutomaticTxt({
     body.current?.scrollTo(0, 0);
   }, [step]);
   const [settings, setSettings] = useState<Settings>();
+  const [limitDraft, setLimitDraft] = useState<TxtProfile["limits"]>();
   const [profile, setProfile] = useState<TxtProfile>();
+  const limits = limitDraft ?? profile?.limits;
+  const limitsDirty =
+    !!limitDraft &&
+    JSON.stringify(limitDraft) !== JSON.stringify(profile?.limits);
+  const limitNotice = t("Save or reset the request limits under Models.");
+  useEffect(() => {
+    if (limitsDirty)
+      return registerLeaveGuard(async () => {
+        throw new Error(limitNotice);
+      });
+  }, [limitsDirty, limitNotice]);
   const [base, setBase] = useState(local);
   const [overrides, setOverrides] = useState<Record<string, TxtRole>>({});
   const [approved, approve] = useState(false);
@@ -285,6 +297,8 @@ export function AutomaticTxt({
   }, [projectId, initial, poll, report]);
 
   const estimateKey = JSON.stringify([
+    profile?.limits,
+    profile?.terms,
     source,
     languages.source,
     languages.target,
@@ -293,27 +307,29 @@ export function AutomaticTxt({
     selected.map(({ secret: _secret, ...r }) => r),
   ]);
   const plan = estimate?.key === estimateKey ? estimate.value : undefined;
-  const reason = dirty
-    ? t("Rebuild or discard your review changes first.")
-    : !validPair
-      ? t("Select Japanese or English and set the target to Russian.")
-      : !source
-        ? t("Choose a TXT folder.")
-        : !destination
-          ? t("Choose a separate output folder.")
-          : checkReason
-            ? checkReason
-            : !settings
-              ? t("Refresh connections on the Models step.")
-              : selected.some(
-                    (v) => !v.model.trim() || !address(v, settings).trim(),
-                  )
-                ? t("Check the API address and model for each role.")
-                : disabled
-                  ? t("Wait for the current operation to finish.")
-                  : custom && !approved
-                    ? t("Confirm the API list before starting.")
-                    : "";
+  const reason = limitsDirty
+    ? limitNotice
+    : dirty
+      ? t("Rebuild or discard your review changes first.")
+      : !validPair
+        ? t("Select Japanese or English and set the target to Russian.")
+        : !source
+          ? t("Choose a TXT folder.")
+          : !destination
+            ? t("Choose a separate output folder.")
+            : checkReason
+              ? checkReason
+              : !settings
+                ? t("Refresh connections on the Models step.")
+                : selected.some(
+                      (v) => !v.model.trim() || !address(v, settings).trim(),
+                    )
+                  ? t("Check the API address and model for each role.")
+                  : disabled
+                    ? t("Wait for the current operation to finish.")
+                    : custom && !approved
+                      ? t("Confirm the API list before starting.")
+                      : "";
   const index = steps.indexOf(step);
   const start = () =>
     void action.run(async () => {
@@ -563,6 +579,69 @@ export function AutomaticTxt({
           )}
         </section>
         <section hidden={step !== "Models"}>
+          {limits && (
+            <details open className="scenario-text">
+              <summary>{t("Scene context and request limits")}</summary>
+              <p>
+                {t(
+                  "Each role receives the scene and glossary when space permits. For different servers use the smallest context window. Semantic suggestions require review.",
+                )}
+              </p>
+              <ActionList compact>
+                {(
+                  [
+                    ["batch", "Lines per request", 1, 128],
+                    ["window", "Context window in tokens", 2048, 1048576],
+                    ["output", "Answer limit in tokens", 128, 65536],
+                  ] as const
+                ).map(([field, label, min, max]) => (
+                  <ActionRow
+                    key={field}
+                    title={t(label)}
+                    description={min + " – " + max}
+                  >
+                    <input
+                      aria-label={t(label)}
+                      type="number"
+                      min={min}
+                      max={max}
+                      disabled={blocked}
+                      value={limits[field] || ""}
+                      onChange={(e) =>
+                        setLimitDraft({
+                          ...limits,
+                          [field]: Number(e.target.value),
+                        })
+                      }
+                    />
+                  </ActionRow>
+                ))}
+                <ActionRow title={t("Project limits")}>
+                  <Button
+                    disabled={blocked || !limitsDirty}
+                    onClick={() => setLimitDraft(undefined)}
+                  >
+                    {t("Undo")}
+                  </Button>
+                  <Button
+                    disabled={blocked || !limitsDirty}
+                    onClick={() =>
+                      void action.run(async () => {
+                        setProfile(
+                          await api.translation.txtLimits(projectId, limits),
+                        );
+                        setLimitDraft(undefined);
+                        approve(false);
+                        saveEstimate(undefined);
+                      }, t("Limits saved"))
+                    }
+                  >
+                    {t("Save limits")}
+                  </Button>
+                </ActionRow>
+              </ActionList>
+            </details>
+          )}
           <ActionList compact>
             <ActionRow
               title={t("API settings")}
@@ -700,6 +779,7 @@ export function AutomaticTxt({
               vndb={vndb}
               blocked={
                 blocked ||
+                limitsDirty ||
                 dirty ||
                 !validPair ||
                 paths.pending ||

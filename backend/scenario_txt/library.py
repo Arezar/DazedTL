@@ -7,7 +7,7 @@ from dazedtl.settings import language_pair, providers
 from dazedtl.system import rename, staging_folder, write_json
 from dazedtl.translation.files import outside_game
 
-from . import collection, glossary
+from . import collection, generation, glossary
 from .pipeline import _digest, _issues, _read
 from .routes import ROLES
 
@@ -53,6 +53,18 @@ def manifest(folder, original):
     }
 
 
+STAGES = {"draft": "translated.json", "edited": "edited.json", "original": "final.json"}
+
+
+def snapshot(run, version):
+    if version not in STAGES or version not in run.get("versions", {}):
+        raise ValueError("This translation version is unavailable.")
+    data = _read(Path(run["original"]) / STAGES[version])
+    if _digest(data) != run["versions"][version]:
+        raise ValueError("The saved translation version changed.")
+    return data
+
+
 def finish(path, name, root, folder):
     data = state(path)
     book = language(data, name)
@@ -96,6 +108,15 @@ def finish(path, name, root, folder):
             "original": str(folder),
             "folder": str(folder),
             "hashes": manifest(folder, folder),
+            "versions": {
+                k: _digest(_read(folder / file))
+                for k, file in STAGES.items()
+                if (folder / file).is_file()
+            },
+            "original_warnings": _digest(_read(folder / "warnings.json")),
+            "semantic": _digest(_read(folder / "semantic.json"))
+            if (folder / "semantic.json").is_file()
+            else None,
             "count": len(_read(folder / "warnings.json")),
         },
     )
@@ -106,6 +127,7 @@ def summary(data, name):
     book = language(data, name)
     return {
         "roles": data["roles"],
+        "limits": generation.settings(data.get("limits")),
         "language": name,
         "scenes": sum(len(s) for s in book["scenes"].values()),
         "terms": [
@@ -113,13 +135,20 @@ def summary(data, name):
                 "source": key,
                 "translation": t["translation"],
                 "category": t["type"],
+                "card": {
+                    "gender": t.get("gender", "unknown"),
+                    **{k: t.get(k, "") for k in ("note", *glossary.FIELDS)},
+                },
                 "note": glossary._note(t),
                 "alternative": book["conflicts"].get(key, ""),
             }
             for key, t in book["terms"].items()
         ],
         "runs": [
-            {k: r[k] for k in ("id", "revision", "folder", "root", "count")}
+            {
+                **{k: r[k] for k in ("id", "revision", "folder", "root", "count")},
+                "versions": list(r.get("versions", {})),
+            }
             for r in book["runs"]
         ],
     }
@@ -242,7 +271,13 @@ class Library:
         write_json(path, data)
         return summary(data, name)
 
-    def term(self, project_id, source, translation, category, remove):
+    def save_limits(self, project_id, limits):
+        path, data, name = self.current(project_id, write=True)
+        data["limits"] = generation.settings(limits)
+        write_json(path, data)
+        return summary(data, name)
+
+    def term(self, project_id, source, translation, category, remove, card=None):
         path, data, name = self.current(project_id, write=True)
         book = language(data, name)
         key = glossary._text(source)
@@ -252,6 +287,17 @@ class Library:
             if category not in glossary.SECTIONS:
                 raise ValueError("Choose a glossary category.")
             old = book["terms"].get(key, {})
+            if card is not None:
+                if card["gender"] not in glossary.GENDER:
+                    raise ValueError("Unknown gender value")
+                old = {
+                    **old,
+                    "gender": card["gender"],
+                    **{
+                        k: glossary._text(card[k], True)
+                        for k in ("note", *glossary.FIELDS)
+                    },
+                }
             term = {
                 "source": key,
                 "translation": glossary._text(translation),
@@ -276,6 +322,21 @@ class Library:
         rows = verified(run, "final.json")["lines"]
         drafts = verified(run, "translated.json")["lines"]
         warnings = {w["id"]: w["reason"] for w in verified(run, "warnings.json")}
+        edited = (
+            snapshot(run, "edited")["lines"]
+            if "edited" in run.get("versions", {})
+            else rows
+        )
+        suggestions = {}
+        if run.get("semantic"):
+            report = _read(Path(run["original"]) / "semantic.json")
+            if _digest(report) != run["semantic"]:
+                raise ValueError("The saved translation version changed.")
+            suggestions = {
+                f["id"]: f["translation"]
+                for f in report["issues"]
+                if f["id"] in warnings
+            }
         files = {
             v["layout"]["file_id"]: k
             for k, v in verified(run, "layout.json")["files"].items()
@@ -312,6 +373,8 @@ class Library:
                     "id": row["id"],
                     "source": row["source"],
                     "draft": drafts[i]["translation"],
+                    "edited": edited[i]["translation"],
+                    "suggestion": suggestions.get(row["id"], ""),
                     "final": row["translation"],
                     "reason": warnings.get(row["id"], ""),
                     "speaker": row.get("speaker") or "",
@@ -327,17 +390,36 @@ class Library:
             "revision": run["revision"],
         }
 
-    def rebuild(self, project_id, run_id, revision, changes):
+    def rebuild(self, project_id, run_id, revision, changes, version="current"):
         path, data, name = self.current(project_id, write=True)
         project = self.project(project_id)
         self.app.translation.idle(project_id)
         run = lookup(language(data, name), run_id)
-        if revision != run["revision"] or not changes:
+        if revision != run["revision"] or (
+            not changes if version == "current" else bool(changes)
+        ):
             raise ValueError("Reload the current revision and select lines to review.")
         verified(run, "translated.json")
         result = verified(run, "final.json")
         layout = verified(run, "layout.json")
         warnings = verified(run, "warnings.json")
+        if version != "current":
+            result = snapshot(run, version)
+            warnings = _read(Path(run["original"]) / "warnings.json")
+            if _digest(warnings) != run["original_warnings"]:
+                raise ValueError("The saved translation version changed.")
+            if version == "draft":
+                flagged = {w["id"] for w in warnings}
+                for row, edited in zip(
+                    result["lines"], snapshot(run, "edited")["lines"], strict=True
+                ):
+                    if (
+                        row["translation"] != edited["translation"]
+                        and row["id"] not in flagged
+                    ):
+                        warnings.append(
+                            {"id": row["id"], "reason": "Возвращён черновой перевод"}
+                        )
         indexed = {r["id"]: r for r in result["lines"]}
         for key, text in changes.items():
             if key not in indexed or not text.strip():
@@ -364,14 +446,24 @@ class Library:
             write_json(tmp / "warnings.json", remaining)
             write_json(
                 tmp / "review.json",
-                {"previous": run["folder"], "reviewed": list(changes)},
+                {
+                    "previous": run["folder"],
+                    "reviewed": list(changes),
+                    "version": version,
+                },
             )
             rename(tmp, folder)
         run.update(
             folder=str(folder),
             revision=revision + 1,
             count=len(remaining),
-            hashes=manifest(folder, original),
+            hashes={
+                **run["hashes"],
+                **{
+                    file: _digest(_read(folder / file))
+                    for file in ("final.json", "warnings.json")
+                },
+            },
         )
         write_json(path, data)
         return summary(data, name)

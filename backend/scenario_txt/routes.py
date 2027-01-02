@@ -8,7 +8,8 @@ from dazedtl.settings import providers
 
 from .expenses import Meter
 
-DEFAULT_MODEL = "qwen4-35b-a3b-ud-iq4_xs"
+DEFAULT_MODEL = "gemma4-26b"
+QWEN_MODEL = "qwen4-35b-a3b-ud-iq4_xs"
 ROLES = ("analyst", "translator", "editor", "checker", "arbiter")
 
 
@@ -25,10 +26,10 @@ class Route:
         payload = {**body, "model": self.model}
         if not self.json_mode:
             payload.pop("response_format", None)
-        if self.local and self.model == DEFAULT_MODEL:
+        if self.local and self.model in (DEFAULT_MODEL, QWEN_MODEL):
             payload.update(
                 temperature=0.1,
-                max_tokens=6000,
+                max_tokens=body.get("max_tokens", 6000),
                 chat_template_kwargs={"enable_thinking": False},
             )
         # The job shares a transport, never an authenticated session.

@@ -62,6 +62,7 @@ class TxtJobs:
         with self.app.backend.lock:
             route = resolve_one(self.app.translation.settings, config, revision)
         body = {
+            "max_tokens": 128,
             "messages": [
                 {"role": "user", "content": 'Return only this JSON object: {"ok":true}'}
             ],
@@ -311,6 +312,7 @@ class TxtJobs:
                         client,
                         source=language,
                         memory=library.memory(path, language, root),
+                        limits=library.state(path).get("limits"),
                         routes=routes,
                         auto=True,
                         vndb_file=Path(vndb) if vndb else None,

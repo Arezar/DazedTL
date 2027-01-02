@@ -226,6 +226,43 @@ class TranslationFileTests(unittest.TestCase):
         (src / "scene.txt").write_bytes(SCRIPT)
         self.assertEqual(library.profile(self.identity)["runs"][0], current)
 
+        limits = {"batch": 8, "window": 8192, "output": 2048}
+        saved = library.save_limits(self.identity, limits)
+        check_response("manual_txt_limits", saved)
+        self.assertEqual(library.profile(self.identity)["limits"], limits)
+        with self.assertRaises(ValueError):
+            library.save_limits(self.identity, dict(limits, output=9000))
+        card = {
+            "gender": "female",
+            "role": "Правительница",
+            "address": "Ваше Величество",
+            "relationships": "Союзник",
+            "note": "Глава города",
+        }
+        terms = library.term(self.identity, "王", "Рэй", "character", False, card)
+        check_response("manual_txt_term", terms)
+        self.assertEqual(
+            next(t for t in terms["terms"] if t["source"] == "王")["card"], card
+        )
+        for version in ("draft", "edited", "original"):
+            old = current
+            current = library.rebuild(
+                self.identity, old["id"], old["revision"], {}, version
+            )["runs"][0]
+            self.assertNotEqual(current["folder"], old["folder"])
+            self.assertEqual(
+                (Path(current["folder"]) / "restored/scene.txt").read_bytes(),
+                (Path(listing["folder"]) / "restored/scene.txt").read_bytes(),
+            )
+        stage = Path(listing["folder"]) / "edited.json"
+        previous = stage.read_bytes()
+        stage.write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            library.rebuild(
+                self.identity, current["id"], current["revision"], {}, "edited"
+            )
+        stage.write_bytes(previous)
+
         def stop_during_request(request):
             with self.assertRaisesRegex(ValueError, "current TXT job"):
                 self.service.start(self.identity, "unused")

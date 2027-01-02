@@ -573,7 +573,26 @@ class TxtRolesRequest(ProjectRequest):
     roles: list[TxtRole]
 
 
+class TxtLimits(TypedDict):
+    batch: int
+    window: int
+    output: int
+
+
+class TxtLimitsRequest(ProjectRequest):
+    limits: TxtLimits
+
+
+class TxtCard(TypedDict):
+    gender: str
+    role: str
+    address: str
+    relationships: str
+    note: str
+
+
 class TxtTermRequest(ProjectRequest):
+    card: NotRequired[TxtCard]
     source: str
     translation: str
     category: str
@@ -581,6 +600,7 @@ class TxtTermRequest(ProjectRequest):
 
 
 class TxtTerm(TypedDict):
+    card: TxtCard
     source: str
     translation: str
     category: str
@@ -589,6 +609,7 @@ class TxtTerm(TypedDict):
 
 
 class TxtRun(TypedDict):
+    versions: list[str]
     id: str
     revision: int
     folder: str
@@ -597,6 +618,7 @@ class TxtRun(TypedDict):
 
 
 class TxtProfile(TypedDict):
+    limits: TxtLimits
     vndb: NotRequired[TxtVndb]
     roles: list[TxtRole]
     language: str
@@ -613,6 +635,8 @@ class TxtPageRequest(ProjectRequest):
 
 
 class TxtLine(QwenWarning):
+    suggestion: str
+    edited: str
     speaker: str
     file: str
     previous: str
@@ -632,6 +656,7 @@ class TxtHandoffRequest(ProjectRequest):
 
 
 class TxtRebuildRequest(TxtHandoffRequest):
+    version: NotRequired[str]
     changes: dict[str, str]
 
 
@@ -1557,6 +1582,7 @@ METHODS: dict[str, Method] = {
     "manual_txt_paths": Method(TxtPathsRequest, dict[str, str], refresh=False),
     "manual_txt_profile": Method(ProjectRequest, TxtProfile, refresh=False),
     "manual_txt_save_roles": Method(TxtRolesRequest, TxtProfile, refresh=False),
+    "manual_txt_limits": Method(TxtLimitsRequest, TxtProfile, refresh=False),
     "manual_txt_term": Method(TxtTermRequest, TxtProfile, refresh=False),
     "manual_txt_page": Method(TxtPageRequest, TxtPage, refresh=False),
     "manual_txt_handoff": Method(TxtHandoffRequest, dict[str, str], refresh=False),

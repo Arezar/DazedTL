@@ -153,13 +153,16 @@ def _merge(entry, term):
             entry["gender"] = known.pop()
 
 
-def draft(doc, ask, *, tracker=None):
+def draft(doc, ask, *, tracker=None, scene_ask=None, batch_size=24):
     _validate(doc)
     scenes = []
     candidates = {}
     variants = {}
     for scene_id, scene in groupby(doc["lines"], key=lambda r: r["scene"]):
-        for batch in tracked(batched(scene, 24), scene_id, tracker):
+        group = list(scene)
+        for n, batch in enumerate(
+            tracked(batched(group, batch_size), scene_id, tracker)
+        ):
             lookup = dict(enumerate(batch, 1))
             rows = [
                 {
@@ -170,7 +173,9 @@ def draft(doc, ask, *, tracker=None):
                 }
                 for i, r in lookup.items()
             ]
-            proposals = ask(rows)
+            proposals = (
+                scene_ask(rows, group, n * batch_size) if scene_ask else ask(rows)
+            )
             if isinstance(proposals, dict):
                 context = proposals.get("scene")
                 if context is not None:

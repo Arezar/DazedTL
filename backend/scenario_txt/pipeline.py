@@ -12,7 +12,7 @@ from dazedtl.system import rename, staging_folder
 from dazedtl.system import write_json as _save
 from dazedtl.translation import translation_file
 
-from . import codec, collection, context, glossary, qwen, vndb
+from . import codec, collection, context, generation, glossary, qwen, vndb
 from .common import checked_translation
 from .common import glossary as vocabulary
 from .progress import SceneProgress
@@ -43,7 +43,15 @@ def _complete(client, port, body):
 
 def _content(response):
     response.raise_for_status()
-    choice = response.json()["choices"][0]
+    payload = response.json()
+    choices = payload.get("choices") if isinstance(payload, dict) else None
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise ValueError("Incomplete model response")
+    choice = choices[0]
+    if choice.get("finish_reason") == "length":
+        raise generation.SplitRequired("Model output reached the token limit.")
+    if not isinstance(choice.get("message"), dict):
+        raise ValueError("Incomplete model response")
     content = choice["message"].get("content")
     if (
         choice.get("finish_reason") != "stop"
@@ -188,7 +196,10 @@ def _select_terms(doc, draft):
 
 def _select_edits(mt, layout, edits):
     for edit in edits:
-        edit["approved"] = edit["translation"] != edit["before"]
+        risks = qwen.edit_risks(edit["before"], edit["translation"])
+        if risks:
+            edit["blocked"] = risks
+        edit["approved"] = not risks and edit["translation"] != edit["before"]
     problems = _issues(_apply(mt, {"edits": edits}), layout)
     for edit in edits:
         if edit["id"] in problems:
@@ -216,12 +227,14 @@ def run(
     checker_port=47831,
     memory=None,
     routes=None,
+    limits=None,
     progress=lambda stage: None,
     report=lambda _v: None,
 ):
     progress("Preparing TXT")
+    limits = generation.settings(limits)
     structured = bool(routes or qwen_only)
-    # Keep the CLI cache compatible with a single keyless local Qwen server.
+    # Keep the CLI cache compatible with a single keyless local Gemma server.
     if routes:
         single = routes["translator"]
         address = httpx.URL(single.url)
@@ -242,7 +255,7 @@ def run(
         editor_profile = "vn-ru"
     elif qwen_only is not None:
         if not qwen_only.strip():
-            raise ValueError("Missing Qwen model")
+            raise ValueError("Missing translation model")
         analyst = translator = editor = checker = qwen_only
         analyst_port = translator_port = editor_port = checker_port = qwen_port
         editor_profile = "vn-ru"
@@ -292,6 +305,7 @@ def run(
                 else [9, editor_profile, qwen_only, checker, checker_port]
                 if checker
                 else (2 if editor_profile == "standard" else [2, editor_profile]),
+                limits,
                 metadata,
                 layout,
                 doc,
@@ -311,7 +325,9 @@ def run(
             (work / "preview.html").write_bytes((folder / "preview.html").read_bytes())
             _save(work / "layout.json", layout)
             _save(work / "manual.json", doc)
-            _save(work / "run.json", {"input": key, "summary": summary})
+            _save(
+                work / "run.json", {"input": key, "summary": summary, "limits": limits}
+            )
         if _read(work / "run.json")["input"] != key:
             raise ValueError("Source or settings changed. Choose a new workspace.")
     if (work / "restored").exists():
@@ -358,6 +374,7 @@ def run(
                 else _complete,
                 prompt=qwen.ANALYST if structured else None,
                 memory=memory,
+                limits=limits,
                 tracker=tracker,
             )
             if auto:
@@ -374,6 +391,7 @@ def run(
         _save(lock, _digest(doc))
     if _read(lock) != _digest(doc):
         raise ValueError("Approved glossary changed. Choose a new workspace.")
+    review = {**review, "limits": limits}
     scene_review = review
 
     stage("Translation")
@@ -442,9 +460,9 @@ def run(
         if review.get("reviewed") is not True:
             return "edits"
         result = _apply(mt, review)
+    _save(work / "edited.json", result)
     stage("Checking meaning")
     if checker:
-        _save(work / "edited.json", result)
         path = work / "semantic.json"
         if not path.exists():
             findings = qwen.check(
@@ -474,7 +492,11 @@ def run(
                     eligible,
                     tracker=tracker,
                 )
-                _select_edits(result, layout, accepted)
+                for finding in accepted:
+                    finding["recommended"] = True
+                    finding["risks"] = qwen.edit_risks(
+                        finding["before"], finding["translation"]
+                    )
             _save(
                 path,
                 {
@@ -490,15 +512,25 @@ def run(
         if decisions["issues"]:
             if decisions["reviewed"] is not True:
                 return "semantic"
-            result = _apply(result, {"edits": decisions["issues"]})
+            if not auto:
+                result = _apply(result, {"edits": decisions["issues"]})
     progress("Rebuilding TXT")
     if checker:
-        unresolved = {f["id"] for f in decisions["issues"] if not f.get("approved")}
+        unresolved = {
+            f["id"]: f for f in decisions["issues"] if auto or not f.get("approved")
+        }
+        blocked = {e["id"]: e for e in review["edits"] if e.get("blocked")}
         warnings = []
         for raw, row in zip(mt["lines"], result["lines"], strict=True):
             flags = qwen.risks(row["source"], row["translation"])
-            if row["id"] in unresolved:
-                flags.append("Unconfirmed correction")
+            if rejected := blocked.get(row["id"]):
+                flags.append("Правка отклонена. " + ", ".join(rejected["blocked"]))
+            suggestion = unresolved.get(row["id"])
+            if suggestion:
+                flags.append(
+                    f"{suggestion['category']} · {suggestion['reason']} → {suggestion['translation']}"
+                )
+                flags.extend(suggestion.get("risks", []))
             if flags:
                 warnings.append(
                     {
@@ -526,9 +558,17 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("work", type=Path)
     parser.add_argument(
-        "--qwen-only", metavar="MODEL", help="Use one Qwen model for every role"
+        "--qwen-only",
+        "--model",
+        metavar="MODEL",
+        help="Use one model for every role (default gemma4-26b)",
     )
-    parser.add_argument("--qwen-port", type=int, default=47831)
+    parser.add_argument("--qwen-port", "--port", type=int)
+    parser.add_argument("--batch-size", type=int, default=generation.DEFAULTS["batch"])
+    parser.add_argument(
+        "--context-window", type=int, default=generation.DEFAULTS["window"]
+    )
+    parser.add_argument("--max-tokens", type=int, default=generation.DEFAULTS["output"])
     parser.add_argument(
         "--checker", help="Optional semantic checker for the hybrid pipeline"
     )
@@ -565,6 +605,13 @@ def main():
         args[key] for key in ("translator", "editor", "analyst", "checker", "qwen_only")
     ):
         args["qwen_only"] = DEFAULT_MODEL
+    if args["qwen_port"] is None:
+        args["qwen_port"] = 8080 if args["qwen_only"] == DEFAULT_MODEL else 47831
+    args["limits"] = {
+        "batch": args.pop("batch_size"),
+        "output": args.pop("max_tokens"),
+        "window": args.pop("context_window"),
+    }
     args["translator"] = args["translator"] or "hy-mt3-7b"
     with httpx.Client(timeout=180, trust_env=False, follow_redirects=False) as client:
         print(run(client=client, **args))

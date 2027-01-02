@@ -1,4 +1,4 @@
-"""Qwen-only translation and source-grounded semantic review."""
+"""Structured translation and source-grounded semantic review."""
 
 import hashlib
 import json
@@ -8,7 +8,7 @@ from itertools import batched, groupby
 import httpx
 from dazedtl.system import write_json
 
-from . import context
+from . import context, generation
 from .progress import tracked
 
 ANALYST = """Ты — терминолог русской локализации визуальной новеллы. Подготовь словарь и контекст сцены.
@@ -53,10 +53,10 @@ CHECKER = """Сохраняй степень откровенности и ре�
 В предложениях об одном лице проверь согласованность титулов. Исправляй инородные фрагменты слов.
 Не редактируй стиль и не придумывай подробности. Если смысл верен, верни {"issues":[]}.
 Иначе верни только JSON {"issues":[{"id":1,"category":"meaning","evidence":"точная цитата из source","confidence":"high","reason":"конкретное расхождение по-русски","translation":"полная исправленная реплика"}]}.
-Все шесть полей обязательны. category — actor, direction, negation, omission, addition, gender, name,
+Все шесть полей обязательны. category — actor, object, direction, negation, omission, addition, gender, name,
 number или meaning. При неоднозначности confidence равна low, при ясном доказательстве high.
 Каждый id только из rows и не более одного раза. evidence — непрерывная дословная часть source этой строки.
-Предлагай минимальное исправление. Сохраняй команды, переменные и переносы строк."""
+Отдельно проверь для каждой строки цепочку: кто действует (actor), на кого направлено действие (object), откуда и куда оно направлено (direction). Не переноси род адресата на действующее лицо. Укажи участников в reason. Предлагай минимальное исправление. Сохраняй команды, переменные и переносы строк."""
 
 ARBITER = """Сохраняй степень откровенности и регистр оригинала. Не превращай отказ или просьбу остановиться в согласие.
 Проверяй, кто принимает решение. Если в японской реплике подлежащее опущено, не подставляй собеседника без оснований. Не превращай утверждение в вопрос.
@@ -70,6 +70,7 @@ ARBITER = """Сохраняй степень откровенности и ре�
 
 CATEGORIES = {
     "actor",
+    "object",
     "direction",
     "negation",
     "omission",
@@ -117,7 +118,7 @@ def _request(send, client, port, body):
         {
             **body,
             "temperature": 0.1,
-            "max_tokens": 6000,
+            "max_tokens": body.get("max_tokens", 6000),
             "chat_template_kwargs": {"enable_thinking": False},
         },
     )
@@ -126,10 +127,12 @@ def _request(send, client, port, body):
 def packets(doc, review, *, tracker=None):
     for scene, rows in groupby(doc["lines"], key=lambda r: r["scene"]):
         group = list(rows)
-        for n, batch in enumerate(tracked(batched(group, 16), scene, tracker)):
-            offset = n * 16
+        limits = generation.settings(review.get("limits"))
+        size = limits["batch"]
+        for n, batch in enumerate(tracked(batched(group, size), scene, tracker)):
+            offset = n * size
             stop = offset + len(batch)
-            neighbors = group[max(0, offset - 3) : offset] + group[stop : stop + 3]
+            neighbors = group[max(0, offset - 16) : offset] + group[stop : stop + 16]
             data = {
                 "rows": [
                     {
@@ -141,32 +144,44 @@ def packets(doc, review, *, tracker=None):
                     for i, r in enumerate(batch, 1)
                 ],
                 "context": context.editor_context(review, scene, batch, neighbors),
-                "glossary": [
-                    t
-                    for t in doc.get("glossary", [])
-                    if any(
-                        t["source"] in r["source"] or t["source"] == r.get("speaker")
-                        for r in batch
-                    )
-                ],
+                "glossary": doc.get("glossary", []),
             }
-            yield batch, data
+            yield batch, generation.attach(data, group, offset, limits)
 
 
 def _ask(cache, send, model, prompt, data, field):
-    body = {
-        "model": model,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
-        ],
-    }
+    try:
+        return _validated(cache, send, model, prompt, data, field)
+    except (ValueError, StructuredOutputError) as exc:
+        rows = data["rows"]
+        if (
+            len(rows) < 2
+            or str(exc).startswith("Invalid ")
+            and str(exc).endswith(" id")
+        ):
+            raise
+    mid = len(rows) // 2
+    merged = {}
+    for offset, part in ((0, rows[:mid]), (mid, rows[mid:])):
+        subset = {
+            **data,
+            "rows": [dict(row, id=i) for i, row in enumerate(part, 1)],
+            "_focus": data.get("_focus", 0) + offset,
+        }
+        for k, item in _ask(cache, send, model, prompt, subset, field).items():
+            merged[k + offset] = dict(item, id=k + offset)
+    return merged
+
+
+def _validated(cache, send, model, prompt, data, field):
+    body = generation.body(model, prompt, data)
     key = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
     path = cache / f"{field}-{key}.json"
     for attempt in range(2):
         try:
-            answer = json.loads(path.read_bytes() if path.exists() else send(body))
+            answer = json.loads(
+                path.read_bytes() if path.exists() else generation.bounded(send, body)
+            )
             if not isinstance(answer, dict) or not isinstance(answer.get(field), list):
                 raise ValueError(f"Expected {field} array")
             indexed = {}
@@ -207,6 +222,8 @@ def _ask(cache, send, model, prompt, data, field):
                 data["rows"]
             ):
                 raise ValueError("Incomplete translations")
+        except generation.SplitRequired:
+            raise
         except ValueError as exc:
             if attempt or path.exists():
                 raise
@@ -221,25 +238,8 @@ def _ask(cache, send, model, prompt, data, field):
 
 
 def _translations(cache, send, model, data):
-    rows = data["rows"]
-    key = hashlib.sha256(
-        json.dumps([model, TRANSLATOR, data], sort_keys=True).encode()
-    ).hexdigest()
-    marker = cache / f"split-{key}.json"
-    if not marker.exists() or len(rows) < 2:
-        try:
-            items = _ask(cache, send, model, TRANSLATOR, data, "translations")
-            return [items[i]["translation"] for i in range(1, len(rows) + 1)]
-        except StructuredOutputError:
-            if len(rows) < 2:
-                raise
-            write_json(marker, True)
-    mid = len(rows) // 2
-    result = []
-    for part in (rows[:mid], rows[mid:]):
-        chunk = {**data, "rows": [{**r, "id": i} for i, r in enumerate(part, 1)]}
-        result.extend(_translations(cache, send, model, chunk))
-    return result
+    items = _ask(cache, send, model, TRANSLATOR, data, "translations")
+    return [items[i]["translation"] for i in range(1, len(data["rows"]) + 1)]
 
 
 def translate(doc, review, cache, send, model, *, tracker=None):
@@ -279,10 +279,85 @@ def mixed(text):
     return bool(re.search("[А-Яа-яЁё][a-zA-Z]|[a-zA-Z][А-Яа-яЁё]", text))
 
 
+def sentences(text):
+    return sum(
+        bool(re.search(r"\w", part))
+        for part in re.split(r"[。！？!?]+|(?<!\d)\.(?![.\d])", text)
+    )
+
+
+def edit_risks(before, after):
+    flags = []
+    if (
+        sentences(after) < sentences(before)
+        or len(after.strip()) < len(before.strip()) * 0.55
+    ):
+        flags.append("Возможна потеря предложения")
+    if re.search(
+        r"\b(?:господин|госпож|владык|владычиц|король|королев[аыу])", before.casefold()
+    ):
+
+        def titles(text):
+            return re.findall(
+                r"\b(?:господин|госпож|владык|владычиц|король|королев[аыу])",
+                text.casefold(),
+            )
+
+        if titles(before) != titles(after):
+            flags.append("Изменился титул")
+    for pattern, label in (
+        (r"\b(?:я|мы|ты|вы|он|она|оно|они)\b", "Изменился субъект"),
+        (
+            r"\b(?:мне|меня|тебе|тебя|нас|нам|их|им|ему|ей|его|ее|нему|ней|него|нее|ним|них|вас|вам)\b",
+            "Изменился объект или обращение",
+        ),
+        (
+            r"\b(?:уш[её]л|ушл|уход|приш[её]л|пришл|приход|вернул|отдал|забрал|отправил|получил)\w*",
+            "Проверьте направление действия",
+        ),
+        (r"\b(?:не|нет|никогда|никто|нельзя)\b", "Изменилось отрицание"),
+        (r"\d+", "Изменилось число"),
+    ):
+
+        def markers(value, pattern=pattern):
+            return re.findall(pattern, value.casefold().replace("ё", "е"))
+
+        if markers(before) != markers(after):
+            flags.append(label)
+    return flags
+
+
 def risks(source, target):
     """Review hints only. Punctuation and negation can legitimately change."""
     flags = []
     s, t = source.casefold().replace("’", "'"), target.casefold()
+    if sentences(source) > sentences(target):
+        flags.append("Возможна потеря предложения")
+    for original, opposite, label in (
+        (
+            r"\b(?:he|she)\b|彼(?:女)?[はが]",
+            r"\b(?:я|мы)\b",
+            "Проверьте субъект действия",
+        ),
+        (r"\b(?:to him|him)\b", r"\b(?:ей|ее|её)\b", "Проверьте объект действия"),
+        (r"\b(?:to her|her)\b", r"\b(?:ему|его)\b", "Проверьте объект действия"),
+        (
+            r"\b(?:left|went away)\b|立ち去|出て行",
+            r"\b(?:приш[её]л|пришла|вернулся|вернулась)\b",
+            "Проверьте направление действия",
+        ),
+        (
+            r"\b(?:arrived|came in)\b|やってきた",
+            r"\b(?:уш[её]л|ушла)\b",
+            "Проверьте направление действия",
+        ),
+    ):
+        if re.search(original, s) and re.search(opposite, t):
+            flags.append(label)
+    if re.search(r"陛下|\bmajesty\b", s) and re.search(r"\b(?:его|её|ее) величеств", t):
+        flags.append("Сверьте род и носителя титула")
+    if "己は" in s and re.search(r"\b(?:ты|вы)\b", t):
+        flags.append("Проверьте перспективу внутреннего монолога")
     if mixed(target):
         flags.append("Mixed script")
     if bool(re.search("[?？]", s)) != bool(re.search("[?？]", t)):
